@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Compras por Mercado</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f4f2;
+        --surface: #ffffff;
+        --surface-2: #ececea;
+        --ink: #1c1a17;
+        --muted: #6b665e;
+        --line: #ddd9d2;
+        --red: #9c1f24;
+        --red-ink: #ffffff;
+        --gold: #b8860b;
+        --krolow: #9c1f24;
+        --povao: #14665a;
+        --heling: #1d4e89;
+        --ok: #14665a;
+        --danger: #b3261e;
+        --shadow: 0 1px 3px rgba(28, 26, 23, .10), 0 8px 24px rgba(28, 26, 23, .06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #161513;
+          --surface: #211f1c;
+          --surface-2: #2b2824;
+          --ink: #f2efe9;
+          --muted: #a89f92;
+          --line: #3a362f;
+          --red: #c93a40;
+          --gold: #d9a92c;
+          --krolow: #e0656b;
+          --povao: #4fb3a1;
+          --heling: #6ea8dd;
+          --ok: #4fb3a1;
+          --danger: #f0837d;
+          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, summary, input:not([type="checkbox"]) { min-height: 2.5rem; font: inherit; }
+      button { cursor: pointer; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 14px 14px 28px; }
+
+      /* Voice control */
+      .voice {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+        text-align: center;
+      }
+      #micBtn {
+        display: inline-flex; align-items: center; gap: 12px;
+        background: var(--red); color: var(--red-ink);
+        border: 0; border-radius: 999px;
+        padding: 14px 30px; font-size: 1.2rem; font-weight: 700;
+        min-height: 60px; width: min(100%, 420px); justify-content: center;
+      }
+      #micBtn:active { transform: scale(.98); }
+      #micBtn .dot {
+        width: 14px; height: 14px; border-radius: 50%;
+        background: rgba(255,255,255,.55); flex: none;
+      }
+      #micBtn.listening .dot { background: #ffd75e; animation: pulse 1.1s ease-in-out infinite; }
+      @keyframes pulse { 50% { transform: scale(1.55); opacity: .55; } }
+      @media (prefers-reduced-motion: reduce) { #micBtn.listening .dot { animation: none; } }
+      .example { margin: 12px 0 0; color: var(--muted); font-size: .95rem; }
+      .example b { color: var(--ink); }
+      #status { margin: 10px 0 0; font-size: .95rem; }
+      #status:empty, #heard:empty { display: none; }
+      #status.err { color: var(--danger); font-weight: 600; }
+      #status.ok { color: var(--ok); font-weight: 600; }
+      #heard {
+        margin: 8px auto 0; max-width: 560px; color: var(--muted);
+        font-style: italic; font-size: .92rem; overflow-wrap: anywhere;
+      }
+      .saved-note { margin: 10px 0 0; font-size: .82rem; color: var(--muted); }
+
+      /* Grand total */
+      .grand {
+        margin-top: 14px; background: var(--ink); color: var(--bg);
+        border-radius: 18px; padding: 14px 18px;
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px;
+        justify-content: space-between;
+      }
+      .grand .label { font-size: .9rem; opacity: .75; font-weight: 600; letter-spacing: .02em; }
+      .grand .value { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .grand .count { font-size: .88rem; opacity: .75; }
+
+      /* Markets */
+      .markets { display: grid; gap: 14px; margin-top: 14px; }
+      @media (min-width: 860px) { .markets { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+      .market {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 18px; box-shadow: var(--shadow); overflow: hidden;
+      }
+      .market header { padding: 14px 16px 10px; border-top: 5px solid var(--accent); }
+      .market h2 { margin: 0; font-size: 1.12rem; line-height: 1.25; }
+      .market .say { margin: 4px 0 0; font-size: .85rem; color: var(--muted); }
+      .market .say b { color: var(--accent); }
+      .market .subtotal {
+        display: flex; justify-content: space-between; align-items: baseline;
+        padding: 10px 16px; background: var(--surface-2);
+        font-variant-numeric: tabular-nums;
+      }
+      .market .subtotal .label { font-size: .85rem; color: var(--muted); font-weight: 600; }
+      .market .subtotal .value { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+      .items { list-style: none; margin: 0; padding: 6px 8px 10px; }
+      .items li {
+        display: flex; align-items: center; gap: 6px;
+        padding: 7px 8px; border-radius: 12px;
+      }
+      .items li + li { border-top: 1px solid var(--line); }
+      .items li.flash { background: var(--surface-2); }
+      .items label {
+        display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+        min-height: 40px; cursor: pointer; padding: 2px 0;
+      }
+      .items input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--accent); margin: 0; }
+      .item-main { min-width: 0; flex: 1; }
+      .item-name { font-weight: 650; overflow-wrap: anywhere; }
+      .done .item-name { text-decoration: line-through; color: var(--muted); }
+      .item-detail { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .item-total { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .icon-btn {
+        flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px;
+        background: transparent; color: var(--muted); font-size: 1.05rem; line-height: 1;
+      }
+      .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+      .empty { padding: 14px 16px 18px; color: var(--muted); font-size: .92rem; }
+      .empty b { color: var(--ink); }
+
+      /* Manual form */
+      details.manual {
+        margin-top: 14px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+      }
+      details.manual summary {
+        padding: 14px 18px; font-weight: 700; cursor: pointer; list-style: none;
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      details.manual summary::-webkit-details-marker { display: none; }
+      details.manual summary::after { content: "▾"; color: var(--muted); }
+      details.manual[open] summary::after { content: "▴"; }
+      .form-grid {
+        display: grid; gap: 10px; padding: 2px 18px 18px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-grid .wide { grid-column: 1 / -1; }
+      @media (min-width: 720px) {
+        .form-grid { grid-template-columns: 1.4fr 1.6fr .7fr .8fr .9fr auto; align-items: end; }
+        .form-grid .wide { grid-column: auto; }
+      }
+      .field { display: grid; gap: 4px; }
+      .field span { font-size: .82rem; font-weight: 600; color: var(--muted); }
+      .field input, .field select {
+        width: 100%; padding: 9px 11px; border: 1px solid var(--line);
+        border-radius: 10px; background: var(--bg); color: var(--ink);
+      }
+      #addBtn {
+        background: var(--red); color: var(--red-ink); border: 0; border-radius: 10px;
+        padding: 10px 22px; font-weight: 700; min-height: 44px;
+      }
+      .form-hint { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: var(--muted); }
+
+      footer {
+        margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px;
+        justify-content: space-between; align-items: center;
+      }
+      .ghost-btn {
+        background: transparent; border: 1px solid var(--line); color: var(--ink);
+        border-radius: 999px; padding: 9px 18px; font-weight: 600; min-height: 42px;
+      }
+      #clearBtn.armed { border-color: var(--danger); color: var(--danger); }
+      .how { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+      .how p { margin: 6px 0; }
+      .how b { color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="voice" aria-label="Comando de voz">
+        <button id="micBtn" type="button" aria-pressed="false">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="micLabel">Falar a compra</span>
+        </button>
+        <p class="example">
+          Diga o mercado primeiro: <b>“Krolow, arroz 5 quilos a 6 reais”</b>,
+          <b>“Aldo, feijão 2 quilos a 8 reais”</b> ou
+          <b>“Heling, leite 6 unidades por 30 reais”</b>.
+          Ele continua ouvindo item após item; diga <b>“parar”</b> para encerrar.
+        </p>
+        <p id="status" role="status" aria-live="polite"></p>
+        <p id="heard" aria-live="polite"></p>
+        <p class="saved-note">As listas ficam salvas neste navegador, neste aparelho.</p>
+      </section>
+
+      <section class="grand" aria-label="Total geral">
+        <span class="label">Total geral dos três mercados</span>
+        <span class="value" id="grandTotal">R$ 0,00</span>
+        <span class="count" id="grandCount"></span>
+      </section>
+
+      <div class="markets" id="markets"></div>
+
+      <details class="manual" id="manualBox">
+        <summary>Digitar ou corrigir item</summary>
+        <form class="form-grid" id="manualForm">
+          <label class="field wide"><span>Mercado</span>
+            <select id="fMarket">
+              <option value="krolow">Macro Atacado Krolow</option>
+              <option value="povao">Macro Atacadão do Povão</option>
+              <option value="heling">Super Heling</option>
+            </select>
+          </label>
+          <label class="field wide"><span>Item</span>
+            <input id="fName" type="text" autocomplete="off" placeholder="Ex.: arroz" required />
+          </label>
+          <label class="field"><span>Quantidade</span>
+            <input id="fQty" type="text" inputmode="decimal" value="1" />
+          </label>
+          <label class="field"><span>Unidade</span>
+            <select id="fUnit">
+              <option value="un">unidade</option>
+              <option value="kg">quilo (kg)</option>
+              <option value="g">grama (g)</option>
+              <option value="L">litro (L)</option>
+              <option value="ml">ml</option>
+              <option value="pct">pacote</option>
+              <option value="cx">caixa</option>
+              <option value="dz">dúzia</option>
+              <option value="lata">lata</option>
+              <option value="garrafa">garrafa</option>
+              <option value="bandeja">bandeja</option>
+              <option value="saco">saco</option>
+            </select>
+          </label>
+          <label class="field"><span>Valor unitário (R$)</span>
+            <input id="fPrice" type="text" inputmode="decimal" placeholder="6,00" />
+          </label>
+          <button id="addBtn" type="submit">Adicionar</button>
+          <p class="form-hint">Repetir um item já lançado no mesmo mercado atualiza a quantidade e o valor dele. Toque no lápis de um item para corrigi-lo aqui.</p>
+        </form>
+      </details>
+
+      <section class="how" aria-label="Como falar">
+        <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo.</p>
+        <p><b>Preço:</b> “a 6 reais” é o valor por quilo/unidade; “por 30 reais” é o total do item. Exemplo: “Krolow, arroz 5 quilos a 6 reais o quilo”.</p>
+      </section>
+
+      <footer>
+        <button class="ghost-btn" id="downloadBtn" type="button">Baixar este arquivo (index.html)</button>
+        <button class="ghost-btn" id="clearBtn" type="button">Limpar as três listas</button>
+      </footer>
+    </main>
+
+    <script>
+      "use strict";
+
+      var MARKETS = [
+        { id: "krolow", name: "Macro Atacado Krolow", say: "Krolow", accent: "var(--krolow)",
+          example: "Krolow, arroz 5 quilos a 6 reais" },
+        { id: "povao", name: "Macro Atacadão do Povão", say: "Aldo ou atacadão", accent: "var(--povao)",
+          example: "Aldo, feijão 2 quilos a 8 reais" },
+        { id: "heling", name: "Super Heling", say: "Heling", accent: "var(--heling)",
+          example: "Heling, leite 6 unidades por 30 reais" }
+      ];
+      var STORAGE_KEY = "compras-por-mercado-v1";
+
+      // PARSER START
+      function norm(s) {
+        return String(s || "").toLowerCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/r\$/g, " reais ");
+      }
+      function tokenize(text) {
+        // Keep decimal commas inside numbers; drop other punctuation.
+        var cleaned = String(text || "").toLowerCase()
+          .replace(/(\d)[.,](\d)/g, "$1\u0001$2")
+          .replace(/[.,;:!?()"“”]/g, " ");
+        var raw = cleaned.split(/\s+/).filter(Boolean);
+        return raw.map(function (t) {
+          var restored = t.replace(/\u0001/g, ".");
+          return { raw: restored, n: norm(restored) };
+        });
+      }
+
+      var ALIASES = [
+        { market: "povao", words: ["macro", "atacadao", "do", "povao"] },
+        { market: "povao", words: ["atacadao", "do", "povao"] },
+        { market: "krolow", words: ["macro", "atacado", "krolow"] },
+        { market: "krolow", words: ["macro", "atacado"] },
+        { market: "heling", words: ["super", "heling"] },
+        { market: "heling", words: ["super", "eling"] },
+        { market: "povao", words: ["atacadao"] },
+        { market: "povao", words: ["aldo"] },
+        { market: "krolow", words: ["krolow"] },
+        { market: "krolow", words: ["krolov"] },
+        { market: "krolow", words: ["krolou"] },
+        { market: "krolow", words: ["crolow"] },
+        { market: "krolow", words: ["croloff"] },
+        { market: "krolow", words: ["croft"] },
+        { market: "krolow", words: ["tolof"] },
+        { market: "krolow", words: ["troloff"] },
+        { market: "heling", words: ["heling"] },
+        { market: "heling", words: ["helingue"] },
+        { market: "heling", words: ["eling"] },
+        { market: "heling", words: ["elingue"] },
+        { market: "heling", words: ["elling"] },
+        { market: "heling", words: ["helling"] }
+      ];
+
+      var NUMBER_WORDS = {
+        zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
+        seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+        treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16,
+        dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30,
+        quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80,
+        noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300,
+        quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700,
+        oitocentos: 800, novecentos: 900, mil: 1000
+      };
+
+      // Parses a number starting at token i. Returns {value, next} or null.
+      function parseNumberAt(tokens, i) {
+        if (i >= tokens.length) return null;
+        var t = tokens[i].n;
+        if (/^\d+(\.\d+)?$/.test(t)) return { value: parseFloat(t), next: i + 1 };
+        if (t === "meio" || t === "meia") return { value: 0.5, next: i + 1 };
+        if (!(t in NUMBER_WORDS)) return null;
+        var value = 0, current = 0, j = i, seen = false;
+        while (j < tokens.length) {
+          var w = tokens[j].n;
+          if (w === "e" && seen && j + 1 < tokens.length &&
+              ((tokens[j + 1].n in NUMBER_WORDS) || tokens[j + 1].n === "meio" || tokens[j + 1].n === "meia")) {
+            j++; continue;
+          }
+          if (w === "meio" || w === "meia") { current += 0.5; seen = true; j++; break; }
+          if (!(w in NUMBER_WORDS)) break;
+          var v = NUMBER_WORDS[w];
+          if (v === 1000) { value += (current || 1) * 1000; current = 0; }
+          else if (v >= 100) { current += v; }
+          else { current += v; }
+          seen = true; j++;
+          // A unit/tens word followed by a smaller word joined by "e" continues;
+          // anything else ends the number (handled by the "e" branch above).
+          if (j < tokens.length && tokens[j].n !== "e") break;
+        }
+        if (!seen) return null;
+        return { value: value + current, next: j };
+      }
+
+      var UNITS = {
+        quilo: "kg", quilos: "kg", kg: "kg", kilo: "kg", kilos: "kg",
+        grama: "g", gramas: "g", g: "g",
+        litro: "L", litros: "L", l: "L",
+        ml: "ml", mililitro: "ml", mililitros: "ml",
+        unidade: "un", unidades: "un", un: "un",
+        pacote: "pct", pacotes: "pct",
+        caixa: "cx", caixas: "cx",
+        duzia: "dz", duzias: "dz",
+        lata: "lata", latas: "lata",
+        garrafa: "garrafa", garrafas: "garrafa",
+        bandeja: "bandeja", bandejas: "bandeja",
+        saco: "saco", sacos: "saco",
+        vidro: "vidro", vidros: "vidro",
+        frasco: "frasco", frascos: "frasco",
+        peca: "peça", pecas: "peça",
+        par: "par", pares: "par",
+        rolo: "rolo", rolos: "rolo"
+      };
+
+      var FILLERS = {
+        adicionar: 1, adiciona: 1, adicione: 1, acrescentar: 1, acrescenta: 1,
+        colocar: 1, coloca: 1, botar: 1, bota: 1, incluir: 1, inclui: 1,
+        item: 1, itens: 1, compra: 1, comprar: 1
+      };
+
+      function findMarket(tokens) {
+        var best = null;
+        for (var a = 0; a < ALIASES.length; a++) {
+          var words = ALIASES[a].words;
+          for (var i = 0; i + words.length <= tokens.length; i++) {
+            var match = true;
+            for (var k = 0; k < words.length; k++) {
+              if (tokens[i + k].n !== words[k]) { match = false; break; }
+            }
+            if (match) {
+              var cand = { market: ALIASES[a].market, start: i, end: i + words.length };
+              if (!best || cand.start < best.start ||
+                  (cand.start === best.start && cand.end > best.end)) best = cand;
+              break; // earliest occurrence of this alias
+            }
+          }
+        }
+        return best;
+      }
+
+      // Parses one spoken phrase into {market, name, qty, unit, unitPrice}
+      // or {error: "..."} / {stop: true}.
+      function parsePhrase(text) {
+        var tokens = tokenize(text);
+        if (!tokens.length) return { error: "Não ouvi nada. Tente de novo." };
+        var first = tokens[0].n;
+        if (["parar", "para", "encerrar", "encerra", "terminar", "termina", "chega", "pronto"].indexOf(first) >= 0 &&
+            tokens.length <= 3) {
+          return { stop: true };
+        }
+
+        var found = findMarket(tokens);
+        if (!found) {
+          return { error: "Não entendi o mercado. Comece por Krolow, Aldo (ou atacadão) ou Heling." };
+        }
+        var market = found.market;
+        tokens = tokens.slice(0, found.start).concat(tokens.slice(found.end));
+
+        // Drop command fillers and stray prepositions left around the market name.
+        tokens = tokens.filter(function (t) { return !FILLERS[t.n]; });
+        while (tokens.length && ["ao", "no", "na", "para", "pra", "pro", "o", "a", "do", "da", "de"].indexOf(tokens[0].n) >= 0) {
+          tokens.shift();
+        }
+
+        // ---- Price ----
+        var price = null, priceMode = null; // "unit" | "total"
+        var reaisIdx = -1;
+        for (var i = 0; i < tokens.length; i++) {
+          if (tokens[i].n === "reais" || tokens[i].n === "real") { reaisIdx = i; break; }
+        }
+        if (reaisIdx > 0) {
+          // Find the number that ends right before "reais".
+          for (var s = 0; s < reaisIdx; s++) {
+            var num = parseNumberAt(tokens, s);
+            if (num && num.next === reaisIdx) {
+              price = num.value;
+              var marker = s > 0 ? tokens[s - 1].n : "";
+              var removeFrom = s, removeTo = reaisIdx + 1;
+              if (["a", "por", "de", "valor", "custa", "sai", "custo"].indexOf(marker) >= 0) {
+                removeFrom = s - 1;
+                priceMode = marker === "por" ? "total" : "unit";
+              } else {
+                priceMode = "unit";
+              }
+              // "e 50 centavos"
+              if (tokens[removeTo] && tokens[removeTo].n === "e") {
+                var cents = parseNumberAt(tokens, removeTo + 1);
+                if (cents && tokens[cents.next] &&
+                    (tokens[cents.next].n === "centavos" || tokens[cents.next].n === "centavo")) {
+                  price += cents.value / 100;
+                  removeTo = cents.next + 1;
+                }
+              }
+              // "o quilo" / "por quilo" / "cada" after the price => unit price.
+              var after = tokens.slice(removeTo, removeTo + 3).map(function (t) { return t.n; });
+              if (after[0] === "cada") { priceMode = "unit"; removeTo += 1; }
+              else if ((after[0] === "o" || after[0] === "a" || after[0] === "por") && UNITS[after[1]]) {
+                priceMode = "unit"; removeTo += 2;
+              } else if (after[0] === "no" && after[1] === "total") {
+                priceMode = "total"; removeTo += 2;
+              }
+              tokens = tokens.slice(0, removeFrom).concat(tokens.slice(removeTo));
+              break;
+            }
+          }
+        }
+        if (price === null) {
+          // Bare decimal price without "reais": "a 4,50 o quilo", "a 7,99 cada".
+          for (var d = 1; d < tokens.length; d++) {
+            if ((tokens[d - 1].n === "a" || tokens[d - 1].n === "por") &&
+                /^\d+\.\d+$/.test(tokens[d].n)) {
+              price = parseFloat(tokens[d].n);
+              priceMode = tokens[d - 1].n === "por" ? "total" : "unit";
+              var dEnd = d + 1;
+              var dAfter = tokens.slice(dEnd, dEnd + 2).map(function (t) { return t.n; });
+              if (dAfter[0] === "cada") { priceMode = "unit"; dEnd += 1; }
+              else if ((dAfter[0] === "o" || dAfter[0] === "a" || dAfter[0] === "por") && UNITS[dAfter[1]]) {
+                priceMode = "unit"; dEnd += 2;
+              }
+              tokens = tokens.slice(0, d - 1).concat(tokens.slice(dEnd));
+              break;
+            }
+          }
+        }
+        if (price === null) {
+          // Bare "a 6" / "por 30" at the end, without "reais".
+          for (var b = tokens.length - 1; b >= 1; b--) {
+            if (tokens[b - 1].n === "a" || tokens[b - 1].n === "por") {
+              var bare = parseNumberAt(tokens, b);
+              if (bare && bare.next === tokens.length && /\d/.test(tokens[b].n)) {
+                price = bare.value;
+                priceMode = tokens[b - 1].n === "por" ? "total" : "unit";
+                tokens = tokens.slice(0, b - 1);
+              }
+              break;
+            }
+          }
+        }
+
+        // ---- Quantity + unit ----
+        var qty = 1, unit = "un", qtyFound = false;
+        for (var q = 0; q < tokens.length; q++) {
+          var qn = parseNumberAt(tokens, q);
+          if (qn && tokens[qn.next] && UNITS[tokens[qn.next].n]) {
+            qty = qn.value; unit = UNITS[tokens[qn.next].n]; qtyFound = true;
+            var qEnd = qn.next + 1;
+            if (tokens[qEnd] && tokens[qEnd].n === "de") qEnd++;
+            tokens = tokens.slice(0, q).concat(tokens.slice(qEnd));
+            break;
+          }
+        }
+        if (!qtyFound) {
+          // Bare number (usually at the end): "leite 6"
+          for (var r = tokens.length - 1; r >= 0; r--) {
+            var rn = parseNumberAt(tokens, r);
+            if (rn && rn.next === tokens.length && tokens.length > 1) {
+              qty = rn.value; qtyFound = true;
+              tokens = tokens.slice(0, r);
+              break;
+            }
+          }
+        }
+        if (!qtyFound && tokens.length > 1 && UNITS[tokens[0].n]) {
+          unit = UNITS[tokens[0].n];
+          tokens = tokens.slice(1);
+          if (tokens[0] && tokens[0].n === "de") tokens = tokens.slice(1);
+        }
+
+        // ---- Item name: whatever is left ----
+        var nameTokens = tokens.slice();
+        while (nameTokens.length > 1 &&
+               ["de", "do", "da", "dos", "das", "o", "a"].indexOf(nameTokens[0].n) >= 0) nameTokens.shift();
+        while (nameTokens.length > 1 &&
+               ["de", "do", "da", "dos", "das"].indexOf(nameTokens[nameTokens.length - 1].n) >= 0) nameTokens.pop();
+        var name = nameTokens.map(function (t) { return t.raw; }).join(" ").trim();
+        if (!name) return { error: "Ouvi o mercado, mas não o item. Diga, por exemplo: “Krolow, arroz 5 quilos a 6 reais”." };
+        name = name.charAt(0).toUpperCase() + name.slice(1);
+
+        var unitPrice = 0;
+        if (price !== null) {
+          if (priceMode === "total") unitPrice = qty > 0 ? price / qty : price;
+          else if ((unit === "g" || unit === "ml") && qty >= 100) unitPrice = qty > 0 ? price / qty : price;
+          else unitPrice = price;
+        }
+        return { market: market, name: name, qty: qty, unit: unit, unitPrice: unitPrice, hasPrice: price !== null };
+      }
+      // PARSER END
+
+      // ---- State ----
+      var items = [];
+      try {
+        var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (Array.isArray(saved)) {
+          items = saved.filter(function (it) {
+            return it && MARKETS.some(function (m) { return m.id === it.market; }) && it.name;
+          });
+        }
+      } catch (e) { items = []; }
+
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) { /* storage full/blocked */ }
+      }
+
+      var money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+      function fmtQty(q) {
+        return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(q);
+      }
+      function itemTotal(it) { return (Number(it.qty) || 0) * (Number(it.unitPrice) || 0); }
+
+      function upsert(parsed, editingId) {
+        var existing = null;
+        if (editingId) {
+          existing = items.filter(function (it) { return it.id === editingId; })[0] || null;
+        }
+        if (!existing) {
+          existing = items.filter(function (it) {
+            return it.market === parsed.market && it.unit === parsed.unit &&
+              norm(it.name) === norm(parsed.name);
+          })[0] || null;
+        }
+        if (existing) {
+          existing.market = parsed.market;
+          existing.name = parsed.name;
+          existing.qty = parsed.qty;
+          existing.unit = parsed.unit;
+          if (parsed.hasPrice === false && !editingId) { /* keep old price */ }
+          else existing.unitPrice = parsed.unitPrice;
+          existing.done = false;
+          persist(); render(existing.id);
+          return existing;
+        }
+        var it = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+          market: parsed.market, name: parsed.name, qty: parsed.qty,
+          unit: parsed.unit, unitPrice: parsed.unitPrice, done: false
+        };
+        items.push(it);
+        persist(); render(it.id);
+        return it;
+      }
+
+      // ---- Rendering ----
+      var marketsEl = document.getElementById("markets");
+      var grandTotalEl = document.getElementById("grandTotal");
+      var grandCountEl = document.getElementById("grandCount");
+      var statusEl = document.getElementById("status");
+      var heardEl = document.getElementById("heard");
+
+      function setStatus(msg, kind) {
+        statusEl.textContent = msg || "";
+        statusEl.className = kind || "";
+      }
+
+      function el(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      function render(flashId) {
+        marketsEl.innerHTML = "";
+        var grand = 0;
+        MARKETS.forEach(function (m) {
+          var mine = items.filter(function (it) { return it.market === m.id; });
+          var subtotal = mine.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+          grand += subtotal;
+
+          var section = el("section", "market");
+          section.style.setProperty("--accent", m.accent);
+          section.setAttribute("aria-label", m.name);
+
+          var header = el("header");
+          header.appendChild(el("h2", null, m.name));
+          var say = el("p", "say");
+          say.appendChild(document.createTextNode("Na voz, diga só "));
+          say.appendChild(el("b", null, "“" + m.say + "”"));
+          header.appendChild(say);
+          section.appendChild(header);
+
+          var sub = el("div", "subtotal");
+          sub.appendChild(el("span", "label", "Subtotal"));
+          sub.appendChild(el("span", "value", money.format(subtotal)));
+          section.appendChild(sub);
+
+          if (!mine.length) {
+            var empty = el("p", "empty");
+            empty.appendChild(document.createTextNode("Nenhum item ainda. Diga "));
+            empty.appendChild(el("b", null, "“" + m.example + "”"));
+            empty.appendChild(document.createTextNode("."));
+            section.appendChild(empty);
+          } else {
+            var ul = el("ul", "items");
+            mine.forEach(function (it) {
+              var li = el("li", (it.done ? "done " : "") + (it.id === flashId ? "flash" : ""));
+              var label = el("label");
+              var check = document.createElement("input");
+              check.type = "checkbox";
+              check.checked = !!it.done;
+              check.setAttribute("aria-label", "Marcar " + it.name + " como comprado");
+              check.addEventListener("change", function () {
+                it.done = check.checked; persist(); render();
+              });
+              var main = el("span", "item-main");
+              main.appendChild(el("span", "item-name", it.name));
+              var detail = fmtQty(it.qty) + " " + it.unit +
+                (it.unitPrice > 0 ? " × " + money.format(it.unitPrice) : " · sem preço");
+              main.appendChild(el("div", "item-detail", detail));
+              label.appendChild(check);
+              label.appendChild(main);
+              li.appendChild(label);
+              li.appendChild(el("span", "item-total", it.unitPrice > 0 ? money.format(itemTotal(it)) : "—"));
+
+              var editBtn = el("button", "icon-btn", "✎");
+              editBtn.type = "button";
+              editBtn.title = "Corrigir " + it.name;
+              editBtn.setAttribute("aria-label", "Corrigir " + it.name);
+              editBtn.addEventListener("click", function () { startEdit(it); });
+              li.appendChild(editBtn);
+
+              var delBtn = el("button", "icon-btn", "×");
+              delBtn.type = "button";
+              delBtn.title = "Remover " + it.name;
+              delBtn.setAttribute("aria-label", "Remover " + it.name);
+              delBtn.addEventListener("click", function () {
+                items = items.filter(function (x) { return x.id !== it.id; });
+                persist(); render();
+                setStatus(it.name + " removido do " + m.name + ".", "");
+              });
+              li.appendChild(delBtn);
+              ul.appendChild(li);
+            });
+            section.appendChild(ul);
+          }
+          marketsEl.appendChild(section);
+        });
+
+        grandTotalEl.textContent = money.format(grand);
+        grandCountEl.textContent = items.length
+          ? items.length + (items.length === 1 ? " item nas listas" : " itens nas listas")
+          : "listas vazias";
+      }
+
+      // ---- Manual form ----
+      var manualBox = document.getElementById("manualBox");
+      var manualForm = document.getElementById("manualForm");
+      var fMarket = document.getElementById("fMarket");
+      var fName = document.getElementById("fName");
+      var fQty = document.getElementById("fQty");
+      var fUnit = document.getElementById("fUnit");
+      var fPrice = document.getElementById("fPrice");
+      var addBtn = document.getElementById("addBtn");
+      var editingId = null;
+
+      function parseDecimal(s) {
+        var v = parseFloat(String(s || "").replace(/\./g, "").replace(",", "."));
+        if (isNaN(v)) v = parseFloat(String(s || "").replace(",", "."));
+        return isNaN(v) ? 0 : v;
+      }
+
+      function startEdit(it) {
+        editingId = it.id;
+        fMarket.value = it.market;
+        fName.value = it.name;
+        fQty.value = String(it.qty).replace(".", ",");
+        fUnit.value = it.unit;
+        fPrice.value = it.unitPrice ? it.unitPrice.toFixed(2).replace(".", ",") : "";
+        addBtn.textContent = "Salvar correção";
+        manualBox.open = true;
+        manualBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        fName.focus();
+      }
+
+      manualForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = fName.value.trim();
+        if (!name) { fName.focus(); return; }
+        var qty = parseDecimal(fQty.value) || 1;
+        var parsed = {
+          market: fMarket.value,
+          name: name.charAt(0).toUpperCase() + name.slice(1),
+          qty: qty, unit: fUnit.value,
+          unitPrice: parseDecimal(fPrice.value), hasPrice: true
+        };
+        var wasEditing = editingId;
+        upsert(parsed, editingId);
+        editingId = null;
+        addBtn.textContent = "Adicionar";
+        fName.value = ""; fPrice.value = ""; fQty.value = "1";
+        var mName = MARKETS.filter(function (m) { return m.id === parsed.market; })[0].name;
+        setStatus((wasEditing ? "Corrigido: " : "Adicionado: ") + parsed.name + " no " + mName + ".", "ok");
+        fName.focus();
+      });
+
+      // ---- Voice ----
+      var micBtn = document.getElementById("micBtn");
+      var micLabel = document.getElementById("micLabel");
+      var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      var recognition = null;
+      var wantListening = false;
+      var restartTimer = null;
+
+      function handlePhrase(text) {
+        heardEl.textContent = "Ouvi: “" + text + "”";
+        var parsed = parsePhrase(text);
+        if (parsed.stop) {
+          stopListening();
+          setStatus("Pronto, parei de ouvir. As listas estão salvas neste aparelho.", "ok");
+          return;
+        }
+        if (parsed.error) { setStatus(parsed.error, "err"); return; }
+        var it = upsert(parsed);
+        var mName = MARKETS.filter(function (m) { return m.id === parsed.market; })[0].name;
+        setStatus(it.name + " → " + mName + " · " + fmtQty(it.qty) + " " + it.unit +
+          (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço"), "ok");
+      }
+
+      function setListeningUI(on) {
+        micBtn.classList.toggle("listening", on);
+        micBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        micLabel.textContent = on ? "Ouvindo… toque para parar" : "Falar a compra";
+      }
+
+      function startListening() {
+        if (!Recognition) {
+          setStatus("Este navegador não tem reconhecimento de voz. Abra no Chrome do celular, ou digite os itens abaixo.", "err");
+          return;
+        }
+        wantListening = true;
+        recognition = new Recognition();
+        recognition.lang = "pt-BR";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onresult = function (ev) {
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            var res = ev.results[i];
+            var transcript = res[0].transcript.trim();
+            if (res.isFinal) {
+              if (transcript) handlePhrase(transcript);
+            } else if (transcript) {
+              heardEl.textContent = "Ouvindo: “" + transcript + "”";
+            }
+          }
+        };
+        recognition.onerror = function (ev) {
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            wantListening = false;
+            setListeningUI(false);
+            setStatus("O microfone foi bloqueado. Permita o microfone para este site nas configurações do Chrome e tente de novo.", "err");
+          } else if (ev.error === "network") {
+            setStatus("Sem conexão para transcrever a voz. O reconhecimento do Chrome precisa de internet.", "err");
+          } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
+            setStatus("Erro no microfone (" + ev.error + "). Toque de novo para tentar.", "err");
+          }
+        };
+        recognition.onend = function () {
+          // Chrome on Android ends the session often; restart while the user
+          // still wants to dictate item after item.
+          if (wantListening) {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(function () {
+              if (!wantListening) return;
+              try { recognition.start(); }
+              catch (e) { startListening(); }
+            }, 250);
+          } else {
+            setListeningUI(false);
+          }
+        };
+
+        try {
+          recognition.start();
+          setListeningUI(true);
+          setStatus("Ouvindo. Diga o mercado, o item, a quantidade e o valor. Diga “parar” para encerrar.", "");
+        } catch (e) {
+          wantListening = false;
+          setStatus("Não consegui ligar o microfone. Toque de novo.", "err");
+        }
+      }
+
+      function stopListening() {
+        wantListening = false;
+        clearTimeout(restartTimer);
+        if (recognition) { try { recognition.stop(); } catch (e) {} }
+        setListeningUI(false);
+      }
+
+      micBtn.addEventListener("click", function () {
+        if (wantListening) {
+          stopListening();
+          setStatus("Parei de ouvir. As listas estão salvas neste aparelho.", "");
+        } else {
+          startListening();
+        }
+      });
+
+      // ---- Footer actions ----
+      var clearBtn = document.getElementById("clearBtn");
+      var clearArmed = false, clearTimer = null;
+      clearBtn.addEventListener("click", function () {
+        if (!items.length) { setStatus("As listas já estão vazias.", ""); return; }
+        if (!clearArmed) {
+          clearArmed = true;
+          clearBtn.textContent = "Toque de novo para apagar tudo";
+          clearBtn.classList.add("armed");
+          clearTimer = setTimeout(function () {
+            clearArmed = false;
+            clearBtn.textContent = "Limpar as três listas";
+            clearBtn.classList.remove("armed");
+          }, 4000);
+          return;
+        }
+        clearTimeout(clearTimer);
+        clearArmed = false;
+        clearBtn.textContent = "Limpar as três listas";
+        clearBtn.classList.remove("armed");
+        items = [];
+        persist(); render();
+        setStatus("Listas limpas.", "ok");
+      });
+
+      document.getElementById("downloadBtn").addEventListener("click", function () {
+        var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        setStatus("Arquivo index.html baixado, pronto para o repositório no GitHub.", "ok");
+      });
+
+      render();
+    </script>
+  </body>
+</html>
