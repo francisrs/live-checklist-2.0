@@ -11,6 +11,8 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - O aplicativo passa a abrir em tela cheia e a guardar a página no aparelho para abrir sem internet.
 - Criado este arquivo de atualizações (`ATUALIZACOES.md`).
 - Pop-up de novidades ao abrir o aplicativo quando houver atualização nova, com os tópicos do que mudou e botão "Entendi"; também dá para rever as atualizações pelo botão "Ver atualizações" no final da página.
+- Aplicativo Android em APK (versão 1.0), com banco de dados interno para listas e histórico e PDF salvo na pasta Downloads, publicado no GitHub Releases para instalar no celular e compartilhar com a família.
+- Botão **Instalar APK** na página, baixando sempre a versão mais nova do aplicativo Android.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 
