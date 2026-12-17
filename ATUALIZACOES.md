@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 2.1: correções
+
+- Alinhamento do cabeçalho dos mercados corrigido: o botão "Marcar p/ voz" não fica mais por cima do selo de itens, em qualquer tamanho de tela e de fonte.
+- Correção do download da atualização pelo aplicativo: nome único por versão e progresso visível, sem depender da notificação.
+- Fundo novo com textura de linho e detalhes discretos de alimentos, inspirado no Voca.
+
 ## 17/12/2026 - Versão 2.0: DESPENSA
 
 - O aplicativo passa a se chamar **DESPENSA**, com o nome em maiúsculas no topo.
