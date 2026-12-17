@@ -1078,7 +1078,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.6.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.7.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1301,7 +1301,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.6.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.7.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -2750,6 +2750,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         vagueOverlay.hidden = true;
         document.body.classList.remove("choice-open");
         vagueState = null;
+        maybeShowUpgradePopup();
       }
       vagueConfirmBtn.addEventListener("click", function () {
         if (!vagueState) return;
@@ -3095,6 +3096,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (camObjectUrl) { URL.revokeObjectURL(camObjectUrl); camObjectUrl = null; }
         camImg.hidden = true;
         camImg.removeAttribute("src");
+        maybeShowUpgradePopup();
       }
 
       cameraBtn.addEventListener("click", function () {
@@ -3305,6 +3307,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         document.body.classList.remove("faq-open");
         if (faqReturnFocus && faqReturnFocus.focus) faqReturnFocus.focus();
         faqReturnFocus = null;
+        maybeShowUpgradePopup();
       }
       faqCloseBtn.addEventListener("click", closeFaq);
       faqOverlay.addEventListener("click", function (ev) {
@@ -4584,6 +4587,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.18",
+          date: "17/12/2026",
+          title: "DESPENSA 2.7: verificação ao abrir",
+          topics: [
+            { title: "Verificação ao abrir", text: "toda vez que o aplicativo é aberto, ele verifica na hora se há uma atualização recente. Havendo versão nova, aparece o pop-up pedindo para atualizar, logo depois de fechar as novidades, e “Atualizar agora” baixa pelo próprio aplicativo, sem perder listas e histórico." }
+          ]
+        },
+        {
           version: "2026-12-17.17",
           date: "17/12/2026",
           title: "DESPENSA 2.6: verificação de atualização corrigida",
@@ -4858,7 +4869,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // A cada versão nova publicada, suba o APP_VERSION junto e publique
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo), para as versões antigas acharem a nova.
-      var APP_VERSION = "2.6";
+      var APP_VERSION = "2.7";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var APP_UPDATE_FALLBACK_URL = "https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk";
       var APP_UPDATE_TIMEOUT_MS = 6000;
@@ -5161,18 +5172,28 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       document.addEventListener("visibilitychange", recheckUpdateOnReturn);
       window.addEventListener("focus", recheckUpdateOnReturn);
       window.addEventListener("online", function () { checkForAppUpdate(false); });
+      window.addEventListener("pageshow", function (ev) {
+        if (!ev.persisted) return;
+        upgradeDismissedThisOpen = false;
+        lastUpgradeCheckAt = 0;
+        checkForAppUpdate(false);
+      });
 
       render();
       renderHistory();
 
-      // Ao abrir (site ou aplicativo instalado): novidades só se a versão
-      // mais recente ainda não foi vista neste aparelho.
+      // Ao abrir (site ou aplicativo instalado), verifica na hora se há
+      // atualização recente publicada: havendo versão nova, o pop-up
+      // "Atualização disponível" aparece pedindo para atualizar, com
+      // "Atualizar agora" baixando pelo próprio aplicativo.
+      checkForAppUpdate(false);
+      // Novidades só se a versão mais recente ainda não foi vista neste
+      // aparelho; se o aviso de atualização já tiver sido achado, ele
+      // aparece logo depois de fechar as novidades, sem ficar preso
+      // atrás delas.
       if (latestUpdate() && seenUpdateVersion() !== latestUpdate().version) {
         openUpdates(false, null);
       }
-      // E confere se saiu versão nova do aplicativo no GitHub; o aviso de
-      // atualização aparece depois de fechar as novidades, se for o caso.
-      checkForAppUpdate(false);
     </script>
   </body>
 </html>

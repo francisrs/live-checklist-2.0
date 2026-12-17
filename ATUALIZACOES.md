@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 2.7: aviso de atualização ao abrir
+
+- Ao abrir o aplicativo, verifica atualizações e mostra o pop-up pedindo para atualizar.
+
 ## 17/12/2026 - Versão 2.6: correção da verificação de atualização
 
 - Verificação de atualização com tempo limite, sem ficar parada, e caminho direto de reserva.
