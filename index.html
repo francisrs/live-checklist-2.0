@@ -4,17 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Compras por Mercado: monte a lista de compras falando no microfone, separada por supermercado, com quantidade, preço, subtotal de cada mercado, total geral, histórico de compras para acompanhar a inflação e exportação em PDF." />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#9c1f24" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161513" />
+    <meta name="description" content="DESPENSA: monte a lista de compras falando no microfone, digitando ou fotografando o produto com o preço, separada por supermercado, com quantidade, preço, subtotal de cada mercado, total geral, histórico de compras e exportação em PDF." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FEF9EC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1E1812" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Compras por Mercado" />
+    <meta name="apple-mobile-web-app-title" content="Despensa" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-    <title>Compras por Mercado</title>
+    <title>DESPENSA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <script>
       // Guarda o convite de instalação caso o Chrome o ofereça antes de a
       // página terminar de carregar; o botão "Instalar aplicativo" usa depois.
@@ -35,38 +38,41 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f4f4f2;
+        /* Paleta do conceito Voca: creme quente, verde-floresta,
+           marrom cacau e vermelho-alaranjado só nos destaques. */
+        --bg: #FEF9EC;
         --surface: #ffffff;
-        --surface-2: #ececea;
-        --ink: #1c1a17;
-        --muted: #6b665e;
-        --line: #ddd9d2;
-        --red: #9c1f24;
-        --red-ink: #ffffff;
-        --gold: #b8860b;
-        --krolow: #9c1f24;
-        --povao: #14665a;
-        --heling: #1d4e89;
-        --ok: #14665a;
-        --danger: #b3261e;
-        --shadow: 0 1px 3px rgba(28, 26, 23, .10), 0 8px 24px rgba(28, 26, 23, .06);
+        --surface-2: #F5ECD7;
+        --ink: #3A2A21;
+        --muted: #7A6A5E;
+        --line: #E9DCC0;
+        --red: #234426;
+        --red-ink: #FEF9EC;
+        --gold: #CD4D29;
+        --krolow: #234426;
+        --povao: #B8401F;
+        --heling: #8A5A2B;
+        --ok: #2E6B34;
+        --danger: #C0391F;
+        --shadow: 0 1px 3px rgba(58, 42, 33, .08), 0 10px 28px rgba(58, 42, 33, .07);
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #161513;
-          --surface: #211f1c;
-          --surface-2: #2b2824;
-          --ink: #f2efe9;
-          --muted: #a89f92;
-          --line: #3a362f;
-          --red: #c93a40;
-          --gold: #d9a92c;
-          --krolow: #e0656b;
-          --povao: #4fb3a1;
-          --heling: #6ea8dd;
-          --ok: #4fb3a1;
-          --danger: #f0837d;
-          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+          --bg: #1E1812;
+          --surface: #2A211A;
+          --surface-2: #372B21;
+          --ink: #F5EBD9;
+          --muted: #B8A58F;
+          --line: #4A3A2C;
+          --red: #8FC49A;
+          --red-ink: #14250F;
+          --gold: #F0936F;
+          --krolow: #8FC49A;
+          --povao: #F0936F;
+          --heling: #D9A05B;
+          --ok: #8FC49A;
+          --danger: #F0936F;
+          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.3);
         }
       }
       * { box-sizing: border-box; }
@@ -74,16 +80,14 @@
         margin: 0;
         background: var(--bg);
         color: var(--ink);
-        font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font: 16px/1.45 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
       button, select, summary, input:not([type="checkbox"]) { min-height: 2.5rem; font: inherit; }
       button { cursor: pointer; }
       .wrap {
         max-width: 1080px; margin: 0 auto;
-        /* Respiro extra no topo (dois a três espaços) antes do botão
-           "Falar a compra", somado à área segura do aparelho. */
-        padding: calc(68px + env(safe-area-inset-top, 0px)) 14px 28px;
+padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
 
       /* Voice control */
@@ -598,15 +602,295 @@
       #pixDevStatus { min-height: 1.35em; }
       #pixDevStatus:empty { min-height: 0; }
       #pixDevStatus.err { color: var(--danger); font-weight: 700; }
+
+      /* ===== DESPENSA: visual Voca, barra superior, deslizar, escolhas ===== */
+      .voice, .market, details.panel, .history-panel, .import-panel, .grand { border-radius: 26px; }
+      .updates-dialog, .upgrade-dialog, .pix-dialog { border-radius: 26px; }
+      .field input, .field select { border-radius: 14px; }
+      .apk-btn, .upgrade-icon { color: #ffffff; }
+      .updates-icon, .pix-icon { color: #F2B183; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+      .brand { text-align: center; padding: 6px 8px 16px; }
+      .brand h1 {
+        margin: 0; font-size: clamp(2rem, 8vw, 3rem); font-weight: 800;
+        letter-spacing: .14em; line-height: 1.05; color: var(--red);
+      }
+      .brand h1 .brand-dot { color: var(--gold); }
+      .brand p { margin: 8px auto 0; max-width: 560px; color: var(--muted); font-size: .98rem; }
+      .topbar {
+        position: sticky; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 40;
+        display: flex; align-items: center; gap: 8px;
+        background: color-mix(in srgb, var(--bg) 90%, transparent);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 7px; box-shadow: var(--shadow);
+      }
+      #quickForm {
+        flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 999px; padding: 3px 3px 3px 6px;
+      }
+      #quickName {
+        flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
+        padding: 8px 8px; min-height: 42px; font: inherit;
+      }
+      #quickName:focus { outline: none; }
+      #quickForm:focus-within { outline: 2px solid var(--red); outline-offset: 1px; }
+      #quickAddBtn {
+        flex: none; width: 42px; height: 42px; min-height: 42px; border: 0;
+        border-radius: 50%; background: var(--red); color: var(--red-ink);
+        font-size: 1.35rem; font-weight: 700; line-height: 1;
+      }
+      #quickAddBtn:active, #cameraBtn:active { transform: scale(.96); }
+      #cameraBtn {
+        flex: none; display: inline-flex; align-items: center; gap: 7px;
+        min-height: 48px; padding: 8px 15px; border-radius: 999px;
+        background: var(--surface); color: var(--ink);
+        border: 1.5px solid var(--line); font-weight: 700;
+      }
+      #cameraBtn svg { flex: none; color: var(--gold); }
+      .topbar #micBtn {
+        flex: none; width: auto; min-height: 48px; padding: 10px 18px;
+        font-size: 1rem; gap: 9px;
+      }
+      @media (max-width: 560px) {
+        .topbar-btn-label { display: none; }
+        #cameraBtn { padding: 8px 13px; }
+        .topbar #micBtn { padding: 10px 14px; }
+        #quickName { padding: 8px 4px; }
+      }
+      .voice { margin-top: 14px; }
+      #habitualBtn { margin-top: 10px; }
+      #habitualBtn[hidden] { display: none; }
+
+      /* Expandir/contrair mercado */
+      .market h2 { padding-top: 2px; }
+      .market-toggle {
+        display: flex; align-items: center; gap: 8px; width: 100%;
+        background: transparent; border: 0; padding: 6px 2px; min-height: 44px;
+        color: inherit; font: inherit; font-weight: 800; text-align: left;
+        border-radius: 12px;
+      }
+      .market-toggle .chev {
+        flex: none; width: 26px; height: 26px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--surface-2); color: var(--accent);
+        font-size: .95rem; line-height: 1;
+        transition: transform .3s ease;
+      }
+      .market.collapsed .market-toggle .chev { transform: rotate(-90deg); }
+      .market-count {
+        flex: none; background: var(--surface-2); color: var(--muted);
+        border-radius: 999px; padding: 1px 9px;
+        font-size: .78rem; font-weight: 700; white-space: nowrap;
+      }
+      .collapsed-summary { display: none; margin: 2px 0 8px 36px; color: var(--muted); font-size: .92rem; }
+      .collapsed-summary b { color: var(--accent); font-variant-numeric: tabular-nums; }
+      .market.collapsed .collapsed-summary { display: block; }
+      .market-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .35s ease; }
+      .market.collapsed .market-body { grid-template-rows: 0fr; }
+      .market-body-inner { overflow: hidden; min-height: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        .market-body, .market-toggle .chev { transition: none; }
+      }
+
+      /* Deslizar item para remover */
+      .items li.swipe-item {
+        position: relative; padding: 0; overflow: hidden; border-radius: 16px;
+      }
+      .swipe-actions {
+        position: absolute; inset: 0 0 0 auto; width: 96px;
+        display: flex; align-items: stretch; justify-content: flex-end;
+        background: var(--gold);
+      }
+      .swipe-remove {
+        width: 96px; border: 0; background: transparent; color: #ffffff;
+        font-weight: 800; font-size: .95rem; min-height: 100%;
+      }
+      .swipe-content {
+        position: relative; display: flex; align-items: center; gap: 6px;
+        padding: 7px 8px; background: var(--surface); border-radius: 16px;
+        touch-action: pan-y; will-change: transform;
+      }
+      .items li.flash .swipe-content { background: var(--surface-2); }
+
+      /* Telas de escolha (item vago) e de conferência da foto */
+      body.choice-open, body.camera-open { overflow: hidden; }
+      .choice-overlay, .camera-overlay {
+        position: fixed; inset: 0; z-index: 58;
+        background: rgba(38, 28, 20, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px 14px max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .choice-overlay[hidden], .camera-overlay[hidden] { display: none; }
+      .choice-dialog, .camera-dialog {
+        position: relative; width: min(100%, 520px);
+        max-height: calc(100dvh - 32px); overflow-y: auto;
+        background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 26px;
+        box-shadow: 0 18px 50px rgba(38, 28, 20, .35);
+        padding: 22px 20px 18px;
+      }
+      .choice-dialog h2, .camera-dialog h2 { margin: 0 40px 0 0; font-size: 1.3rem; line-height: 1.25; }
+      .choice-text, .camera-text { margin: 8px 0 0; color: var(--muted); line-height: 1.5; }
+      .choice-group-label { margin: 18px 0 8px; font-weight: 800; font-size: .92rem; }
+      .choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .choice-chip {
+        border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+        border-radius: 999px; padding: 9px 16px; min-height: 44px; font-weight: 700;
+      }
+      .choice-chip[aria-pressed="true"] {
+        background: var(--red); border-color: var(--red); color: var(--red-ink);
+      }
+      .choice-remember {
+        display: flex; align-items: center; gap: 10px; margin-top: 18px;
+        font-weight: 650; cursor: pointer; min-height: 44px;
+      }
+      .choice-remember input { width: 22px; height: 22px; accent-color: var(--red); flex: none; }
+      .choice-actions { display: grid; gap: 10px; margin-top: 16px; }
+      .choice-primary {
+        width: 100%; min-height: 52px; border: 0; border-radius: 999px;
+        background: var(--red); color: var(--red-ink);
+        font-size: 1.02rem; font-weight: 800; padding: 12px 24px;
+      }
+      .choice-primary:disabled { opacity: .45; cursor: default; }
+      .choice-secondary {
+        width: 100%; min-height: 48px; border-radius: 999px;
+        background: transparent; color: var(--ink);
+        border: 1px solid var(--line); font-weight: 700; padding: 10px 24px;
+      }
+      #camImg {
+        display: block; width: 100%; max-height: 240px; object-fit: contain;
+        border-radius: 18px; background: var(--surface-2); margin-top: 14px;
+      }
+      #camImg[hidden] { display: none; }
+      #camStatus { margin: 12px 0 0; font-size: .95rem; line-height: 1.5; }
+      #camStatus.ok { color: var(--ok); font-weight: 650; }
+      #camStatus.err { color: var(--danger); font-weight: 650; }
+      .camera-form {
+        display: grid; gap: 10px; margin-top: 14px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .camera-form .wide { grid-column: 1 / -1; }
+
+      /* Perguntas frequentes: pesquisa acima da barra superior + seção */
+      .faq-search {
+        display: flex; align-items: center; gap: 8px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 999px; padding: 5px 6px 5px 16px;
+        box-shadow: var(--shadow); margin-bottom: 10px;
+      }
+      .faq-search svg { flex: none; color: var(--gold); }
+      .faq-search:focus-within { outline: 2px solid var(--red); outline-offset: 1px; }
+      #faqSearch {
+        flex: 1; min-width: 0; border: 0; background: transparent;
+        color: var(--ink); padding: 8px 2px; min-height: 42px; font: inherit;
+      }
+      #faqSearch:focus { outline: none; }
+      #faqClearBtn {
+        flex: none; width: 38px; height: 38px; min-height: 38px; border: 0;
+        border-radius: 50%; background: var(--surface-2); color: var(--muted);
+        font-size: 1.1rem; line-height: 1;
+      }
+      #faqClearBtn[hidden] { display: none; }
+      .faq-results {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 24px; box-shadow: var(--shadow);
+        padding: 8px 18px 14px; margin-bottom: 10px;
+      }
+      .faq-results[hidden] { display: none; }
+      .faq-results-head { margin: 10px 0 2px; color: var(--muted); font-size: .88rem; font-weight: 650; }
+      .faq-none { margin: 10px 0 4px; color: var(--muted); line-height: 1.5; }
+      .faq-item { border-top: 1px solid var(--line); }
+      .faq-item:first-of-type { border-top: 0; }
+      .faq-item summary {
+        padding: 13px 2px; font-weight: 750; cursor: pointer; list-style: none;
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        min-height: 44px;
+      }
+      .faq-item summary::-webkit-details-marker { display: none; }
+      .faq-item summary::after { content: "▾"; color: var(--gold); flex: none; }
+      .faq-item[open] summary::after { content: "▴"; }
+      .faq-item p { margin: 0 0 14px; color: var(--muted); line-height: 1.55; }
+      .faq-panel {
+        margin-top: 14px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow);
+        padding: 18px 18px 8px;
+      }
+      .faq-panel h2 { margin: 0 0 4px; font-size: 1.2rem; }
+      .faq-panel .faq-intro { margin: 0 0 8px; color: var(--muted); font-size: .92rem; }
+
+      /* Design Voca em tudo: pílulas, raio amplo, chips ovais,
+         espaçamento generoso, sombras suaves e hierarquia clara. */
+      .voice, .market, details.panel, .history-panel, .import-panel,
+      .faq-panel, .grand { border-radius: 28px; }
+      .voice { padding: 20px 18px; }
+      .markets { gap: 18px; margin-top: 18px; }
+      .market header { padding: 16px 18px 8px; }
+      .market h2 { font-size: 1.22rem; letter-spacing: -.01em; }
+      .market .say { font-size: .88rem; }
+      .market-tools { gap: 9px; margin-top: 12px; }
+      .tool-btn { border-radius: 999px; padding: 8px 15px; font-weight: 700; }
+      .market .subtotal { padding: 12px 18px; }
+      .items { padding: 8px 10px 12px; }
+      .swipe-content { padding: 10px 10px; }
+      .item-name { font-weight: 750; font-size: 1.02rem; }
+      .item-detail { color: var(--muted); font-size: .86rem; margin-top: 1px; }
+      .item-total { font-weight: 800; }
+      .icon-btn { border-radius: 50%; }
+      .hist-add-btn { border-radius: 50%; }
+      #addBtn, #marketSaveBtn, #copyPixBtn { border-radius: 999px; padding: 11px 24px; }
+      .field input, .field select { border-radius: 16px; padding: 11px 13px; }
+      .pix-key { border-radius: 16px; }
+      .purchase { border-radius: 20px; }
+      .choice-chip { border-radius: 999px; padding: 10px 18px; }
+      .market-count, .var-badge, .update-date { border-radius: 999px; }
+      .check-box { border-radius: 8px; }
+      details.panel summary, .faq-item summary { padding-top: 16px; padding-bottom: 16px; }
+      .grand { padding: 18px 20px; }
+      .how { line-height: 1.6; }
+      .how p { margin: 10px 0; }
+      footer { gap: 12px; margin-top: 20px; }
     </style>
   </head>
   <body>
     <main class="wrap">
-      <section class="voice" aria-label="Comando de voz">
-        <button id="micBtn" type="button" aria-pressed="false">
-          <span class="dot" aria-hidden="true"></span>
-          <span id="micLabel">Falar a compra</span>
+      <header class="brand">
+        <h1>DESPENSA<span class="brand-dot" aria-hidden="true">.</span></h1>
+        <p>Sua lista de compras por mercado: falando, digitando ou fotografando o produto com o preço.</p>
+      </header>
+
+      <div class="faq-search" role="search">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <label class="sr-only" for="faqSearch">Pesquisar nas perguntas frequentes</label>
+        <input id="faqSearch" type="search" autocomplete="off" enterkeyhint="search"
+               placeholder="Perguntas frequentes" aria-controls="faqResults" />
+        <button id="faqClearBtn" type="button" aria-label="Limpar a pesquisa" hidden>×</button>
+      </div>
+      <section class="faq-results" id="faqResults" hidden aria-label="Resultados das perguntas frequentes" aria-live="polite"></section>
+
+      <div class="topbar" aria-label="Adicionar item">
+        <form id="quickForm">
+          <label class="sr-only" for="quickName">Adicionar item</label>
+          <input id="quickName" type="text" autocomplete="off" enterkeyhint="done"
+                 placeholder="Adicionar item… ex.: leite" />
+          <button id="quickAddBtn" type="submit" aria-label="Adicionar item digitado">+</button>
+        </form>
+        <button id="cameraBtn" type="button" aria-label="Fotografar produto com o preço">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+          <span class="topbar-btn-label">Foto</span>
         </button>
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+        <button id="micBtn" type="button" aria-pressed="false" aria-label="Falar a compra">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="micLabel">Falar</span>
+        </button>
+      </div>
+
+      <section class="voice" aria-label="Comando de voz">
         <p class="example">
           Diga o mercado primeiro: <b>“Krolow, arroz 5 quilos a 6 reais”</b>,
           <b>“Aldo, feijão 2 quilos a 8 reais”</b> ou
@@ -617,6 +901,7 @@
         </p>
         <p class="active-note" id="activeNote" aria-live="polite"></p>
         <p id="status" role="status" aria-live="polite"></p>
+        <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <p class="saved-note">As listas ficam salvas neste navegador, neste aparelho.</p>
         <div class="install-actions" id="installActions">
@@ -700,8 +985,18 @@
         <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo. Num supermercado adicionado por você, vale a palavra curta que você cadastrou (ou a última palavra do nome).</p>
         <p><b>Check do mercado:</b> toque em <b>Marcar p/ voz</b> num mercado e ele vira o mercado ativo: ao falar, diga só o item, a quantidade e o preço, sem o nome do mercado. Toque de novo para desmarcar, ou marque outro para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado. Em <b>Adicionar supermercado</b> você cadastra novos mercados; nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado.</p>
         <p><b>Preço:</b> “a 6 reais” é o valor por quilo/unidade; “por 30 reais” é o total do item. Também pode falar só o valor no fim, sem “a” nem “por”: “um quilo de farinha quinze reais” entra como farinha, 1 kg, R$ 15,00, e o valor é o total daquela quantidade. Exemplo: “Krolow, arroz 5 quilos a 6 reais o quilo”.</p>
+        <p><b>Barra de cima:</b> o campo de adicionar item, o botão de <b>foto</b> e o <b>microfone</b> ficam fixos no topo enquanto você rola a página. No campo, digite só o item (“leite”) ou a frase inteira (“arroz 5 quilos a 6 reais”); ele entra no mercado marcado no check, ou no primeiro mercado se nenhum estiver marcado.</p>
+        <p><b>Foto do produto:</b> toque na câmera, fotografe o produto junto da etiqueta de preço e o aplicativo lê o nome e o preço da foto neste aparelho. Confira e corrija na tela de conferência antes de adicionar. Se a leitura não conseguir, a mesma tela abre para você preencher à mão. A primeira leitura baixa o leitor de texto e precisa de internet.</p>
+        <p><b>Item genérico e escolha habitual:</b> ao falar ou digitar só “leite”, “queijo”, “arroz”, “café”, “açúcar”, “óleo”, “farinha”, “ovos”, “frango” ou “carne”, o aplicativo pergunta o tipo e o tamanho com botões, sempre com a opção de adicionar do jeito que está. A escolha fica lembrada: da próxima vez ele já preenche sozinho, avisa que foi a sua escolha habitual e oferece o botão para trocar.</p>
+        <p><b>Organizar a tela:</b> toque no nome de um mercado para contrair ou expandir a lista dele; contraído, ele mostra a quantidade de itens e o subtotal. Para remover um item, deslize ele para a esquerda e toque em <b>Remover</b> (ou deslize até o fim).</p>
         <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as listas de todos os mercados, separadas por mercado, com subtotal de cada uma e o total geral. Exportar custa <b>R$ 1,00 via Pix</b> por PDF: a tela de pagamento mostra a chave Pix com um botão para copiar; depois de pagar pelo seu banco, toque em <b>Já paguei, exportar PDF</b>.</p>
         <p><b>Histórico de compras:</b> ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. Depois é só abrir o histórico, escolher uma compra e tocar em <b>Usar esta compra</b> para os itens voltarem às listas com os mesmos preços. As etiquetas de porcentagem mostram quanto o preço de cada item (e o total) mudou em relação à compra anterior, para acompanhar a inflação.</p>
+      </section>
+
+      <section class="faq-panel" id="faqPanel" aria-label="Perguntas frequentes">
+        <h2>Perguntas frequentes</h2>
+        <p class="faq-intro">Toque numa pergunta para abrir a resposta. Também dá para pesquisar na barra “Perguntas frequentes”, lá em cima.</p>
+        <div id="faqList"></div>
       </section>
 
       <footer>
@@ -742,6 +1037,72 @@
         <span id="updatesVersion"></span>
       </p>
     </main>
+
+    <div class="choice-overlay" id="vagueOverlay" hidden>
+      <div class="choice-dialog" role="dialog" aria-modal="true" aria-labelledby="vagueTitle">
+        <button class="pix-close" id="vagueCloseBtn" type="button" aria-label="Cancelar">×</button>
+        <h2 id="vagueTitle">Qual você quer?</h2>
+        <p class="choice-text" id="vagueText"></p>
+        <p class="choice-group-label" id="vagueTypeLabel">Tipo</p>
+        <div class="choice-chips" id="vagueTypes" role="group" aria-labelledby="vagueTypeLabel"></div>
+        <p class="choice-group-label" id="vagueSizeLabel">Tamanho / quantidade</p>
+        <div class="choice-chips" id="vagueSizes" role="group" aria-labelledby="vagueSizeLabel"></div>
+        <label class="choice-remember">
+          <input type="checkbox" id="vagueRemember" checked />
+          <span>Usar isso da próxima vez (minha escolha habitual)</span>
+        </label>
+        <div class="choice-actions">
+          <button class="choice-primary" id="vagueConfirmBtn" type="button">Adicionar</button>
+          <button class="choice-secondary" id="vagueAsIsBtn" type="button">Adicionar do jeito que está</button>
+          <button class="choice-secondary" id="vagueCancelBtn" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="camera-overlay" id="camOverlay" hidden>
+      <div class="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camTitle">
+        <button class="pix-close" id="camCloseBtn" type="button" aria-label="Cancelar e fechar">×</button>
+        <h2 id="camTitle">Produto da foto</h2>
+        <p class="camera-text">Confira o que foi lido da foto e corrija se precisar. Só entra na lista quando você tocar em <b>Adicionar à lista</b>.</p>
+        <img id="camImg" alt="Foto do produto que você tirou" hidden />
+        <p id="camStatus" role="status" aria-live="polite"></p>
+        <form class="camera-form" id="camForm">
+          <label class="field wide"><span>Item</span>
+            <input id="camName" type="text" autocomplete="off" placeholder="Ex.: arroz branco" />
+          </label>
+          <label class="field wide"><span>Mercado</span>
+            <select id="camMarket"></select>
+          </label>
+          <label class="field"><span>Quantidade</span>
+            <input id="camQty" type="text" inputmode="decimal" value="1" />
+          </label>
+          <label class="field"><span>Unidade</span>
+            <select id="camUnit">
+              <option value="un">unidade</option>
+              <option value="kg">quilo (kg)</option>
+              <option value="g">grama (g)</option>
+              <option value="L">litro (L)</option>
+              <option value="ml">ml</option>
+              <option value="pct">pacote</option>
+              <option value="cx">caixa</option>
+              <option value="dz">dúzia</option>
+              <option value="lata">lata</option>
+              <option value="garrafa">garrafa</option>
+              <option value="bandeja">bandeja</option>
+              <option value="saco">saco</option>
+            </select>
+          </label>
+          <label class="field wide"><span>Preço total dessa quantidade (R$)</span>
+            <input id="camPrice" type="text" inputmode="decimal" placeholder="Ex.: 24,99" />
+          </label>
+        </form>
+        <div class="choice-actions">
+          <button class="choice-primary" id="camAddBtn" type="button">Adicionar à lista</button>
+          <button class="choice-secondary" id="camRetakeBtn" type="button">Tirar outra foto</button>
+          <button class="choice-secondary" id="camCancelBtn" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
 
     <div class="updates-overlay" id="updatesOverlay" hidden>
       <div class="updates-dialog" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
@@ -823,24 +1184,24 @@
 
       var BUILTIN_MARKETS = [
         { id: "krolow", name: "Macro Atacado Krolow", say: "Krolow", accent: "var(--krolow)",
-          pdfColor: [0.61, 0.12, 0.14], builtin: true,
+          pdfColor: [0.14, 0.27, 0.15], builtin: true,
           example: "Krolow, arroz 5 quilos a 6 reais", itemExample: "arroz 5 quilos a 6 reais" },
         { id: "povao", name: "Macro Atacadão do Povão", say: "Aldo ou atacadão", accent: "var(--povao)",
-          pdfColor: [0.08, 0.40, 0.35], builtin: true,
+          pdfColor: [0.80, 0.30, 0.16], builtin: true,
           example: "Aldo, feijão 2 quilos a 8 reais", itemExample: "feijão 2 quilos a 8 reais" },
         { id: "heling", name: "Super Heling", say: "Heling", accent: "var(--heling)",
-          pdfColor: [0.11, 0.31, 0.54], builtin: true,
+          pdfColor: [0.54, 0.35, 0.17], builtin: true,
           example: "Heling, leite 6 unidades por 30 reais", itemExample: "leite 6 unidades por 30 reais" }
       ];
       var MARKET_PALETTE = [
-        { accent: "light-dark(#7c3aed, #c4b5fd)", pdfColor: [0.49, 0.23, 0.93] },
-        { accent: "light-dark(#c2410c, #fdba74)", pdfColor: [0.76, 0.25, 0.05] },
-        { accent: "light-dark(#0e7490, #67e8f9)", pdfColor: [0.05, 0.45, 0.56] },
-        { accent: "light-dark(#be185d, #f9a8d4)", pdfColor: [0.75, 0.09, 0.36] },
-        { accent: "light-dark(#4d7c0f, #bef264)", pdfColor: [0.30, 0.49, 0.06] },
-        { accent: "light-dark(#1d4ed8, #93c5fd)", pdfColor: [0.11, 0.31, 0.85] },
-        { accent: "light-dark(#a21caf, #f0abfc)", pdfColor: [0.64, 0.11, 0.68] },
-        { accent: "light-dark(#b45309, #fcd34d)", pdfColor: [0.71, 0.33, 0.04] }
+        { accent: "light-dark(#5B7A3A, #B5CC8F)", pdfColor: [0.36, 0.48, 0.23] },
+        { accent: "light-dark(#A65A1F, #E8B07D)", pdfColor: [0.65, 0.35, 0.12] },
+        { accent: "light-dark(#7A3B2E, #DFA08F)", pdfColor: [0.48, 0.23, 0.18] },
+        { accent: "light-dark(#3E6B5E, #93C4B4)", pdfColor: [0.24, 0.42, 0.37] },
+        { accent: "light-dark(#8C6D1F, #E3C878)", pdfColor: [0.55, 0.43, 0.12] },
+        { accent: "light-dark(#6B4E71, #C4A8CC)", pdfColor: [0.42, 0.31, 0.44] },
+        { accent: "light-dark(#99582E, #E0AC7E)", pdfColor: [0.60, 0.35, 0.18] },
+        { accent: "light-dark(#4A6741, #A9C49E)", pdfColor: [0.29, 0.40, 0.25] }
       ];
       var MARKETS_KEY = "compras-por-mercado-mercados-v1";
       var ACTIVE_MARKET_KEY = "compras-por-mercado-ativo-v1";
@@ -874,8 +1235,12 @@
             return {
               id: m.id, name: m.name.trim(),
               say: (typeof m.say === "string" && m.say.trim()) ? m.say.trim() : m.name.trim(),
-              accent: (typeof m.accent === "string" && m.accent) ? m.accent : (builtin ? builtin.accent : pal.accent),
-              pdfColor: validPdfColor(m.pdfColor) ? m.pdfColor : (builtin ? builtin.pdfColor : pal.pdfColor),
+              // Os três mercados de sempre usam sempre as cores atuais
+              // do aplicativo, mesmo se a cor antiga estiver salva.
+              accent: builtin ? builtin.accent
+                : ((typeof m.accent === "string" && m.accent) ? m.accent : pal.accent),
+              pdfColor: builtin ? builtin.pdfColor
+                : (validPdfColor(m.pdfColor) ? m.pdfColor : pal.pdfColor),
               builtin: !!builtin,
               example: builtin ? builtin.example : "",
               itemExample: builtin ? builtin.itemExample : ""
@@ -1313,7 +1678,7 @@
           else if ((unit === "g" || unit === "ml") && qty >= 100) unitPrice = qty > 0 ? price / qty : price;
           else unitPrice = price;
         }
-        return { market: market, name: name, qty: qty, unit: unit, unitPrice: unitPrice, hasPrice: price !== null };
+        return { market: market, name: name, qty: qty, unit: unit, unitPrice: unitPrice, hasPrice: price !== null, qtyFound: qtyFound, price: price, priceMode: priceMode };
       }
       // PARSER END
 
@@ -1346,6 +1711,30 @@
 
       function persist() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) { /* storage full/blocked */ }
+      }
+
+      // Mercados contraídos (expandir/contrair tocando no nome).
+      var COLLAPSED_KEY = "compras-por-mercado-contraidos-v1";
+      var collapsedMarkets = {};
+      try {
+        var savedCollapsed = JSON.parse(localStorage.getItem(COLLAPSED_KEY) || "{}");
+        if (savedCollapsed && typeof savedCollapsed === "object") collapsedMarkets = savedCollapsed;
+      } catch (e) { collapsedMarkets = {}; }
+      function persistCollapsed() {
+        try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsedMarkets)); }
+        catch (e) { /* sem armazenamento */ }
+      }
+
+      // Escolha habitual de item genérico ("meu leite é integral, 1 litro").
+      var HABITUAL_KEY = "compras-por-mercado-habitual-v1";
+      var habitualChoices = {};
+      try {
+        var savedHabitual = JSON.parse(localStorage.getItem(HABITUAL_KEY) || "{}");
+        if (savedHabitual && typeof savedHabitual === "object") habitualChoices = savedHabitual;
+      } catch (e) { habitualChoices = {}; }
+      function persistHabitual() {
+        try { localStorage.setItem(HABITUAL_KEY, JSON.stringify(habitualChoices)); }
+        catch (e) { /* sem armazenamento */ }
       }
 
       var money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -1406,6 +1795,78 @@
         return node;
       }
 
+      function removeItem(it, m) {
+        items = items.filter(function (x) { return x.id !== it.id; });
+        persist(); render();
+        setStatus(it.name + " removido do " + m.name + ".", "");
+      }
+
+      // Deslizar o item para a esquerda revela o botão Remover; deslizar
+      // até o fim remove direto. O toque normal e a rolagem vertical
+      // continuam funcionando (touch-action: pan-y no conteúdo).
+      function attachSwipe(content, it, m) {
+        var startX = 0, startY = 0, dx = 0;
+        var dragging = false, decided = false, suppressClick = false;
+        content.addEventListener("pointerdown", function (ev) {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          startX = ev.clientX; startY = ev.clientY; dx = 0;
+          dragging = true; decided = false; suppressClick = false;
+          content.style.transition = "none";
+        });
+        content.addEventListener("pointermove", function (ev) {
+          if (!dragging) return;
+          var mx = ev.clientX - startX, my = ev.clientY - startY;
+          if (!decided) {
+            if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+            decided = true;
+            if (Math.abs(my) > Math.abs(mx)) {
+              dragging = false;
+              content.style.transition = "";
+              return;
+            }
+            try { content.setPointerCapture(ev.pointerId); } catch (e) { /* segue sem captura */ }
+            document.querySelectorAll(".swipe-content").forEach(function (other) {
+              if (other !== content && other.dataset.open) {
+                other.dataset.open = "";
+                other.style.transition = "transform .25s ease";
+                other.style.transform = "";
+              }
+            });
+          }
+          var base = content.dataset.open ? -96 : 0;
+          dx = Math.min(0, Math.max(-260, base + mx));
+          content.style.transform = "translateX(" + dx + "px)";
+          if (Math.abs(mx) > 8) suppressClick = true;
+          ev.preventDefault();
+        });
+        function finishSwipe() {
+          if (!dragging) return;
+          dragging = false;
+          content.style.transition = "transform .25s ease";
+          if (dx <= -170) {
+            content.dataset.open = "";
+            content.style.transform = "translateX(-110%)";
+            setTimeout(function () { removeItem(it, m); }, 190);
+          } else if (dx <= -44) {
+            content.dataset.open = "1";
+            content.style.transform = "translateX(-96px)";
+          } else {
+            content.dataset.open = "";
+            content.style.transform = "";
+          }
+          dx = 0;
+        }
+        content.addEventListener("pointerup", finishSwipe);
+        content.addEventListener("pointercancel", finishSwipe);
+        content.addEventListener("click", function (ev) {
+          if (suppressClick) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            suppressClick = false;
+          }
+        }, true);
+      }
+
       function render(flashId) {
         marketsEl.innerHTML = "";
         var grand = 0;
@@ -1420,9 +1881,32 @@
           section.setAttribute("aria-label", m.name);
           section.dataset.marketId = m.id;
 
+          var isCollapsed = !!collapsedMarkets[m.id];
+          if (isCollapsed) section.classList.add("collapsed");
           var header = el("header");
           var headRow = el("div", "market-head-row");
-          headRow.appendChild(el("h2", null, m.name));
+          var titleWrap = el("h2");
+          var toggleBtn = el("button", "market-toggle");
+          toggleBtn.type = "button";
+          toggleBtn.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+          toggleBtn.setAttribute("aria-label", (isCollapsed ? "Expandir" : "Contrair") +
+            " a lista do " + m.name);
+          toggleBtn.appendChild(el("span", "chev", "▾"));
+          toggleBtn.appendChild(el("span", null, m.name));
+          toggleBtn.appendChild(el("span", "market-count",
+            mine.length + (mine.length === 1 ? " item" : " itens")));
+          toggleBtn.addEventListener("click", function () {
+            var nowCollapsed = !collapsedMarkets[m.id];
+            if (nowCollapsed) collapsedMarkets[m.id] = 1;
+            else delete collapsedMarkets[m.id];
+            persistCollapsed();
+            section.classList.toggle("collapsed", nowCollapsed);
+            toggleBtn.setAttribute("aria-expanded", nowCollapsed ? "false" : "true");
+            toggleBtn.setAttribute("aria-label", (nowCollapsed ? "Expandir" : "Contrair") +
+              " a lista do " + m.name);
+          });
+          titleWrap.appendChild(toggleBtn);
+          headRow.appendChild(titleWrap);
           var checkBtn = el("button", "check-btn" + (isActive ? " on" : ""));
           checkBtn.type = "button";
           checkBtn.setAttribute("aria-pressed", isActive ? "true" : "false");
@@ -1457,7 +1941,10 @@
             say.appendChild(el("b", null, "“" + m.say + "”"));
             say.appendChild(document.createTextNode(" — ou marque no check e fale só o item."));
           }
-          header.appendChild(say);
+          var bodyWrap = el("div", "market-body");
+          var bodyInner = el("div", "market-body-inner");
+          bodyWrap.appendChild(bodyInner);
+          bodyInner.appendChild(say);
 
           var tools = el("div", "market-tools");
           var editMarketBtn = el("button", "tool-btn", "Editar mercado");
@@ -1470,24 +1957,39 @@
           removeMarketBtn.setAttribute("aria-label", "Remover o mercado " + m.name);
           removeMarketBtn.addEventListener("click", function () { removeMarket(m, removeMarketBtn); });
           tools.appendChild(removeMarketBtn);
-          header.appendChild(tools);
+          bodyInner.appendChild(tools);
+          var collapsedSummary = el("p", "collapsed-summary");
+          collapsedSummary.appendChild(document.createTextNode(
+            mine.length + (mine.length === 1 ? " item" : " itens") + " · Subtotal "));
+          collapsedSummary.appendChild(el("b", null, money.format(subtotal)));
+          header.appendChild(collapsedSummary);
           section.appendChild(header);
 
           var sub = el("div", "subtotal");
           sub.appendChild(el("span", "label", "Subtotal"));
           sub.appendChild(el("span", "value", money.format(subtotal)));
-          section.appendChild(sub);
+          bodyInner.appendChild(sub);
 
           if (!mine.length) {
             var empty = el("p", "empty");
             empty.appendChild(document.createTextNode("Nenhum item ainda. Diga "));
             empty.appendChild(el("b", null, "“" + (isActive ? marketItemExample(m) : marketExample(m)) + "”"));
             empty.appendChild(document.createTextNode("."));
-            section.appendChild(empty);
+            bodyInner.appendChild(empty);
           } else {
             var ul = el("ul", "items");
             mine.forEach(function (it) {
-              var li = el("li", (it.done ? "done " : "") + (it.id === flashId ? "flash" : ""));
+              var li = el("li", "swipe-item " + (it.done ? "done " : "") + (it.id === flashId ? "flash" : ""));
+              var swipeActions = el("div", "swipe-actions");
+              var swipeRemove = el("button", "swipe-remove", "Remover");
+              swipeRemove.type = "button";
+              swipeRemove.setAttribute("aria-label", "Remover " + it.name + " do " + m.name);
+              swipeRemove.addEventListener("click", function () { removeItem(it, m); });
+              swipeActions.appendChild(swipeRemove);
+              li.appendChild(swipeActions);
+              var swipeContent = el("div", "swipe-content");
+              li.appendChild(swipeContent);
+              attachSwipe(swipeContent, it, m);
               var label = el("label");
               var check = document.createElement("input");
               check.type = "checkbox";
@@ -1503,30 +2005,27 @@
               main.appendChild(el("div", "item-detail", detail));
               label.appendChild(check);
               label.appendChild(main);
-              li.appendChild(label);
-              li.appendChild(el("span", "item-total", it.unitPrice > 0 ? money.format(itemTotal(it)) : "—"));
+              swipeContent.appendChild(label);
+              swipeContent.appendChild(el("span", "item-total", it.unitPrice > 0 ? money.format(itemTotal(it)) : "—"));
 
               var editBtn = el("button", "icon-btn", "✎");
               editBtn.type = "button";
               editBtn.title = "Corrigir " + it.name;
               editBtn.setAttribute("aria-label", "Corrigir " + it.name);
               editBtn.addEventListener("click", function () { startEdit(it); });
-              li.appendChild(editBtn);
+              swipeContent.appendChild(editBtn);
 
               var delBtn = el("button", "icon-btn", "×");
               delBtn.type = "button";
               delBtn.title = "Remover " + it.name;
               delBtn.setAttribute("aria-label", "Remover " + it.name);
-              delBtn.addEventListener("click", function () {
-                items = items.filter(function (x) { return x.id !== it.id; });
-                persist(); render();
-                setStatus(it.name + " removido do " + m.name + ".", "");
-              });
-              li.appendChild(delBtn);
+              delBtn.addEventListener("click", function () { removeItem(it, m); });
+              swipeContent.appendChild(delBtn);
               ul.appendChild(li);
             });
-            section.appendChild(ul);
+            bodyInner.appendChild(ul);
           }
+          section.appendChild(bodyWrap);
           marketsEl.appendChild(section);
         });
 
@@ -1613,20 +2112,28 @@
           return;
         }
         var qty = parseDecimal(fQty.value) || 1;
+        var unitPrice = parseDecimal(fPrice.value);
         var parsed = {
           market: fMarket.value,
           name: name.charAt(0).toUpperCase() + name.slice(1),
           qty: qty, unit: fUnit.value,
-          unitPrice: parseDecimal(fPrice.value), hasPrice: true
+          unitPrice: unitPrice, hasPrice: true,
+          qtyFound: qty !== 1 || fUnit.value !== "un",
+          price: unitPrice > 0 ? unitPrice * qty : null,
+          priceMode: qty === 1 && fUnit.value === "un" ? "total" : "unit"
         };
         var wasEditing = editingId;
-        upsert(parsed, editingId);
-        editingId = null;
-        addBtn.textContent = "Adicionar";
-        fName.value = ""; fPrice.value = ""; fQty.value = "1";
-        var mName = marketById(parsed.market).name;
-        setStatus((wasEditing ? "Corrigido: " : "Adicionado: ") + parsed.name + " no " + mName + ".", "ok");
-        fName.focus();
+        function finishManual(it, note) {
+          editingId = null;
+          addBtn.textContent = "Adicionar";
+          fName.value = ""; fPrice.value = ""; fQty.value = "1";
+          var mName = marketById(parsed.market).name;
+          setStatus((wasEditing ? "Corrigido: " : "Adicionado: ") + it.name +
+            " no " + mName + "." + (note || ""), "ok");
+          fName.focus();
+        }
+        if (wasEditing) finishManual(upsert(parsed, editingId), "");
+        else addWithVagueCheck(parsed, finishManual);
       });
 
 
@@ -1807,16 +2314,17 @@
           return;
         }
         if (parsed.error) { setStatus(parsed.error, "err"); return; }
-        var it = upsert(parsed);
-        var mName = marketById(parsed.market).name;
-        setStatus(it.name + " → " + mName + " · " + fmtQty(it.qty) + " " + it.unit +
-          (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço"), "ok");
+        addWithVagueCheck(parsed, function (it, note) {
+          var mName = marketById(parsed.market).name;
+          setStatus(it.name + " → " + mName + " · " + fmtQty(it.qty) + " " + it.unit +
+            (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço") + note, "ok");
+        });
       }
 
       function setListeningUI(on) {
         micBtn.classList.toggle("listening", on);
         micBtn.setAttribute("aria-pressed", on ? "true" : "false");
-        micLabel.textContent = on ? "Ouvindo… toque para parar" : "Falar a compra";
+        micLabel.textContent = on ? "Ouvindo… parar" : "Falar";
       }
 
       function startListening() {
@@ -1898,6 +2406,681 @@
         } else {
           startListening();
         }
+      });
+
+      // ---- Item genérico: pedir tipo/tamanho e lembrar a escolha habitual ----
+      // Sem categorias: isto só completa o nome/quantidade do item dentro
+      // do mercado dele, quando a pessoa fala ou digita só o nome genérico.
+      var GENERIC_ITEMS = {
+        leite: { base: "Leite",
+          types: [["Integral", "integral"], ["Semidesnatado", "semidesnatado"],
+                  ["Desnatado", "desnatado"], ["Sem lactose", "sem lactose"]],
+          sizes: [["1 litro", 1, "L"], ["2 litros", 2, "L"],
+                  ["6 litros (caixa)", 6, "L"], ["12 litros (caixa)", 12, "L"]] },
+        queijo: { base: "Queijo",
+          types: [["Mussarela", "mussarela"], ["Minas", "minas"],
+                  ["Prato", "prato"], ["Parmesão", "parmesão"]],
+          sizes: [["200 g", 200, "g"], ["500 g", 500, "g"], ["1 kg", 1, "kg"]] },
+        arroz: { base: "Arroz",
+          types: [["Branco", "branco"], ["Integral", "integral"],
+                  ["Parboilizado", "parboilizado"]],
+          sizes: [["1 kg", 1, "kg"], ["5 kg", 5, "kg"], ["10 kg", 10, "kg"]] },
+        cafe: { base: "Café",
+          types: [["Torrado e moído", "torrado e moído"], ["Em grãos", "em grãos"],
+                  ["Solúvel", "solúvel"]],
+          sizes: [["250 g", 250, "g"], ["500 g", 500, "g"], ["1 kg", 1, "kg"]] },
+        acucar: { base: "Açúcar",
+          types: [["Refinado", "refinado"], ["Cristal", "cristal"],
+                  ["Mascavo", "mascavo"], ["Demerara", "demerara"]],
+          sizes: [["1 kg", 1, "kg"], ["5 kg", 5, "kg"]] },
+        oleo: { base: "Óleo",
+          types: [["De soja", "de soja"], ["De girassol", "de girassol"],
+                  ["De milho", "de milho"], ["De canola", "de canola"]],
+          sizes: [["900 ml", 900, "ml"], ["1,8 litro", 1.8, "L"]] },
+        farinha: { base: "Farinha",
+          types: [["De trigo", "de trigo"], ["De mandioca", "de mandioca"],
+                  ["De milho", "de milho"], ["De rosca", "de rosca"]],
+          sizes: [["1 kg", 1, "kg"], ["5 kg", 5, "kg"]] },
+        ovos: { base: "Ovos",
+          types: [["Brancos", "brancos"], ["Vermelhos", "vermelhos"], ["Caipiras", "caipiras"]],
+          sizes: [["1 dúzia", 1, "dz"], ["20 unidades", 20, "un"], ["30 unidades", 30, "un"]] },
+        frango: { base: "Frango",
+          types: [["Inteiro", "inteiro"], ["Peito", "peito"],
+                  ["Coxa e sobrecoxa", "coxa e sobrecoxa"], ["Asa", "asa"]],
+          sizes: [["1 kg", 1, "kg"], ["2 kg", 2, "kg"], ["1 unidade", 1, "un"]] },
+        carne: { base: "Carne",
+          types: [["Moída", "moída"], ["Bife", "bife"], ["Acém", "acém"],
+                  ["Patinho", "patinho"], ["Costela", "costela"]],
+          sizes: [["500 g", 500, "g"], ["1 kg", 1, "kg"], ["2 kg", 2, "kg"]] }
+      };
+      GENERIC_ITEMS.ovo = GENERIC_ITEMS.ovos;
+      GENERIC_ITEMS.leites = GENERIC_ITEMS.leite;
+      GENERIC_ITEMS.queijos = GENERIC_ITEMS.queijo;
+
+      function genericKeyFor(parsed) {
+        if (!parsed || !parsed.name) return null;
+        var key = norm(parsed.name).trim().replace(/^(um|uma)\s+/, "");
+        if (!GENERIC_ITEMS[key]) return null;
+        // Já falou quantidade/tamanho de verdade ("leite 6 unidades",
+        // "arroz 5 kg"): não pergunta nada.
+        if (parsed.qtyFound && !(parsed.qty === 1 && parsed.unit === "un")) return null;
+        if (!parsed.qtyFound && parsed.unit && parsed.unit !== "un") return null;
+        if (parsed.qty && parsed.qty !== 1) return null;
+        return key;
+      }
+
+      function applyChoice(parsed, key, choice) {
+        var def = GENERIC_ITEMS[key];
+        var final = {
+          market: parsed.market,
+          name: def.base + (choice.suffix ? " " + choice.suffix : ""),
+          qty: parsed.qty, unit: parsed.unit,
+          unitPrice: parsed.unitPrice, hasPrice: parsed.hasPrice,
+          qtyFound: true, price: parsed.price, priceMode: parsed.priceMode
+        };
+        if (choice.qty) {
+          // Preço falado como total continua sendo o total da nova
+          // quantidade; preço por unidade continua por unidade.
+          if (parsed.hasPrice && parsed.priceMode === "total" && parsed.price != null) {
+            final.unitPrice = choice.qty > 0 ? parsed.price / choice.qty : parsed.price;
+          }
+          final.qty = choice.qty;
+          final.unit = choice.unit;
+        }
+        return final;
+      }
+
+      var vagueOverlay = document.getElementById("vagueOverlay");
+      var vagueTitle = document.getElementById("vagueTitle");
+      var vagueText = document.getElementById("vagueText");
+      var vagueTypesEl = document.getElementById("vagueTypes");
+      var vagueSizesEl = document.getElementById("vagueSizes");
+      var vagueRemember = document.getElementById("vagueRemember");
+      var vagueConfirmBtn = document.getElementById("vagueConfirmBtn");
+      var vagueAsIsBtn = document.getElementById("vagueAsIsBtn");
+      var vagueCancelBtn = document.getElementById("vagueCancelBtn");
+      var vagueCloseBtn = document.getElementById("vagueCloseBtn");
+      var habitualBtn = document.getElementById("habitualBtn");
+      var vagueState = null;
+      var lastHabitual = null;
+
+      function hideHabitualBtn() {
+        lastHabitual = null;
+        habitualBtn.hidden = true;
+      }
+
+      function openVagueChoice(parsed, key, onConfirm, onCancel, preselect) {
+        var def = GENERIC_ITEMS[key];
+        var wasListening = wantListening;
+        if (wasListening) stopListening();
+        vagueState = {
+          parsed: parsed, key: key, onConfirm: onConfirm, onCancel: onCancel,
+          selType: null, selSize: null
+        };
+        vagueTitle.textContent = "Qual " + def.base.toLowerCase() + " você quer?";
+        vagueText.textContent = "Você pediu só “" + parsed.name.toLowerCase() +
+          "”. Escolha o tipo e o tamanho, ou adicione do jeito que está." +
+          (wasListening ? " Parei de ouvir para você escolher; toque em Falar para continuar ditando." : "");
+        vagueRemember.checked = true;
+
+        function renderChips(container, options, kind) {
+          container.innerHTML = "";
+          options.forEach(function (opt) {
+            var chip = el("button", "choice-chip", opt[0]);
+            chip.type = "button";
+            chip.setAttribute("aria-pressed", "false");
+            chip.addEventListener("click", function () {
+              var current = kind === "type" ? vagueState.selType : vagueState.selSize;
+              var next = (current && current[0] === opt[0]) ? null : opt;
+              if (kind === "type") vagueState.selType = next;
+              else vagueState.selSize = next;
+              Array.prototype.forEach.call(container.children, function (c) {
+                c.setAttribute("aria-pressed",
+                  next && c.textContent === next[0] ? "true" : "false");
+              });
+              refreshVagueConfirm();
+            });
+            container.appendChild(chip);
+            if (preselect) {
+              var wanted = kind === "type" ? preselect.typeLabel : preselect.sizeLabel;
+              if (wanted && wanted === opt[0]) chip.click();
+            }
+          });
+        }
+        function refreshVagueConfirm() {
+          var st = vagueState;
+          if (!st) return;
+          var choice = currentVagueChoice();
+          vagueConfirmBtn.disabled = !choice;
+          vagueConfirmBtn.textContent = choice
+            ? "Adicionar " + applyChoice(st.parsed, st.key, choice).name +
+              (choice.sizeLabel ? " · " + choice.sizeLabel : "")
+            : "Escolha o tipo ou o tamanho";
+        }
+        vagueState.refresh = refreshVagueConfirm;
+        renderChips(vagueTypesEl, def.types, "type");
+        renderChips(vagueSizesEl, def.sizes, "size");
+        refreshVagueConfirm();
+        vagueAsIsBtn.textContent = "Adicionar do jeito que está (“" + parsed.name + "”)";
+        vagueOverlay.hidden = false;
+        document.body.classList.add("choice-open");
+        var firstChip = vagueTypesEl.querySelector(".choice-chip");
+        if (firstChip) { try { firstChip.focus({ preventScroll: true }); } catch (e) { firstChip.focus(); } }
+      }
+
+      function currentVagueChoice() {
+        if (!vagueState || (!vagueState.selType && !vagueState.selSize)) return null;
+        var type = vagueState.selType, size = vagueState.selSize;
+        var labelParts = [];
+        if (type) labelParts.push(type[0].toLowerCase());
+        if (size) labelParts.push(size[0]);
+        return {
+          suffix: type ? type[1] : "",
+          typeLabel: type ? type[0] : "",
+          sizeLabel: size ? size[0] : "",
+          qty: size ? size[1] : null,
+          unit: size ? size[2] : null,
+          label: labelParts.join(", ")
+        };
+      }
+
+      function closeVagueChoice() {
+        vagueOverlay.hidden = true;
+        document.body.classList.remove("choice-open");
+        vagueState = null;
+      }
+      vagueConfirmBtn.addEventListener("click", function () {
+        if (!vagueState) return;
+        var st = vagueState;
+        var choice = currentVagueChoice();
+        if (!choice) return;
+        var remember = vagueRemember.checked;
+        var final = applyChoice(st.parsed, st.key, choice);
+        closeVagueChoice();
+        st.onConfirm(final, choice, remember);
+      });
+      vagueAsIsBtn.addEventListener("click", function () {
+        if (!vagueState) return;
+        var st = vagueState;
+        closeVagueChoice();
+        st.onConfirm(st.parsed, null, false);
+      });
+      function cancelVagueChoice() {
+        if (!vagueState) return;
+        var st = vagueState;
+        closeVagueChoice();
+        if (st.onCancel) st.onCancel();
+        else setStatus("Não adicionei " + st.parsed.name + ".", "");
+      }
+      vagueCancelBtn.addEventListener("click", cancelVagueChoice);
+      vagueCloseBtn.addEventListener("click", cancelVagueChoice);
+      vagueOverlay.addEventListener("click", function (ev) {
+        if (ev.target === vagueOverlay) cancelVagueChoice();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (!vagueOverlay.hidden && ev.key === "Escape") cancelVagueChoice();
+      });
+
+      // Ponto único de entrada de item novo (voz, campo de cima e formulário):
+      // item genérico sem tipo/tamanho pede escolha, ou usa a habitual.
+      function addWithVagueCheck(parsed, onAdded) {
+        var key = genericKeyFor(parsed);
+        if (!key) {
+          hideHabitualBtn();
+          onAdded(upsert(parsed), "");
+          return;
+        }
+        var habitual = habitualChoices[key];
+        if (habitual && (habitual.suffix || habitual.qty)) {
+          var final = applyChoice(parsed, key, habitual);
+          var it = upsert(final);
+          lastHabitual = { itemId: it.id, parsed: parsed, key: key, choice: habitual };
+          habitualBtn.hidden = false;
+          onAdded(it, " — sua escolha habitual (" + (habitual.label || final.name) + ")");
+          return;
+        }
+        hideHabitualBtn();
+        openVagueChoice(parsed, key, function (final, choice, remember) {
+          if (choice && remember) {
+            habitualChoices[key] = choice;
+            persistHabitual();
+          }
+          onAdded(upsert(final), choice && remember ? " — vou lembrar dessa escolha" : "");
+        }, function () {
+          setStatus("Não adicionei " + parsed.name + ".", "");
+        }, null);
+      }
+
+      habitualBtn.addEventListener("click", function () {
+        if (!lastHabitual) { hideHabitualBtn(); return; }
+        var ctx = lastHabitual;
+        openVagueChoice(ctx.parsed, ctx.key, function (final, choice, remember) {
+          items = items.filter(function (x) { return x.id !== ctx.itemId; });
+          if (choice && remember) {
+            habitualChoices[ctx.key] = choice;
+            persistHabitual();
+          }
+          var it = upsert(final);
+          hideHabitualBtn();
+          var mName = marketById(final.market) ? marketById(final.market).name : "";
+          setStatus(it.name + " → " + mName + " · " + fmtQty(it.qty) + " " + it.unit +
+            (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço") +
+            (choice && remember ? " — nova escolha habitual guardada." : "."), "ok");
+        }, function () {
+          setStatus("Mantive a sua escolha habitual.", "");
+        }, ctx.choice);
+      });
+
+      // ---- Campo rápido da barra superior ----
+      var quickForm = document.getElementById("quickForm");
+      var quickName = document.getElementById("quickName");
+      quickForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var text = quickName.value.trim();
+        if (!text) { quickName.focus(); return; }
+        if (!MARKETS.length) {
+          setStatus("Nenhum supermercado cadastrado. Adicione um em “Adicionar supermercado”, abaixo das listas.", "err");
+          return;
+        }
+        var parsed = parsePhrase(text, activeMarketId || MARKETS[0].id);
+        if (parsed.stop) { setStatus("Digite o item que você quer adicionar.", "err"); return; }
+        if (parsed.error) { setStatus(parsed.error, "err"); return; }
+        addWithVagueCheck(parsed, function (it, note) {
+          var mName = marketById(parsed.market).name;
+          setStatus(it.name + " → " + mName + " · " + fmtQty(it.qty) + " " + it.unit +
+            (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço") + note, "ok");
+          quickName.value = "";
+          quickName.focus();
+        });
+      });
+
+      // ---- Câmera: foto do produto com o preço, lida no próprio aparelho ----
+      // A leitura (OCR em português) roda no navegador com o Tesseract.js,
+      // baixado sob demanda na primeira foto; a foto não sai do aparelho.
+      // Se a leitura falhar, a tela de conferência abre para preencher à mão.
+      var cameraBtn = document.getElementById("cameraBtn");
+      var cameraInput = document.getElementById("cameraInput");
+      var camOverlay = document.getElementById("camOverlay");
+      var camImg = document.getElementById("camImg");
+      var camStatus = document.getElementById("camStatus");
+      var camName = document.getElementById("camName");
+      var camQty = document.getElementById("camQty");
+      var camUnit = document.getElementById("camUnit");
+      var camPrice = document.getElementById("camPrice");
+      var camMarket = document.getElementById("camMarket");
+      var camAddBtn = document.getElementById("camAddBtn");
+      var camRetakeBtn = document.getElementById("camRetakeBtn");
+      var camCancelBtn = document.getElementById("camCancelBtn");
+      var camCloseBtn = document.getElementById("camCloseBtn");
+      var camToken = 0;
+      var camObjectUrl = null;
+      var tesseractPromise = null;
+
+      function setCamStatus(msg, kind) {
+        camStatus.textContent = msg || "";
+        camStatus.className = kind || "";
+      }
+      function syncCamMarkets() {
+        var current = camMarket.value;
+        camMarket.innerHTML = "";
+        MARKETS.forEach(function (m) {
+          var opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.name;
+          camMarket.appendChild(opt);
+        });
+        if (marketById(current)) camMarket.value = current;
+        else if (activeMarketId) camMarket.value = activeMarketId;
+      }
+
+      // Extrai nome, quantidade/unidade e preço do texto lido da foto.
+      function extractFromOcrText(text) {
+        var raw = String(text || "");
+        var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); })
+          .filter(function (l) { return l.length >= 2; });
+        var priceRe = /(R\$\s*)?(\d{1,4}(?:\.\d{3})*,\d{2}|\d+\.\d{2})/g;
+        var candidates = [], match;
+        while ((match = priceRe.exec(raw)) !== null) {
+          var value = parseFloat(match[2].replace(/\./g, "").replace(",", "."));
+          if (match[2].indexOf(",") < 0) value = parseFloat(match[2]);
+          if (value > 0.05 && value <= 9999) {
+            candidates.push({ value: value, hasSymbol: !!match[1] });
+          }
+        }
+        if (!candidates.length) {
+          var spaced = raw.match(/R\$\s*(\d{1,3})\s+(\d{2})(?!\d)/);
+          if (spaced) candidates.push({
+            value: parseInt(spaced[1], 10) + parseInt(spaced[2], 10) / 100,
+            hasSymbol: true
+          });
+        }
+        var price = null;
+        if (candidates.length) {
+          var withSymbol = candidates.filter(function (c) { return c.hasSymbol; });
+          var pool = withSymbol.length ? withSymbol : candidates;
+          // Na etiqueta, o preço do produto costuma ser o maior valor
+          // (o menor, quando aparece, é o preço por quilo/litro).
+          price = pool.reduce(function (best, c) {
+            return c.value > best ? c.value : best;
+          }, 0);
+        }
+
+        var junkWords = { oferta: 1, promocao: 1, preco: 1, valido: 1, validade: 1,
+                          unidade: 1, cada: 1, apenas: 1, aproveite: 1, leve: 1,
+                          pague: 1, desconto: 1, imperdivel: 1 };
+        var nameLines = lines.filter(function (line) {
+          var n = norm(line);
+          if (/\d{1,4}(?:\.\d{3})*,\d{2}/.test(line)) return false;
+          if (/^[\d\s.,\/\-xX]+$/.test(line)) return false;
+          var letters = line.replace(/[^A-Za-zÀ-ÿ]/g, "").length;
+          if (letters < 3) return false;
+          var words = n.split(/[^a-z]+/).filter(Boolean);
+          if (words.length && words.every(function (w) { return junkWords[w]; })) return false;
+          return true;
+        });
+
+        var qty = 1, unit = "un", qtyFound = false;
+        var qtyRe = /(\d+(?:[.,]\d+)?)\s*(kg|ml|litros?|gramas?|g|l|unidades?|un)\b/i;
+        // A quantidade pode vir numa linha só dela ("5kg", "1L"); linhas de
+        // preço ficam fora para "R$ 5,00/kg" não virar quantidade.
+        var qtyLines = lines.filter(function (line) {
+          return line.indexOf("R$") < 0 && !/\d{1,4}(?:\.\d{3})*,\d{2}/.test(line);
+        });
+        for (var i = 0; i < qtyLines.length && !qtyFound; i++) {
+          var qm = qtyLines[i].match(qtyRe);
+          if (qm) {
+            var qv = parseFloat(qm[1].replace(",", "."));
+            var qu = qm[2].toLowerCase();
+            if (qv > 0 && qv <= 10000) {
+              qty = qv; qtyFound = true;
+              unit = qu === "kg" ? "kg" : qu === "ml" ? "ml" :
+                     (qu === "g" || qu.indexOf("grama") === 0) ? "g" :
+                     (qu === "l" || qu.indexOf("litro") === 0) ? "L" : "un";
+            }
+          }
+        }
+
+        var name = nameLines.slice(0, 2).join(" ")
+          .replace(qtyRe, " ")
+          .replace(/\b\d{6,}\b/g, " ")
+          .replace(/[^A-Za-zÀ-ÿ0-9\s\-]/g, " ")
+          .replace(/\s+/g, " ").trim().slice(0, 60);
+        if (name) {
+          name = name.toLowerCase().replace(/(^|\s)([a-zà-ÿ])/g, function (all, sp, ch) {
+            return sp + ch.toUpperCase();
+          });
+        }
+        return { name: name, qty: qty, unit: unit, qtyFound: qtyFound, price: price };
+      }
+
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (tesseractPromise) return tesseractPromise;
+        tesseractPromise = new Promise(function (resolve, reject) {
+          var script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          script.onload = function () {
+            if (window.Tesseract) resolve(window.Tesseract);
+            else { tesseractPromise = null; reject(new Error("leitor não carregou")); }
+          };
+          script.onerror = function () {
+            tesseractPromise = null;
+            reject(new Error("sem internet para baixar o leitor de foto"));
+          };
+          document.head.appendChild(script);
+        });
+        return tesseractPromise;
+      }
+
+      // Reduz e reforça o contraste da foto para a leitura sair melhor.
+      function preprocessPhoto(file) {
+        return new Promise(function (resolve) {
+          if (!window.createImageBitmap || !document.createElement("canvas").getContext) {
+            resolve(file);
+            return;
+          }
+          createImageBitmap(file).then(function (bitmap) {
+            try {
+              var scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+              var w = Math.max(1, Math.round(bitmap.width * scale));
+              var h = Math.max(1, Math.round(bitmap.height * scale));
+              var canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              var ctx = canvas.getContext("2d");
+              ctx.drawImage(bitmap, 0, 0, w, h);
+              var img = ctx.getImageData(0, 0, w, h);
+              var data = img.data;
+              for (var i = 0; i < data.length; i += 4) {
+                var gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                var boosted = Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
+                data[i] = data[i + 1] = data[i + 2] = boosted;
+              }
+              ctx.putImageData(img, 0, 0);
+              canvas.toBlob(function (blob) { resolve(blob || file); }, "image/jpeg", 0.92);
+            } catch (e) { resolve(file); }
+          }).catch(function () { resolve(file); });
+        });
+      }
+
+      function readPhotoText(file, token) {
+        return preprocessPhoto(file).then(function (image) {
+          return loadTesseract().then(function (Tesseract) {
+            var recognize = Tesseract.recognize(image, "por", {
+              logger: function (info) {
+                if (token !== camToken) return;
+                if (info && info.status === "recognizing text" &&
+                    typeof info.progress === "number") {
+                  setCamStatus("Lendo a foto… " + Math.round(info.progress * 100) + "%", "");
+                }
+              }
+            }).then(function (result) {
+              return result && result.data ? result.data.text : "";
+            });
+            var timeout = new Promise(function (resolve, reject) {
+              setTimeout(function () { reject(new Error("leitura demorou demais")); }, 90000);
+            });
+            return Promise.race([recognize, timeout]);
+          });
+        });
+      }
+
+      function openCameraReview(file) {
+        camToken++;
+        var token = camToken;
+        syncCamMarkets();
+        camName.value = "";
+        camQty.value = "1";
+        camUnit.value = "un";
+        camPrice.value = "";
+        if (camObjectUrl) URL.revokeObjectURL(camObjectUrl);
+        camObjectUrl = URL.createObjectURL(file);
+        camImg.src = camObjectUrl;
+        camImg.hidden = false;
+        camOverlay.hidden = false;
+        document.body.classList.add("camera-open");
+        setCamStatus("Lendo a foto neste aparelho… Na primeira vez, o leitor de texto é baixado e precisa de internet.", "");
+        readPhotoText(file, token).then(function (text) {
+          if (token !== camToken) return;
+          var found = extractFromOcrText(text);
+          if (found.name) camName.value = found.name;
+          if (found.qtyFound) {
+            camQty.value = String(found.qty).replace(".", ",");
+            camUnit.value = found.unit;
+          }
+          if (found.price !== null) {
+            camPrice.value = found.price.toFixed(2).replace(".", ",");
+          }
+          if (found.name || found.price !== null) {
+            setCamStatus("Li da foto" +
+              (found.name ? " o item “" + found.name + "”" : "") +
+              (found.price !== null ? (found.name ? " e" : "") + " o preço " + money.format(found.price) : "") +
+              ". Confira e corrija se precisar.", "ok");
+          } else {
+            setCamStatus("Não consegui ler nome nem preço dessa foto. Preencha à mão aqui embaixo, ou tire outra foto mais de perto e com boa luz.", "err");
+          }
+          camName.focus();
+        }).catch(function () {
+          if (token !== camToken) return;
+          setCamStatus("Não consegui ler a foto (a primeira leitura precisa de internet para baixar o leitor). Preencha à mão aqui embaixo, ou tire outra foto.", "err");
+          camName.focus();
+        });
+      }
+
+      function closeCameraReview() {
+        camToken++;
+        camOverlay.hidden = true;
+        document.body.classList.remove("camera-open");
+        if (camObjectUrl) { URL.revokeObjectURL(camObjectUrl); camObjectUrl = null; }
+        camImg.hidden = true;
+        camImg.removeAttribute("src");
+      }
+
+      cameraBtn.addEventListener("click", function () {
+        if (!MARKETS.length) {
+          setStatus("Nenhum supermercado cadastrado. Adicione um em “Adicionar supermercado”, abaixo das listas.", "err");
+          return;
+        }
+        cameraInput.click();
+      });
+      cameraInput.addEventListener("change", function () {
+        var file = cameraInput.files && cameraInput.files[0];
+        cameraInput.value = "";
+        if (file) openCameraReview(file);
+      });
+      camRetakeBtn.addEventListener("click", function () { cameraInput.click(); });
+      camCancelBtn.addEventListener("click", closeCameraReview);
+      camCloseBtn.addEventListener("click", closeCameraReview);
+      camOverlay.addEventListener("click", function (ev) {
+        if (ev.target === camOverlay) closeCameraReview();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (!camOverlay.hidden && ev.key === "Escape") closeCameraReview();
+      });
+      camAddBtn.addEventListener("click", function () {
+        var name = camName.value.trim();
+        if (!name) {
+          setCamStatus("Escreva o nome do item para adicionar à lista.", "err");
+          camName.focus();
+          return;
+        }
+        if (!marketById(camMarket.value)) {
+          setCamStatus("Escolha um supermercado para este item.", "err");
+          return;
+        }
+        var qty = parseDecimal(camQty.value) || 1;
+        var total = parseDecimal(camPrice.value);
+        var parsed = {
+          market: camMarket.value,
+          name: name.charAt(0).toUpperCase() + name.slice(1),
+          qty: qty, unit: camUnit.value,
+          unitPrice: total > 0 ? total / qty : 0,
+          hasPrice: total > 0, qtyFound: true,
+          price: total > 0 ? total : null, priceMode: "total"
+        };
+        var it = upsert(parsed);
+        hideHabitualBtn();
+        closeCameraReview();
+        setStatus(it.name + " → " + marketById(parsed.market).name + " · " +
+          fmtQty(it.qty) + " " + it.unit +
+          (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço") +
+          " (da foto)", "ok");
+      });
+
+      // ---- Perguntas frequentes ----
+      // Para trocar as perguntas depois, é só editar esta lista: cada
+      // pergunta tem "q" (pergunta), "a" (resposta) e "keys" (palavras
+      // extras que a pesquisa também encontra). A barra de pesquisa lá
+      // em cima filtra esta mesma lista e a seção no final da página
+      // mostra todas.
+      var FAQ_ITEMS = [
+        { q: "Como falo a compra no microfone?",
+          a: "Toque em Falar, na barra de cima, e diga o mercado, o item, a quantidade e o preço, um item após o outro: “Krolow, arroz 5 quilos a 6 reais”. Ele continua ouvindo item após item; diga “parar” ou toque em Falar de novo para encerrar. “A 6 reais” é o preço por quilo/unidade e “por 30 reais” é o total do item. Também pode falar só o valor no fim: “um quilo de farinha quinze reais”.",
+          keys: "voz microfone falar ditar preco quantidade" },
+        { q: "O que é marcar um mercado no check?",
+          a: "Toque em “Marcar p/ voz” no cartão de um mercado e ele vira o mercado ativo: ao falar, você diz só o item, a quantidade e o preço, sem o nome do mercado. Toque de novo para desmarcar, ou marque outro para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado.",
+          keys: "check ativo mercado voz marcar" },
+        { q: "Como adiciono um item digitando?",
+          a: "Use o campo da barra fixa no topo: digite só o item (“leite”) ou a frase inteira (“arroz 5 quilos a 6 reais”) e toque no botão +. O item entra no mercado marcado no check, ou no primeiro mercado se nenhum estiver marcado. Para corrigir um item já lançado, toque no lápis ao lado dele.",
+          keys: "digitar escrever campo adicionar corrigir lapis" },
+        { q: "Por que o aplicativo perguntou o tipo do leite?",
+          a: "Quando você fala ou digita só o nome genérico de itens como leite, queijo, arroz, café, açúcar, óleo, farinha, ovos, frango ou carne, ele pergunta o tipo e o tamanho com botões, sempre com a opção de adicionar do jeito que está. A escolha fica lembrada como a sua escolha habitual: da próxima vez ele já preenche sozinho, avisa, e o botão “Trocar escolha habitual” permite mudar.",
+          keys: "generico vago tipo tamanho habitual leite queijo escolha" },
+        { q: "Como uso a câmera para adicionar um produto?",
+          a: "Toque no botão de foto na barra de cima e fotografe o produto junto da etiqueta de preço. O aplicativo lê o nome e o preço da foto neste aparelho e mostra uma tela de conferência: confira item, quantidade, preço e mercado, corrija se precisar e toque em “Adicionar à lista”. Se a leitura não conseguir, a mesma tela abre para preencher à mão. A primeira leitura baixa o leitor de texto e precisa de internet.",
+          keys: "camera foto fotografar preco etiqueta ocr ler" },
+        { q: "Como removo um item ou contraio um mercado?",
+          a: "Deslize o item para a esquerda e toque em Remover, ou deslize até o fim para remover direto. Também dá para tocar no × ao lado do item. Para contrair ou expandir a lista de um mercado, toque no nome dele; contraído, ele mostra a quantidade de itens e o subtotal.",
+          keys: "remover apagar deslizar contrair expandir mercado item" },
+        { q: "Como exporto a compra em PDF?",
+          a: "No final da página, toque em “Exportar PDF”. Exportar custa R$ 1,00 via Pix por PDF: a tela de pagamento mostra a chave Pix com botão para copiar; pague pelo aplicativo do seu banco e toque em “Já paguei, exportar PDF”. O PDF sai com as listas separadas por mercado, subtotal de cada uma e o total geral, e a compra fica guardada no histórico.",
+          keys: "exportar pdf pix pagar baixar" },
+        { q: "Como importo um PDF de volta para as listas?",
+          a: "No final da página, toque em “Importar PDF” e escolha o arquivo. A importação funciona apenas com PDFs salvos pelo próprio aplicativo Despensa, inclusive os antigos, de quando ele se chamava Compras por Mercado. As listas voltam montadas com mercados, itens, quantidades e preços; se já houver itens, ele pede confirmação antes de substituir.",
+          keys: "importar pdf voltar restaurar arquivo" },
+        { q: "Para que serve o histórico de compras?",
+          a: "Ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. As etiquetas de porcentagem mostram quanto cada preço mudou em relação à compra anterior, para acompanhar a inflação. Dá para usar uma compra antiga de novo, inteira ou item a item pelo botão +.",
+          keys: "historico inflacao preco anterior compra antiga" },
+        { q: "Como adiciono, edito ou removo um supermercado?",
+          a: "Em “Adicionar supermercado”, abaixo das listas, cadastre o nome completo e a palavra curta para falar na voz. Nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado. Remover um mercado apaga também os itens da lista dele, mas o histórico de compras antigas continua guardado.",
+          keys: "supermercado adicionar editar remover cadastrar" },
+        { q: "Onde ficam salvas as listas?",
+          a: "As listas, os mercados, o histórico e a sua escolha habitual ficam salvos neste aparelho, neste navegador ou aplicativo, e continuam lá ao reabrir. Para levar a compra para outro celular, exporte o PDF aqui e importe lá pelo botão “Importar PDF”.",
+          keys: "salvo aparelho celular navegador trocar backup" },
+        { q: "Como atualizo o aplicativo?",
+          a: "Quando sair uma versão nova, ao abrir aparece o aviso “Atualização disponível”: toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder listas e histórico. O botão “Ver atualizações”, no final da página, mostra o que mudou em cada versão.",
+          keys: "atualizar atualizacao versao novidades" }
+      ];
+      var faqSearch = document.getElementById("faqSearch");
+      var faqClearBtn = document.getElementById("faqClearBtn");
+      var faqResults = document.getElementById("faqResults");
+      var faqList = document.getElementById("faqList");
+
+      function faqItemEl(item) {
+        var details = el("details", "faq-item");
+        details.appendChild(el("summary", null, item.q));
+        details.appendChild(el("p", null, item.a));
+        return details;
+      }
+      FAQ_ITEMS.forEach(function (item) { faqList.appendChild(faqItemEl(item)); });
+
+      function renderFaqResults() {
+        var query = norm(faqSearch.value).trim();
+        faqClearBtn.hidden = !faqSearch.value;
+        if (!query) {
+          faqResults.hidden = true;
+          faqResults.innerHTML = "";
+          return;
+        }
+        var terms = query.split(/\s+/).filter(Boolean);
+        var found = FAQ_ITEMS.filter(function (item) {
+          var haystack = norm(item.q + " " + item.a + " " + (item.keys || ""));
+          return terms.every(function (term) { return haystack.indexOf(term) >= 0; });
+        });
+        faqResults.innerHTML = "";
+        faqResults.appendChild(el("p", "faq-results-head",
+          found.length
+            ? found.length + (found.length === 1 ? " pergunta encontrada" : " perguntas encontradas") +
+              " — toque para abrir a resposta"
+            : "Nenhuma pergunta encontrada"));
+        if (!found.length) {
+          faqResults.appendChild(el("p", "faq-none",
+            "Tente outra palavra, como “pdf”, “câmera”, “microfone” ou “histórico”. " +
+            "Todas as perguntas estão na seção “Perguntas frequentes”, no final da página."));
+        }
+        found.forEach(function (item) { faqResults.appendChild(faqItemEl(item)); });
+        faqResults.hidden = false;
+      }
+      faqSearch.addEventListener("input", renderFaqResults);
+      faqSearch.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") {
+          faqSearch.value = "";
+          renderFaqResults();
+        }
+      });
+      faqClearBtn.addEventListener("click", function () {
+        faqSearch.value = "";
+        renderFaqResults();
+        faqSearch.focus();
       });
 
       // ---- Footer actions ----
@@ -2314,7 +3497,7 @@
       }
       function shoppingPdfPayload(now) {
         return pdfPayloadEncode({
-          app: "compras-por-mercado",
+          app: "despensa",
           v: 1,
           exportedAt: now.toISOString(),
           markets: MARKETS.map(function (m) {
@@ -2332,8 +3515,8 @@
       function buildShoppingPdf(now) {
         var PAGE_W = 595, PAGE_H = 842, MARGIN = 48, RIGHT = PAGE_W - MARGIN;
         var BOTTOM = PAGE_H - 56;
-        var INK = [0.11, 0.10, 0.09], MUTED = [0.42, 0.40, 0.37],
-            LINE = [0.87, 0.85, 0.82], SHADE = [0.96, 0.96, 0.95], WHITE = [1, 1, 1];
+        var INK = [0.23, 0.16, 0.13], MUTED = [0.48, 0.42, 0.37],
+            LINE = [0.91, 0.86, 0.75], SHADE = [0.98, 0.95, 0.89], WHITE = [1, 1, 1];
         var pages = [[]];
         var y = MARGIN;
 
@@ -2356,7 +3539,7 @@
         function newPage() {
           pages.push([]);
           y = MARGIN;
-          text(MARGIN, y + 10, "Compras por Mercado (continuação)", 10, true, MUTED);
+          text(MARGIN, y + 10, "DESPENSA (continuação)", 10, true, MUTED);
           y += 22;
           hline(MARGIN, RIGHT, y, LINE);
           y += 14;
@@ -2373,14 +3556,14 @@
         }
 
         // Cabeçalho
-        text(MARGIN, y + 20, "Compras por Mercado", 20, true, INK);
+        text(MARGIN, y + 20, "DESPENSA", 20, true, INK);
         var dateStr = new Intl.DateTimeFormat("pt-BR", {
           day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
         }).format(now);
         text(MARGIN, y + 40, "Exportado em " + dateStr.replace(", ", " às "), 10, false, MUTED);
         textRight(RIGHT, y + 40, items.length + (items.length === 1 ? " item" : " itens"), 10, false, MUTED);
         text(MARGIN, y + 56,
-          "Importação disponível apenas para PDFs salvos pelo próprio aplicativo Compras por Mercado.",
+          "Importação disponível apenas para PDFs salvos pelo próprio aplicativo Despensa.",
           9, false, MUTED);
         y += 68;
         hline(MARGIN, RIGHT, y, INK, 1.4);
@@ -2449,7 +3632,7 @@
           var label = "Página " + (i + 1) + " de " + pages.length;
           var saved = pages;
           pages = [pageOps];
-          text(MARGIN, PAGE_H - 34, "Compras por Mercado", 8.5, false, MUTED);
+          text(MARGIN, PAGE_H - 34, "DESPENSA", 8.5, false, MUTED);
           textRight(RIGHT, PAGE_H - 34, label, 8.5, false, MUTED);
           pages = saved;
         });
@@ -2473,8 +3656,8 @@
           objects[6 + i * 2] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
         });
         var infoNum = 5 + pages.length * 2;
-        objects[infoNum] = "<< /Title (Compras por Mercado) " +
-          "/Creator (Compras por Mercado) /Producer (Compras por Mercado) " +
+        objects[infoNum] = "<< /Title (DESPENSA) " +
+          "/Creator (Despensa) /Producer (Despensa) " +
           "/Keywords (" + payload + ") >>";
 
         var pdf = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";
@@ -2567,7 +3750,7 @@
         while ((match = re.exec(text)) !== null) {
           try {
             var data = pdfPayloadDecode(match[1]);
-            if (data && data.app === "compras-por-mercado") {
+            if (data && (data.app === "despensa" || data.app === "compras-por-mercado")) {
               var clean = sanitizeImported(data);
               if (clean) return clean;
             }
@@ -2602,7 +3785,7 @@
           var size = parseFloat(match[2]);
           var x = parseFloat(match[3]);
           var str = pdfUnescapeText(match[5]);
-          if (size === 20 && str === "Compras por Mercado") { foundTitle = true; continue; }
+          if (size === 20 && (str === "DESPENSA" || str === "Compras por Mercado")) { foundTitle = true; continue; }
           // Cabeçalho colorido do mercado: nome à esquerda, fonte 12.5.
           if (size === 12.5 && x === 60 && str !== "Total geral") {
             var key = norm(str);
@@ -2901,7 +4084,7 @@
           var url = URL.createObjectURL(blob);
           var a = document.createElement("a");
           a.href = url;
-          a.download = "compras-por-mercado-" + stamp + ".pdf";
+          a.download = "despensa-" + stamp + ".pdf";
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -2992,7 +4175,7 @@
           file.type === "application/pdf" || !file.type;
         if (!looksPdf) {
           setImportStatus("Esse arquivo não é um PDF. Escolha um PDF salvo pelo " +
-            "próprio aplicativo Compras por Mercado.", "err");
+            "próprio aplicativo Despensa.", "err");
           return;
         }
         setImportStatus("Lendo o PDF…", "");
@@ -3001,7 +4184,7 @@
           try { data = parseImportedPdf(buffer); } catch (e) { data = null; }
           if (!data) {
             setImportStatus("Não consegui ler esse PDF. A importação funciona apenas " +
-              "com PDFs salvos pelo próprio aplicativo Compras por Mercado; " +
+              "com PDFs salvos pelo próprio aplicativo Despensa; " +
               "PDFs de outros lugares não são importados.", "err");
             return;
           }
@@ -3119,6 +4302,21 @@
       // versão vista neste aparelho e o pop-up não volta para ela. O botão
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
+        {
+          version: "2026-12-17.11",
+          date: "17/12/2026",
+          title: "DESPENSA 2.0: visual novo, foto do produto e escolha habitual",
+          topics: [
+            { title: "Novo nome e visual", text: "o aplicativo agora se chama DESPENSA, com o nome no topo, fundo creme quente, verde-floresta nos botões principais, marrom cacau nos textos, vermelho-alaranjado só nos destaques, cartões bem arredondados e fonte nova. As listas, o histórico e os mercados continuam como estavam." },
+            { title: "Barra fixa no topo", text: "o campo de adicionar item, o botão de foto e o microfone ficam fixos no topo enquanto você rola a página, sempre ao alcance do dedo. No campo, digite só o item ou a frase inteira, como “arroz 5 quilos a 6 reais”." },
+            { title: "Foto do produto com preço", text: "toque na câmera da barra de cima, fotografe o produto junto da etiqueta de preço e o aplicativo lê o nome e o preço da foto neste aparelho, mostrando uma tela de conferência editável antes de adicionar. Se a leitura não conseguir, a mesma tela abre para preencher à mão. A primeira leitura baixa o leitor de texto e precisa de internet." },
+            { title: "Item genérico pede escolha", text: "ao falar ou digitar só “leite”, “queijo”, “arroz”, “café”, “açúcar”, “óleo”, “farinha”, “ovos”, “frango” ou “carne”, o aplicativo pergunta o tipo e o tamanho com botões em português, sempre com a opção de adicionar do jeito que está." },
+            { title: "Escolha habitual", text: "a escolha feita fica lembrada: da próxima vez o aplicativo já preenche sozinho, avisa que foi a sua escolha habitual e mostra o botão “Trocar escolha habitual” para mudar quando quiser." },
+            { title: "Contrair mercado e deslizar item", text: "toque no nome de um mercado para contrair ou expandir a lista dele; contraído, ele mostra a quantidade de itens e o subtotal. Para remover um item, deslize ele para a esquerda e toque em Remover, ou deslize até o fim." },
+            { title: "Perguntas frequentes", text: "acima da barra da câmera e do microfone tem uma barra de pesquisa “Perguntas frequentes”: digite uma palavra, como “pdf” ou “câmera”, e as perguntas e respostas aparecem logo abaixo; toque num resultado para abrir a resposta. Todas as perguntas também ficam numa seção no final da página." },
+            { title: "PDF com o nome novo", text: "o PDF exportado agora sai com o nome DESPENSA, e a importação continua aceitando os PDFs salvos pelo próprio aplicativo, inclusive os antigos, de quando ele se chamava Compras por Mercado." }
+          ]
+        },
         {
           version: "2026-12-17.10",
           date: "17/12/2026",
@@ -3311,7 +4509,7 @@
       // desatualizado, o aviso volta. Sem internet, com a consulta
       // falhando ou já atualizado, não mostra nada.
       // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "1.8";
+      var APP_VERSION = "2.0";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeText = document.getElementById("upgradeText");
@@ -3346,9 +4544,9 @@
         if (!pendingUpgradeVersion || upgradeDismissedThisOpen) return;
         if (!upgradeOverlay.hidden) return;
         // Um pop-up de cada vez: espera fechar as novidades (ou o Pix).
-        if (!updatesOverlay.hidden || !pixOverlay.hidden) return;
+        if (!updatesOverlay.hidden || !pixOverlay.hidden || !vagueOverlay.hidden || !camOverlay.hidden) return;
         upgradeText.textContent =
-          "Há uma versão nova do Compras por Mercado (versão " + pendingUpgradeVersion +
+          "Há uma versão nova da Despensa (versão " + pendingUpgradeVersion +
           "). Você está na versão " + APP_VERSION +
           ". Toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder suas listas e o histórico.";
         upgradeReturnFocus = document.activeElement;

@@ -1,7 +1,18 @@
-# Compras por Mercado - Atualizações
+# DESPENSA - Atualizações
 
-Arquivo de acompanhamento das atualizações do aplicativo 2, Compras por Mercado.
+Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
+
+## 17/12/2026 - Versão 2.0: DESPENSA
+
+- O aplicativo passa a se chamar **DESPENSA**, com o nome em maiúsculas no topo.
+- Cores e design novos inspirados no conceito Voca: fundo creme, verde-floresta, marrom cacau, destaques em vermelho-alaranjado, botões arredondados e cartões amplos. Sem categorias e sem score.
+- Barra fixa no topo com campo de adicionar item, câmera e microfone.
+- Barra de pesquisa "Perguntas frequentes" acima da barra superior, buscando pelo tópico; arquivo `PERGUNTAS-FREQUENTES.md` criado.
+- Tocar no nome do mercado expande e contrai os itens daquele mercado.
+- Deslizar o item para o lado para remover.
+- Item genérico pede escolha de tipo e tamanho em português, e o aplicativo lembra a escolha habitual.
+- Câmera fotografa o produto com o preço, lê nome e preço e adiciona com conferência.
 
 ## 17/12/2026 - Aplicativo instalável, ícone e arquivos de apresentação
 
