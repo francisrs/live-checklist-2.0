@@ -302,10 +302,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       .import-btn:active { transform: scale(.98); }
       .import-btn svg { flex: none; }
-      #importStatus { margin: 12px 0 0; font-size: .95rem; }
-      #importStatus:empty { display: none; }
-      #importStatus.ok { color: var(--ok); font-weight: 600; }
-      #importStatus.err { color: var(--danger); font-weight: 600; }
+      #importStatus, #pdfStatus { margin: 12px 0 0; font-size: .95rem; }
+      #importStatus:empty, #pdfStatus:empty { display: none; }
+      #importStatus.ok, #pdfStatus.ok { color: var(--ok); font-weight: 600; }
+      #importStatus.err, #pdfStatus.err { color: var(--danger); font-weight: 600; }
       .import-panel {
         margin-top: 14px; background: var(--surface);
         border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
@@ -1078,7 +1078,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.8.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.9.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1155,7 +1155,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       </details>
 
       <footer>
-        <button class="ghost-btn" id="downloadBtn" type="button">Baixar este arquivo (index.html)</button>
         <span class="footer-actions">
           <button class="ghost-btn" id="historyBtn" type="button" aria-expanded="false" aria-controls="historyPanel">Histórico de compras</button>
           <button class="ghost-btn import-btn" id="importPdfBtn" type="button">
@@ -1171,6 +1170,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         </span>
       </footer>
 
+      <p id="pdfStatus" role="status" aria-live="polite"></p>
       <p id="importStatus" role="status" aria-live="polite"></p>
       <section class="import-panel" id="importPanel" hidden aria-label="Confirmar importação do PDF">
         <p id="importPanelText"></p>
@@ -1301,7 +1301,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.8.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.9.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -3393,19 +3393,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         setStatus("Listas limpas. A compra ficou guardada no histórico, no final da página.", "ok");
       });
 
-      document.getElementById("downloadBtn").addEventListener("click", function () {
-        var html = "<!doctype html>\n" + document.documentElement.outerHTML;
-        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = "index.html";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-        setStatus("Arquivo index.html baixado, pronto para o repositório no GitHub.", "ok");
-      });
 
       // ---- Histórico de compras (salvo neste navegador, junto das listas) ----
       var HISTORY_KEY = "compras-por-mercado-historico-v1";
@@ -4154,6 +4141,22 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var DEV_ACCESS_HASH = "310a131dad466ec674f2e8593a52dadb7c2ddb9802b1d7ee98172066e02a992a";
       var pixReturnFocus = null;
       var copyResetTimer = null;
+      var pdfStatusEl = document.getElementById("pdfStatus");
+
+      // Aviso do fluxo de PDF logo abaixo dos botões do rodapé, onde a
+      // pessoa tocou. O aviso do topo da página (#status) fica longe do
+      // botão "Exportar PDF": sozinho, ele parecia que nada acontecia.
+      function setPdfStatus(msg, kind) {
+        if (pdfStatusEl) {
+          pdfStatusEl.textContent = msg || "";
+          pdfStatusEl.className = kind || "";
+          if (msg) {
+            try { pdfStatusEl.scrollIntoView({ behavior: "smooth", block: "center" }); }
+            catch (e) { /* sem rolagem suave: o aviso continua na página */ }
+          }
+        }
+        setStatus(msg, kind);
+      }
 
       function resetDevAccess() {
         pixDevForm.hidden = true;
@@ -4165,6 +4168,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         pixDevSubmitBtn.disabled = false;
       }
       function openPixPayment() {
+        if (!pixOverlay) {
+          setPdfStatus("Não consegui abrir a tela de pagamento do PDF. Feche e abra o aplicativo e tente de novo.", "err");
+          return false;
+        }
         pixReturnFocus = document.activeElement;
         pixCopyStatus.textContent = "";
         pixCopyStatus.className = "";
@@ -4172,9 +4179,21 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         copyPixBtn.classList.remove("copied");
         resetDevAccess();
         pixOverlay.hidden = false;
+        pixOverlay.removeAttribute("hidden");
         document.body.classList.add("pix-open");
         try { copyPixBtn.focus({ preventScroll: true }); }
-        catch (e) { copyPixBtn.focus(); }
+        catch (e) { try { copyPixBtn.focus(); } catch (e2) { /* foco é opcional */ } }
+        // Confere se a tela abriu de verdade; se não abriu, avisa em vez
+        // de deixar o toque sem resposta.
+        var shown = false;
+        try { shown = window.getComputedStyle(pixOverlay).display !== "none"; }
+        catch (e) { shown = !pixOverlay.hidden; }
+        if (!shown) {
+          document.body.classList.remove("pix-open");
+          setPdfStatus("Não consegui abrir a tela de pagamento do PDF. Feche e abra o aplicativo e tente de novo.", "err");
+          return false;
+        }
+        return true;
       }
       function closePixPayment() {
         if (pixOverlay.hidden) return;
@@ -4183,7 +4202,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         document.body.classList.remove("pix-open");
         if (pixReturnFocus && pixReturnFocus.focus) pixReturnFocus.focus();
         pixReturnFocus = null;
-        maybeShowUpgradePopup();
+        try { maybeShowUpgradePopup(); } catch (e) { /* aviso de atualização é opcional aqui */ }
       }
       function confirmKeyCopied() {
         pixCopyStatus.textContent = "Chave copiada. Agora é só colar no aplicativo do seu banco e pagar R$ 1,00.";
@@ -4223,8 +4242,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         }
       });
       pixPaidBtn.addEventListener("click", function () {
-        closePixPayment();
-        exportPdfNow();
+        try { closePixPayment(); } catch (e) { /* exportar mesmo assim */ }
+        try { exportPdfNow(); }
+        catch (e) {
+          setPdfStatus("Não consegui exportar o PDF. Tente de novo; se continuar, feche e abra o aplicativo.", "err");
+        }
       });
 
       // ---- Acesso de desenvolvedor: exporta o PDF direto, sem pagamento ----
@@ -4319,8 +4341,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         pixDevStatus.className = "";
         sha256Hex(credential).then(function (hash) {
           if (hash === DEV_ACCESS_HASH) {
-            closePixPayment();
-            exportPdfNow();
+            try { closePixPayment(); } catch (e) { /* exportar mesmo assim */ }
+            try { exportPdfNow(); }
+            catch (e) {
+              setPdfStatus("Não consegui exportar o PDF. Tente de novo; se continuar, feche e abra o aplicativo.", "err");
+            }
             return;
           }
           pixDevSubmitBtn.disabled = false;
@@ -4359,36 +4384,79 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       });
 
       function exportPdfNow() {
+        if (!items.length) {
+          setPdfStatus("As listas estão vazias: adicione itens antes de exportar o PDF.", "err");
+          return;
+        }
+        var now = new Date();
+        var blob;
         try {
-          var now = new Date();
-          var blob = buildShoppingPdf(now);
-          var pad = function (v) { return ("0" + v).slice(-2); };
-          var stamp = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) +
-            "-" + pad(now.getHours()) + pad(now.getMinutes());
+          blob = buildShoppingPdf(now);
+        } catch (e) {
+          setPdfStatus("Não consegui gerar o PDF neste aparelho. Tente de novo; se continuar, feche e abra o aplicativo.", "err");
+          return;
+        }
+        var pad = function (v) { return ("0" + v).slice(-2); };
+        var stamp = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) +
+          "-" + pad(now.getHours()) + pad(now.getMinutes());
+        var filename = "despensa-" + stamp + ".pdf";
+        var total = items.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+        var summary = items.length + (items.length === 1 ? " item" : " itens") +
+          " · total " + money.format(total) +
+          ". A compra também ficou guardada no histórico. Se quiser, agora pode limpar as listas.";
+        function exported(where) {
+          try { saveToHistory("pdf"); } catch (e) { /* histórico não pode esconder o PDF */ }
+          setPdfStatus("PDF exportado com " + summary + where, "ok");
+        }
+        function failed() {
+          setPdfStatus("Gerei o PDF, mas não consegui salvar o arquivo " + filename +
+            " neste aparelho. Tente exportar de novo.", "err");
+        }
+        // No aplicativo instalado, salva direto pela ponte nativa
+        // AndroidNative.saveFile(nome, tipo, base64), que grava na pasta
+        // Downloads e mostra o aviso do Android. Não depende de clique em
+        // link de blob, que a WebView do aplicativo não baixa sozinha.
+        var nativeBridge = window.AndroidNative;
+        if (nativeBridge && typeof nativeBridge.saveFile === "function") {
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var dataUrl = String(reader.result || "");
+              var base64 = dataUrl.indexOf(",") >= 0 ? dataUrl.split(",")[1] : "";
+              if (!base64) { failed(); return; }
+              nativeBridge.saveFile(filename, "application/pdf", base64);
+              exported(" O arquivo " + filename + " foi para a pasta Downloads do aparelho.");
+            } catch (e) { failed(); }
+          };
+          reader.onerror = failed;
+          try { reader.readAsDataURL(blob); } catch (e) { failed(); }
+          return;
+        }
+        // No navegador, baixa pelo link temporário de sempre.
+        try {
           var url = URL.createObjectURL(blob);
           var a = document.createElement("a");
           a.href = url;
-          a.download = "despensa-" + stamp + ".pdf";
+          a.download = filename;
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-          saveToHistory("pdf");
-          var total = items.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
-          setStatus("PDF exportado com " + items.length +
-            (items.length === 1 ? " item" : " itens") + " · total " + money.format(total) +
-            ". A compra também ficou guardada no histórico. Se quiser, agora pode limpar as listas.", "ok");
-        } catch (e) {
-          setStatus("Não consegui gerar o PDF neste navegador. Tente de novo ou use o Chrome.", "err");
-        }
+          exported("");
+        } catch (e) { failed(); }
       }
 
       document.getElementById("pdfBtn").addEventListener("click", function () {
-        if (!items.length) {
-          setStatus("As listas estão vazias: adicione itens antes de exportar o PDF.", "err");
-          return;
+        try {
+          if (!items.length) {
+            setPdfStatus("As listas estão vazias: adicione itens antes de exportar o PDF.", "err");
+            return;
+          }
+          setPdfStatus("", "");
+          openPixPayment();
+        } catch (e) {
+          setPdfStatus("Não consegui abrir a tela de pagamento do PDF. Feche e abra o aplicativo e tente de novo.", "err");
         }
-        openPixPayment();
       });
 
       // ---- Importar PDF: botão, confirmação e remontagem das listas ----
@@ -4586,6 +4654,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // versão vista neste aparelho e o pop-up não volta para ela. O botão
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
+        {
+          version: "2026-12-17.20",
+          date: "17/12/2026",
+          title: "DESPENSA 2.9: Exportar PDF corrigido",
+          topics: [
+            { title: "Exportar PDF funcionando", text: "tocar em “Exportar PDF” agora sempre responde: com itens nas listas abre a tela de pagamento Pix e, depois de “Já paguei” ou do acesso de desenvolvedor, o PDF é gerado e salvo na pasta Downloads do aparelho, com aviso na tela. Sem itens, aparece o aviso para adicionar itens antes, logo abaixo dos botões." },
+            { title: "Rodapé mais limpo", text: "o botão de baixar o arquivo da página saiu do rodapé." }
+          ]
+        },
         {
           version: "2026-12-17.19",
           date: "17/12/2026",
@@ -4869,7 +4946,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"2.8","apk":"https://.../DESPENSA-2.8.apk"}): a API do
+      // ({"versao":"2.9","apk":"https://.../DESPENSA-2.9.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -4889,7 +4966,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "2.8";
+      var APP_VERSION = "2.9";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
