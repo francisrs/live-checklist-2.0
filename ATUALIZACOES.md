@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 2.5: fundo do logo
+
+- Fundo creme arredondado atrás do logo, como no exemplo aprovado.
+
 ## 17/12/2026 - Versão 2.4: logo e ícone novos
 
 - Logo do pote com checklist ao lado do nome DESPENSA e novo ícone do aplicativo.
