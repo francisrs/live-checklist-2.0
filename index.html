@@ -104,13 +104,37 @@
 
       /* Markets */
       .markets { display: grid; gap: 14px; margin-top: 14px; }
-      @media (min-width: 860px) { .markets { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+      @media (min-width: 720px) { .markets { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; } }
       .market {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: 18px; box-shadow: var(--shadow); overflow: hidden;
       }
+      .market.active { outline: 3px solid var(--accent); outline-offset: -1px; }
       .market header { padding: 14px 16px 10px; border-top: 5px solid var(--accent); }
-      .market h2 { margin: 0; font-size: 1.12rem; line-height: 1.25; }
+      .market-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .market h2 { margin: 0; font-size: 1.12rem; line-height: 1.25; flex: 1; min-width: 0; padding-top: 6px; }
+      .check-btn {
+        display: inline-flex; align-items: center; gap: 8px; flex: none;
+        border: 2px solid var(--accent); background: transparent; color: var(--accent);
+        border-radius: 999px; padding: 7px 13px; font-weight: 750; min-height: 44px;
+        font-size: .92rem; white-space: nowrap;
+      }
+      .check-btn:active { transform: scale(.98); }
+      .check-box {
+        width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 6px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 16px; font-weight: 800; line-height: 1; flex: none;
+      }
+      .check-btn.on { background: var(--accent); color: light-dark(#ffffff, #171512); }
+      .market-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .tool-btn {
+        background: transparent; border: 1px solid var(--line); color: var(--muted);
+        border-radius: 999px; padding: 6px 13px; font-size: .85rem; font-weight: 650; min-height: 38px;
+      }
+      .tool-btn:hover { color: var(--ink); background: var(--surface-2); }
+      .tool-btn.danger.armed { border-color: var(--danger); color: var(--danger); font-weight: 800; }
+      .active-note { margin: 12px auto 0; max-width: 620px; font-size: .95rem; color: var(--muted); }
+      .active-note.on { color: var(--ok); font-weight: 650; }
       .market .say { margin: 4px 0 0; font-size: .85rem; color: var(--muted); }
       .market .say b { color: var(--accent); }
       .market .subtotal {
@@ -146,17 +170,17 @@
       .empty b { color: var(--ink); }
 
       /* Manual form */
-      details.manual {
+      details.panel {
         margin-top: 14px; background: var(--surface);
         border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
       }
-      details.manual summary {
+      details.panel summary {
         padding: 14px 18px; font-weight: 700; cursor: pointer; list-style: none;
         display: flex; justify-content: space-between; align-items: center;
       }
-      details.manual summary::-webkit-details-marker { display: none; }
-      details.manual summary::after { content: "▾"; color: var(--muted); }
-      details.manual[open] summary::after { content: "▴"; }
+      details.panel summary::-webkit-details-marker { display: none; }
+      details.panel summary::after { content: "▾"; color: var(--muted); }
+      details.panel[open] summary::after { content: "▴"; }
       .form-grid {
         display: grid; gap: 10px; padding: 2px 18px 18px;
         grid-template-columns: 1fr 1fr;
@@ -172,11 +196,15 @@
         width: 100%; padding: 9px 11px; border: 1px solid var(--line);
         border-radius: 10px; background: var(--bg); color: var(--ink);
       }
-      #addBtn {
+      #addBtn, #marketSaveBtn {
         background: var(--red); color: var(--red-ink); border: 0; border-radius: 10px;
         padding: 10px 22px; font-weight: 700; min-height: 44px;
       }
       .form-hint { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: var(--muted); }
+      .form-title { margin: 0; font-weight: 750; font-size: 1.02rem; }
+      @media (min-width: 720px) {
+        .form-grid.market-form { grid-template-columns: 1.4fr 1.2fr auto auto; }
+      }
 
       footer {
         margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px;
@@ -197,6 +225,77 @@
       .how { margin-top: 14px; color: var(--muted); font-size: .9rem; }
       .how p { margin: 6px 0; }
       .how b { color: var(--ink); }
+
+      /* Purchase history */
+      .history-panel {
+        margin-top: 14px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+        padding: 16px 18px 18px;
+      }
+      .history-panel[hidden] { display: none; }
+      .history-panel h2 { margin: 0; font-size: 1.15rem; }
+      .history-intro { margin: 6px 0 0; color: var(--muted); font-size: .92rem; }
+      #historyStatus { margin: 10px 0 0; font-size: .95rem; }
+      #historyStatus:empty { display: none; }
+      #historyStatus.ok { color: var(--ok); font-weight: 600; }
+      .history-empty { margin: 14px 0 2px; color: var(--muted); font-size: .95rem; }
+      .purchase {
+        margin-top: 12px; border: 1px solid var(--line);
+        border-radius: 14px; overflow: hidden;
+      }
+      .purchase summary {
+        padding: 12px 14px; cursor: pointer; list-style: none;
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
+        background: var(--surface-2);
+      }
+      .purchase summary::-webkit-details-marker { display: none; }
+      .purchase summary::after { content: "▾"; color: var(--muted); margin-left: auto; }
+      .purchase[open] summary::after { content: "▴"; }
+      .purchase-date { font-weight: 750; }
+      .purchase-total { font-weight: 800; font-variant-numeric: tabular-nums; }
+      .purchase-meta { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .purchase-body { padding: 6px 14px 14px; }
+      .hist-market-head {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+        margin-top: 12px; padding-top: 10px; border-top: 3px solid var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .hist-market-head .name { font-weight: 750; color: var(--accent); }
+      .hist-market-head .subtotal { font-size: .9rem; color: var(--muted); white-space: nowrap; }
+      .hist-market-head .subtotal b { color: var(--ink); font-size: 1.02rem; }
+      .hist-items { list-style: none; margin: 4px 0 0; padding: 0; }
+      .hist-items li {
+        display: flex; align-items: center; gap: 8px;
+        padding: 7px 2px; border-top: 1px solid var(--line);
+      }
+      .hist-item-main { flex: 1; min-width: 0; }
+      .hist-item-name { font-weight: 650; overflow-wrap: anywhere; }
+      .hist-item-detail { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .hist-item-total { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .var-badge {
+        display: inline-block; margin-left: 6px; padding: 0 7px;
+        border-radius: 999px; font-size: .78rem; font-weight: 700;
+        font-variant-numeric: tabular-nums; vertical-align: 1px; white-space: nowrap;
+      }
+      .var-badge.up { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+      .var-badge.down { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+      .var-badge.same { background: var(--surface-2); color: var(--muted); }
+      .hist-add-btn {
+        flex: none; width: 38px; height: 38px; border: 1px solid var(--line);
+        border-radius: 10px; background: transparent; color: var(--ink);
+        font-size: 1.15rem; line-height: 1; font-weight: 700;
+      }
+      .hist-add-btn:hover { background: var(--surface-2); }
+      .purchase-actions {
+        display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+        justify-content: space-between; align-items: center;
+      }
+      .use-btn {
+        background: var(--ink); color: var(--bg); border: 0;
+        border-radius: 999px; padding: 9px 20px; font-weight: 700; min-height: 42px;
+      }
+      .use-btn.armed { background: var(--danger); color: #fff; }
+      .del-purchase.armed { border-color: var(--danger); color: var(--danger); }
     </style>
   </head>
   <body>
@@ -211,21 +310,40 @@
           <b>“Aldo, feijão 2 quilos a 8 reais”</b> ou
           <b>“Heling, leite 6 unidades por 30 reais”</b>.
           Ele continua ouvindo item após item; diga <b>“parar”</b> para encerrar.
+          Se um mercado estiver <b>marcado no check</b>, fale só o item:
+          <b>“arroz 5 quilos a 6 reais”</b>.
         </p>
+        <p class="active-note" id="activeNote" aria-live="polite"></p>
         <p id="status" role="status" aria-live="polite"></p>
         <p id="heard" aria-live="polite"></p>
         <p class="saved-note">As listas ficam salvas neste navegador, neste aparelho.</p>
       </section>
 
       <section class="grand" aria-label="Total geral">
-        <span class="label">Total geral dos três mercados</span>
+        <span class="label">Total geral</span>
         <span class="value" id="grandTotal">R$ 0,00</span>
         <span class="count" id="grandCount"></span>
       </section>
 
       <div class="markets" id="markets"></div>
 
-      <details class="manual" id="manualBox">
+      <details class="panel" id="marketBox">
+        <summary>Adicionar supermercado</summary>
+        <form class="form-grid market-form" id="marketForm">
+          <p class="form-title wide" id="marketFormTitle">Novo supermercado</p>
+          <label class="field wide"><span>Nome completo</span>
+            <input id="mName" type="text" autocomplete="off" placeholder="Ex.: Mercado Central" maxlength="60" required />
+          </label>
+          <label class="field wide"><span>Palavra curta para falar na voz (opcional)</span>
+            <input id="mSay" type="text" autocomplete="off" placeholder="Ex.: Central" maxlength="30" />
+          </label>
+          <button id="marketSaveBtn" type="submit">Adicionar supermercado</button>
+          <button id="marketCancelBtn" type="button" class="ghost-btn" hidden>Cancelar edição</button>
+          <p class="form-hint">O supermercado aparece na lista de mercados, com o próprio check, subtotal e lista. Marque o check dele para falar no microfone só o item, sem dizer o nome do mercado. Se não informar a palavra curta, uso a última palavra do nome. Para editar ou remover um mercado, use os botões no cartão dele.</p>
+        </form>
+      </details>
+
+      <details class="manual panel" id="manualBox">
         <summary>Digitar ou corrigir item</summary>
         <form class="form-grid" id="manualForm">
           <label class="field wide"><span>Mercado</span>
@@ -266,35 +384,130 @@
       </details>
 
       <section class="how" aria-label="Como falar">
-        <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo.</p>
+        <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo. Num supermercado adicionado por você, vale a palavra curta que você cadastrou (ou a última palavra do nome).</p>
+        <p><b>Check do mercado:</b> toque em <b>Marcar p/ voz</b> num mercado e ele vira o mercado ativo: ao falar, diga só o item, a quantidade e o preço, sem o nome do mercado. Toque de novo para desmarcar, ou marque outro para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado. Em <b>Adicionar supermercado</b> você cadastra novos mercados; nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado.</p>
         <p><b>Preço:</b> “a 6 reais” é o valor por quilo/unidade; “por 30 reais” é o total do item. Exemplo: “Krolow, arroz 5 quilos a 6 reais o quilo”.</p>
-        <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as três listas separadas por mercado, com subtotal de cada uma e o total geral.</p>
+        <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as listas de todos os mercados, separadas por mercado, com subtotal de cada uma e o total geral.</p>
+        <p><b>Histórico de compras:</b> ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. Depois é só abrir o histórico, escolher uma compra e tocar em <b>Usar esta compra</b> para os itens voltarem às listas com os mesmos preços. As etiquetas de porcentagem mostram quanto o preço de cada item (e o total) mudou em relação à compra anterior, para acompanhar a inflação.</p>
       </section>
 
       <footer>
         <button class="ghost-btn" id="downloadBtn" type="button">Baixar este arquivo (index.html)</button>
         <span class="footer-actions">
+          <button class="ghost-btn" id="historyBtn" type="button" aria-expanded="false" aria-controls="historyPanel">Histórico de compras</button>
           <button class="pdf-btn" id="pdfBtn" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Exportar PDF
           </button>
-          <button class="ghost-btn" id="clearBtn" type="button">Limpar as três listas</button>
+          <button class="ghost-btn" id="clearBtn" type="button">Limpar todas as listas</button>
         </span>
       </footer>
+
+      <section class="history-panel" id="historyPanel" hidden aria-label="Histórico de compras">
+        <h2>Histórico de compras</h2>
+        <p class="history-intro">Cada compra exportada em PDF ou limpa das listas fica guardada aqui, neste aparelho, com data, preço de cada item, subtotal de cada mercado e total geral. Toque numa compra para ver os itens; <b>Usar esta compra</b> traz tudo de volta às listas com os mesmos preços, e o <b>+</b> ao lado de um item traz só aquele item. As porcentagens comparam com a compra anterior, para acompanhar a inflação.</p>
+        <p id="historyStatus" role="status" aria-live="polite"></p>
+        <div id="historyList"></div>
+      </section>
     </main>
 
     <script>
       "use strict";
 
-      var MARKETS = [
+      var BUILTIN_MARKETS = [
         { id: "krolow", name: "Macro Atacado Krolow", say: "Krolow", accent: "var(--krolow)",
-          example: "Krolow, arroz 5 quilos a 6 reais" },
+          pdfColor: [0.61, 0.12, 0.14], builtin: true,
+          example: "Krolow, arroz 5 quilos a 6 reais", itemExample: "arroz 5 quilos a 6 reais" },
         { id: "povao", name: "Macro Atacadão do Povão", say: "Aldo ou atacadão", accent: "var(--povao)",
-          example: "Aldo, feijão 2 quilos a 8 reais" },
+          pdfColor: [0.08, 0.40, 0.35], builtin: true,
+          example: "Aldo, feijão 2 quilos a 8 reais", itemExample: "feijão 2 quilos a 8 reais" },
         { id: "heling", name: "Super Heling", say: "Heling", accent: "var(--heling)",
-          example: "Heling, leite 6 unidades por 30 reais" }
+          pdfColor: [0.11, 0.31, 0.54], builtin: true,
+          example: "Heling, leite 6 unidades por 30 reais", itemExample: "leite 6 unidades por 30 reais" }
       ];
+      var MARKET_PALETTE = [
+        { accent: "light-dark(#7c3aed, #c4b5fd)", pdfColor: [0.49, 0.23, 0.93] },
+        { accent: "light-dark(#c2410c, #fdba74)", pdfColor: [0.76, 0.25, 0.05] },
+        { accent: "light-dark(#0e7490, #67e8f9)", pdfColor: [0.05, 0.45, 0.56] },
+        { accent: "light-dark(#be185d, #f9a8d4)", pdfColor: [0.75, 0.09, 0.36] },
+        { accent: "light-dark(#4d7c0f, #bef264)", pdfColor: [0.30, 0.49, 0.06] },
+        { accent: "light-dark(#1d4ed8, #93c5fd)", pdfColor: [0.11, 0.31, 0.85] },
+        { accent: "light-dark(#a21caf, #f0abfc)", pdfColor: [0.64, 0.11, 0.68] },
+        { accent: "light-dark(#b45309, #fcd34d)", pdfColor: [0.71, 0.33, 0.04] }
+      ];
+      var MARKETS_KEY = "compras-por-mercado-mercados-v1";
+      var ACTIVE_MARKET_KEY = "compras-por-mercado-ativo-v1";
       var STORAGE_KEY = "compras-por-mercado-v1";
+
+      function cloneMarket(m) {
+        return { id: m.id, name: m.name, say: m.say || m.name, accent: m.accent,
+                 pdfColor: m.pdfColor, builtin: !!m.builtin,
+                 example: m.example || "", itemExample: m.itemExample || "" };
+      }
+      function validPdfColor(c) {
+        return Array.isArray(c) && c.length === 3 &&
+          c.every(function (v) { return typeof v === "number" && v >= 0 && v <= 1; });
+      }
+      // Mercados salvos neste navegador. Sem nada salvo, valem os três de sempre;
+      // uma lista salva vazia significa que a pessoa removeu todos.
+      function loadMarkets() {
+        try {
+          var raw = localStorage.getItem(MARKETS_KEY);
+          if (raw === null) return BUILTIN_MARKETS.map(cloneMarket);
+          var saved = JSON.parse(raw);
+          if (!Array.isArray(saved)) return BUILTIN_MARKETS.map(cloneMarket);
+          var seen = {};
+          return saved.filter(function (m) {
+            return m && typeof m.id === "string" && m.id &&
+              typeof m.name === "string" && m.name.trim() &&
+              !seen[m.id] && (seen[m.id] = 1);
+          }).map(function (m, i) {
+            var builtin = BUILTIN_MARKETS.filter(function (b) { return b.id === m.id; })[0];
+            var pal = MARKET_PALETTE[i % MARKET_PALETTE.length];
+            return {
+              id: m.id, name: m.name.trim(),
+              say: (typeof m.say === "string" && m.say.trim()) ? m.say.trim() : m.name.trim(),
+              accent: (typeof m.accent === "string" && m.accent) ? m.accent : (builtin ? builtin.accent : pal.accent),
+              pdfColor: validPdfColor(m.pdfColor) ? m.pdfColor : (builtin ? builtin.pdfColor : pal.pdfColor),
+              builtin: !!builtin,
+              example: builtin ? builtin.example : "",
+              itemExample: builtin ? builtin.itemExample : ""
+            };
+          });
+        } catch (e) { return BUILTIN_MARKETS.map(cloneMarket); }
+      }
+      var MARKETS = loadMarkets();
+      var activeMarketId = null;
+      try {
+        var savedActive = localStorage.getItem(ACTIVE_MARKET_KEY);
+        if (savedActive && MARKETS.some(function (m) { return m.id === savedActive; })) {
+          activeMarketId = savedActive;
+        }
+      } catch (e) { /* sem armazenamento */ }
+      function marketById(id) {
+        return MARKETS.filter(function (m) { return m.id === id; })[0] || null;
+      }
+      function primarySay(m) { return String(m.say || m.name).split(" ou ")[0]; }
+      function marketExample(m) { return m.example || (primarySay(m) + ", arroz 5 quilos a 6 reais"); }
+      function marketItemExample(m) { return m.itemExample || "arroz 5 quilos a 6 reais"; }
+      function persistMarkets() {
+        try {
+          localStorage.setItem(MARKETS_KEY, JSON.stringify(MARKETS.map(function (m) {
+            return { id: m.id, name: m.name, say: m.say, accent: m.accent,
+                     pdfColor: m.pdfColor, builtin: !!m.builtin };
+          })));
+        } catch (e) { /* armazenamento cheio/bloqueado */ }
+      }
+      function persistActiveMarket() {
+        try {
+          if (activeMarketId) localStorage.setItem(ACTIVE_MARKET_KEY, activeMarketId);
+          else localStorage.removeItem(ACTIVE_MARKET_KEY);
+        } catch (e) { /* sem armazenamento */ }
+      }
+      function setActiveMarket(id) {
+        activeMarketId = (id && marketById(id)) ? id : null;
+        persistActiveMarket();
+      }
 
       // PARSER START
       function norm(s) {
@@ -314,7 +527,7 @@
         });
       }
 
-      var ALIASES = [
+      var BUILTIN_ALIASES = [
         { market: "povao", words: ["macro", "atacadao", "do", "povao"] },
         { market: "povao", words: ["atacadao", "do", "povao"] },
         { market: "krolow", words: ["macro", "atacado", "krolow"] },
@@ -405,17 +618,47 @@
         item: 1, itens: 1, compra: 1, comprar: 1
       };
 
+      var GENERIC_MARKET_WORDS = {
+        mercado: 1, supermercado: 1, super: 1, macro: 1, atacado: 1, atacadao: 1,
+        hipermercado: 1, hiper: 1, do: 1, da: 1, de: 1, dos: 1, das: 1, e: 1
+      };
+      // Apelidos de voz de todos os mercados cadastrados: os dos três mercados
+      // de sempre (Krolow/Tolof/Croft, Aldo/atacadão, Heling/Eling...) mais o
+      // nome completo, a palavra curta e a última palavra de cada mercado.
+      function marketAliases() {
+        var list = BUILTIN_ALIASES.filter(function (a) { return !!marketById(a.market); });
+        MARKETS.forEach(function (m) {
+          var seen = {};
+          function add(words) {
+            words = words.filter(Boolean);
+            if (!words.length) return;
+            var key = words.join(" ");
+            if (seen[key]) return;
+            seen[key] = 1;
+            list.push({ market: m.id, words: words });
+          }
+          add(norm(m.name).split(/\s+/));
+          if (m.say && m.say.indexOf(" ou ") < 0) add(norm(m.say).split(/\s+/));
+          var nameWords = norm(m.name).split(/\s+/).filter(function (w) {
+            return w && !GENERIC_MARKET_WORDS[w];
+          });
+          if (nameWords.length) add([nameWords[nameWords.length - 1]]);
+        });
+        return list;
+      }
+
       function findMarket(tokens) {
+        var aliases = marketAliases();
         var best = null;
-        for (var a = 0; a < ALIASES.length; a++) {
-          var words = ALIASES[a].words;
+        for (var a = 0; a < aliases.length; a++) {
+          var words = aliases[a].words;
           for (var i = 0; i + words.length <= tokens.length; i++) {
             var match = true;
             for (var k = 0; k < words.length; k++) {
               if (tokens[i + k].n !== words[k]) { match = false; break; }
             }
             if (match) {
-              var cand = { market: ALIASES[a].market, start: i, end: i + words.length };
+              var cand = { market: aliases[a].market, start: i, end: i + words.length };
               if (!best || cand.start < best.start ||
                   (cand.start === best.start && cand.end > best.end)) best = cand;
               break; // earliest occurrence of this alias
@@ -427,7 +670,7 @@
 
       // Parses one spoken phrase into {market, name, qty, unit, unitPrice}
       // or {error: "..."} / {stop: true}.
-      function parsePhrase(text) {
+      function parsePhrase(text, defaultMarketId) {
         var tokens = tokenize(text);
         if (!tokens.length) return { error: "Não ouvi nada. Tente de novo." };
         var first = tokens[0].n;
@@ -437,11 +680,21 @@
         }
 
         var found = findMarket(tokens);
-        if (!found) {
-          return { error: "Não entendi o mercado. Comece por Krolow, Aldo (ou atacadão) ou Heling." };
+        var market;
+        if (found) {
+          // Nome de mercado falado manda, mesmo com outro mercado marcado.
+          market = found.market;
+          tokens = tokens.slice(0, found.start).concat(tokens.slice(found.end));
+        } else if (defaultMarketId && marketById(defaultMarketId)) {
+          // Mercado marcado no check: a frase é só item, quantidade e preço.
+          market = defaultMarketId;
+        } else if (!MARKETS.length) {
+          return { error: "Nenhum supermercado cadastrado. Adicione um em “Adicionar supermercado”, abaixo das listas." };
+        } else {
+          return { error: "Não entendi o mercado. Comece por " +
+            MARKETS.map(function (m) { return m.say; }).join(", ") +
+            " — ou marque um mercado no check e fale só o item." };
         }
-        var market = found.market;
-        tokens = tokens.slice(0, found.start).concat(tokens.slice(found.end));
 
         // Drop command fillers and stray prepositions left around the market name.
         tokens = tokens.filter(function (t) { return !FILLERS[t.n]; });
@@ -560,7 +813,11 @@
         while (nameTokens.length > 1 &&
                ["de", "do", "da", "dos", "das"].indexOf(nameTokens[nameTokens.length - 1].n) >= 0) nameTokens.pop();
         var name = nameTokens.map(function (t) { return t.raw; }).join(" ").trim();
-        if (!name) return { error: "Ouvi o mercado, mas não o item. Diga, por exemplo: “Krolow, arroz 5 quilos a 6 reais”." };
+        if (!name) {
+          var mObj = marketById(market);
+          return { error: "Não ouvi o item. Diga, por exemplo: “" +
+            (mObj ? marketExample(mObj) : "arroz 5 quilos a 6 reais") + "”." };
+        }
         name = name.charAt(0).toUpperCase() + name.slice(1);
 
         var unitPrice = 0;
@@ -578,9 +835,25 @@
       try {
         var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
         if (Array.isArray(saved)) {
-          items = saved.filter(function (it) {
-            return it && MARKETS.some(function (m) { return m.id === it.market; }) && it.name;
+          items = saved.filter(function (it) { return it && it.market && it.name; });
+          // Item de mercado que não está cadastrado: recria o cartão dele para
+          // não perder a lista (remover mercado apaga os itens junto, então
+          // isto só acontece com dados antigos ou incompletos).
+          var missing = {};
+          items.forEach(function (it) {
+            if (!marketById(it.market) && !missing[it.market]) {
+              missing[it.market] = 1;
+              var builtin = BUILTIN_MARKETS.filter(function (b) { return b.id === it.market; })[0];
+              if (builtin) MARKETS.push(cloneMarket(builtin));
+              else {
+                var pal = MARKET_PALETTE[MARKETS.length % MARKET_PALETTE.length];
+                MARKETS.push({ id: it.market, name: it.market, say: it.market,
+                               accent: pal.accent, pdfColor: pal.pdfColor, builtin: false,
+                               example: "", itemExample: "" });
+              }
+            }
           });
+          if (Object.keys(missing).length) persistMarkets();
         }
       } catch (e) { items = []; }
 
@@ -632,6 +905,7 @@
       var grandCountEl = document.getElementById("grandCount");
       var statusEl = document.getElementById("status");
       var heardEl = document.getElementById("heard");
+      var activeNoteEl = document.getElementById("activeNote");
 
       function setStatus(msg, kind) {
         statusEl.textContent = msg || "";
@@ -653,16 +927,63 @@
           var subtotal = mine.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
           grand += subtotal;
 
-          var section = el("section", "market");
+          var isActive = m.id === activeMarketId;
+          var section = el("section", "market" + (isActive ? " active" : ""));
           section.style.setProperty("--accent", m.accent);
           section.setAttribute("aria-label", m.name);
+          section.dataset.marketId = m.id;
 
           var header = el("header");
-          header.appendChild(el("h2", null, m.name));
+          var headRow = el("div", "market-head-row");
+          headRow.appendChild(el("h2", null, m.name));
+          var checkBtn = el("button", "check-btn" + (isActive ? " on" : ""));
+          checkBtn.type = "button";
+          checkBtn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          checkBtn.setAttribute("aria-label", isActive
+            ? "Desmarcar " + m.name + " como mercado da voz"
+            : "Marcar " + m.name + " para falar sem dizer o nome do mercado");
+          checkBtn.appendChild(el("span", "check-box", isActive ? "✓" : ""));
+          checkBtn.appendChild(el("span", null, isActive ? "Marcado p/ voz" : "Marcar p/ voz"));
+          checkBtn.addEventListener("click", function () {
+            if (activeMarketId === m.id) {
+              setActiveMarket(null);
+              render();
+              setStatus(m.name + " desmarcado. Agora diga o nome do mercado ao falar.", "");
+            } else {
+              setActiveMarket(m.id);
+              render();
+              if (typeof fMarket !== "undefined" && fMarket) fMarket.value = m.id;
+              setStatus(m.name + " marcado no check. Fale no microfone só o item, " +
+                "por exemplo: “" + marketItemExample(m) + "”.", "ok");
+            }
+          });
+          headRow.appendChild(checkBtn);
+          header.appendChild(headRow);
+
           var say = el("p", "say");
-          say.appendChild(document.createTextNode("Na voz, diga só "));
-          say.appendChild(el("b", null, "“" + m.say + "”"));
+          if (isActive) {
+            say.appendChild(document.createTextNode("Marcado no check: fale só "));
+            say.appendChild(el("b", null, "“" + marketItemExample(m) + "”"));
+            say.appendChild(document.createTextNode("."));
+          } else {
+            say.appendChild(document.createTextNode("Na voz, diga só "));
+            say.appendChild(el("b", null, "“" + m.say + "”"));
+            say.appendChild(document.createTextNode(" — ou marque no check e fale só o item."));
+          }
           header.appendChild(say);
+
+          var tools = el("div", "market-tools");
+          var editMarketBtn = el("button", "tool-btn", "Editar mercado");
+          editMarketBtn.type = "button";
+          editMarketBtn.setAttribute("aria-label", "Editar nome e palavra curta do " + m.name);
+          editMarketBtn.addEventListener("click", function () { startEditMarket(m); });
+          tools.appendChild(editMarketBtn);
+          var removeMarketBtn = el("button", "tool-btn danger", "Remover mercado");
+          removeMarketBtn.type = "button";
+          removeMarketBtn.setAttribute("aria-label", "Remover o mercado " + m.name);
+          removeMarketBtn.addEventListener("click", function () { removeMarket(m, removeMarketBtn); });
+          tools.appendChild(removeMarketBtn);
+          header.appendChild(tools);
           section.appendChild(header);
 
           var sub = el("div", "subtotal");
@@ -673,7 +994,7 @@
           if (!mine.length) {
             var empty = el("p", "empty");
             empty.appendChild(document.createTextNode("Nenhum item ainda. Diga "));
-            empty.appendChild(el("b", null, "“" + m.example + "”"));
+            empty.appendChild(el("b", null, "“" + (isActive ? marketItemExample(m) : marketExample(m)) + "”"));
             empty.appendChild(document.createTextNode("."));
             section.appendChild(empty);
           } else {
@@ -723,10 +1044,31 @@
         });
 
         grandTotalEl.textContent = money.format(grand);
-        grandCountEl.textContent = items.length
-          ? items.length + (items.length === 1 ? " item nas listas" : " itens nas listas")
-          : "listas vazias";
+        grandCountEl.textContent =
+          (items.length
+            ? items.length + (items.length === 1 ? " item nas listas" : " itens nas listas")
+            : "listas vazias") +
+          " · " + MARKETS.length + (MARKETS.length === 1 ? " mercado" : " mercados");
+        var active = marketById(activeMarketId);
+        if (active) {
+          activeNoteEl.textContent = "Mercado marcado no check: " + active.name +
+            ". Ao falar, diga só o item — por exemplo “" + marketItemExample(active) +
+            "”. Se disser o nome de outro mercado, o item vai para ele.";
+          activeNoteEl.className = "active-note on";
+        } else if (MARKETS.length) {
+          activeNoteEl.textContent = "Nenhum mercado marcado: diga o nome do mercado primeiro, " +
+            "ou marque um no check para falar só o item.";
+          activeNoteEl.className = "active-note";
+        } else {
+          activeNoteEl.textContent = "Nenhum supermercado cadastrado. Adicione um em " +
+            "“Adicionar supermercado”, abaixo das listas.";
+          activeNoteEl.className = "active-note";
+        }
+        syncMarketOptions();
       }
+
+      // Desenha as listas já, antes do restante da inicialização.
+      render();
 
       // ---- Manual form ----
       var manualBox = document.getElementById("manualBox");
@@ -738,6 +1080,23 @@
       var fPrice = document.getElementById("fPrice");
       var addBtn = document.getElementById("addBtn");
       var editingId = null;
+
+      // Mantém o seletor de mercado do formulário igual aos mercados cadastrados.
+      function syncMarketOptions() {
+        if (typeof fMarket === "undefined" || !fMarket) return;
+        var current = fMarket.value;
+        fMarket.innerHTML = "";
+        MARKETS.forEach(function (m) {
+          var opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.name;
+          fMarket.appendChild(opt);
+        });
+        if (marketById(current)) fMarket.value = current;
+        else if (activeMarketId) fMarket.value = activeMarketId;
+      }
+      syncMarketOptions();
+      if (activeMarketId) fMarket.value = activeMarketId;
 
       function parseDecimal(s) {
         var v = parseFloat(String(s || "").replace(/\./g, "").replace(",", "."));
@@ -762,6 +1121,10 @@
         ev.preventDefault();
         var name = fName.value.trim();
         if (!name) { fName.focus(); return; }
+        if (!marketById(fMarket.value)) {
+          setStatus("Cadastre um supermercado antes de adicionar itens.", "err");
+          return;
+        }
         var qty = parseDecimal(fQty.value) || 1;
         var parsed = {
           market: fMarket.value,
@@ -774,9 +1137,170 @@
         editingId = null;
         addBtn.textContent = "Adicionar";
         fName.value = ""; fPrice.value = ""; fQty.value = "1";
-        var mName = MARKETS.filter(function (m) { return m.id === parsed.market; })[0].name;
+        var mName = marketById(parsed.market).name;
         setStatus((wasEditing ? "Corrigido: " : "Adicionado: ") + parsed.name + " no " + mName + ".", "ok");
         fName.focus();
+      });
+
+
+      // ---- Adicionar, editar e remover supermercado ----
+      var marketBox = document.getElementById("marketBox");
+      var marketForm = document.getElementById("marketForm");
+      var marketNameInput = document.getElementById("mName");
+      var marketSayInput = document.getElementById("mSay");
+      var marketSaveBtn = document.getElementById("marketSaveBtn");
+      var marketCancelBtn = document.getElementById("marketCancelBtn");
+      var marketFormTitle = document.getElementById("marketFormTitle");
+      var editingMarketId = null;
+
+      function resetMarketForm() {
+        editingMarketId = null;
+        marketForm.reset();
+        marketFormTitle.textContent = "Novo supermercado";
+        marketSaveBtn.textContent = "Adicionar supermercado";
+        marketCancelBtn.hidden = true;
+      }
+
+      function startEditMarket(m) {
+        editingMarketId = m.id;
+        marketNameInput.value = m.name;
+        marketSayInput.value = primarySay(m);
+        marketFormTitle.textContent = "Editar supermercado";
+        marketSaveBtn.textContent = "Salvar mercado";
+        marketCancelBtn.hidden = false;
+        marketBox.open = true;
+        marketBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        marketNameInput.focus();
+      }
+
+      function scrollToMarket(id) {
+        var section = document.querySelector('[data-market-id="' + id + '"]');
+        if (section) section.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      function removeMarket(m, btn) {
+        var count = items.filter(function (it) { return it.market === m.id; }).length;
+        if (!btn.dataset.armed) {
+          btn.dataset.armed = "1";
+          btn.classList.add("armed");
+          btn.textContent = count
+            ? "Apagar mercado e " + count + (count === 1 ? " item" : " itens") + "? Toque de novo"
+            : "Apagar mercado? Toque de novo";
+          setStatus("Remover " + m.name + "?" +
+            (count ? " A lista dele tem " + count + (count === 1 ? " item" : " itens") +
+                     ", que também serão apagados." : "") +
+            " Toque de novo em Remover para confirmar. " +
+            "O histórico de compras antigas continua guardado e legível.", "err");
+          setTimeout(function () {
+            if (btn.isConnected) {
+              delete btn.dataset.armed;
+              btn.classList.remove("armed");
+              btn.textContent = "Remover mercado";
+            }
+          }, 6000);
+          return;
+        }
+        var wasActive = activeMarketId === m.id;
+        MARKETS = MARKETS.filter(function (x) { return x.id !== m.id; });
+        items = items.filter(function (it) { return it.market !== m.id; });
+        if (wasActive) setActiveMarket(null);
+        if (editingMarketId === m.id) { resetMarketForm(); marketBox.open = false; }
+        persistMarkets();
+        persist();
+        render();
+        setStatus(m.name + " removido" +
+          (count ? " com " + count + (count === 1 ? " item" : " itens") + " da lista" : "") + "." +
+          (wasActive ? " Ele estava marcado no check, então a seleção foi limpa." : "") +
+          " Compras antigas no histórico continuam legíveis.", "ok");
+      }
+
+      marketCancelBtn.addEventListener("click", function () {
+        resetMarketForm();
+        marketBox.open = false;
+      });
+
+      marketForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = marketNameInput.value.trim().replace(/\s+/g, " ");
+        var say = marketSayInput.value.trim().replace(/\s+/g, " ");
+        if (!name) { marketNameInput.focus(); return; }
+        if (!say) {
+          var words = name.split(/\s+/).filter(function (w) {
+            return !GENERIC_MARKET_WORDS[norm(w)];
+          });
+          say = words.length ? words[words.length - 1] : name;
+        }
+        if (/^\d+$/.test(norm(say)) ||
+            ["parar", "para", "encerrar", "terminar", "chega", "pronto"].indexOf(norm(say)) >= 0 ||
+            GENERIC_MARKET_WORDS[norm(say)]) {
+          setStatus("Escolha uma palavra curta mais própria do mercado, " +
+            "como o nome dele sem “mercado” ou “super”.", "err");
+          marketSayInput.focus();
+          return;
+        }
+        if (MARKETS.some(function (m) {
+              return m.id !== editingMarketId && norm(m.name) === norm(name);
+            })) {
+          setStatus("Já existe um supermercado com esse nome.", "err");
+          marketNameInput.focus();
+          return;
+        }
+        if (marketAliases().some(function (a) {
+              return a.market !== editingMarketId && a.words.join(" ") === norm(say);
+            })) {
+          setStatus("A palavra “" + say + "” já é usada por outro mercado na voz. " +
+            "Escolha outra palavra curta.", "err");
+          marketSayInput.focus();
+          return;
+        }
+
+        if (editingMarketId) {
+          var existing = marketById(editingMarketId);
+          if (!existing) { resetMarketForm(); marketBox.open = false; return; }
+          // Manter a palavra curta atual preserva o "Aldo ou atacadão" do Povão.
+          var keepSay = (norm(say) === norm(primarySay(existing)) &&
+                         existing.say.indexOf(" ou ") >= 0) ? existing.say : say;
+          existing.name = name;
+          existing.say = keepSay;
+          if (!existing.builtin) { existing.example = ""; existing.itemExample = ""; }
+          persistMarkets();
+          render();
+          var editedId = existing.id;
+          resetMarketForm();
+          marketBox.open = false;
+          setStatus("Mercado atualizado: " + name + " (na voz, “" + keepSay + "”). " +
+            "A lista e os preços dele continuam como estavam.", "ok");
+          scrollToMarket(editedId);
+          return;
+        }
+
+        // Recadastrar um dos três mercados de sempre devolve os apelidos dele
+        // (Tolof, Croft, Eling...) junto com o cartão.
+        var builtin = BUILTIN_MARKETS.filter(function (b) {
+          return norm(b.name) === norm(name) || norm(primarySay(b)) === norm(say);
+        })[0];
+        var newMarket;
+        if (builtin && !marketById(builtin.id)) {
+          newMarket = cloneMarket(builtin);
+          newMarket.name = name;
+          newMarket.say = norm(say) === norm(primarySay(builtin)) ? builtin.say : say;
+        } else {
+          var pal = MARKET_PALETTE[MARKETS.length % MARKET_PALETTE.length];
+          newMarket = {
+            id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            name: name, say: say, accent: pal.accent, pdfColor: pal.pdfColor,
+            builtin: false, example: "", itemExample: ""
+          };
+        }
+        MARKETS.push(newMarket);
+        persistMarkets();
+        render();
+        resetMarketForm();
+        marketBox.open = false;
+        setStatus(newMarket.name + " adicionado. Toque em “Marcar p/ voz” no cartão dele " +
+          "para falar no microfone só o item, sem dizer o nome do mercado; " +
+          "ou diga “" + primarySay(newMarket) + "” antes do item.", "ok");
+        scrollToMarket(newMarket.id);
       });
 
       // ---- Voice ----
@@ -789,7 +1313,7 @@
 
       function handlePhrase(text) {
         heardEl.textContent = "Ouvi: “" + text + "”";
-        var parsed = parsePhrase(text);
+        var parsed = parsePhrase(text, activeMarketId);
         if (parsed.stop) {
           stopListening();
           setStatus("Pronto, parei de ouvir. As listas estão salvas neste aparelho.", "ok");
@@ -797,7 +1321,7 @@
         }
         if (parsed.error) { setStatus(parsed.error, "err"); return; }
         var it = upsert(parsed);
-        var mName = MARKETS.filter(function (m) { return m.id === parsed.market; })[0].name;
+        var mName = marketById(parsed.market).name;
         setStatus(it.name + " → " + mName + " · " + fmtQty(it.qty) + " " + it.unit +
           (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço"), "ok");
       }
@@ -860,7 +1384,13 @@
         try {
           recognition.start();
           setListeningUI(true);
-          setStatus("Ouvindo. Diga o mercado, o item, a quantidade e o valor. Diga “parar” para encerrar.", "");
+          var activeNow = marketById(activeMarketId);
+          setStatus(activeNow
+            ? "Ouvindo para o " + activeNow.name + " (marcado no check). Diga só o item, " +
+              "a quantidade e o valor — por exemplo “" + marketItemExample(activeNow) +
+              "”. Diga “parar” para encerrar."
+            : "Ouvindo. Diga o mercado, o item, a quantidade e o valor. " +
+              "Diga “parar” para encerrar.", "");
         } catch (e) {
           wantListening = false;
           setStatus("Não consegui ligar o microfone. Toque de novo.", "err");
@@ -894,18 +1424,19 @@
           clearBtn.classList.add("armed");
           clearTimer = setTimeout(function () {
             clearArmed = false;
-            clearBtn.textContent = "Limpar as três listas";
+            clearBtn.textContent = "Limpar todas as listas";
             clearBtn.classList.remove("armed");
           }, 4000);
           return;
         }
         clearTimeout(clearTimer);
         clearArmed = false;
-        clearBtn.textContent = "Limpar as três listas";
+        clearBtn.textContent = "Limpar todas as listas";
         clearBtn.classList.remove("armed");
+        saveToHistory("limpar");
         items = [];
         persist(); render();
-        setStatus("Listas limpas.", "ok");
+        setStatus("Listas limpas. A compra ficou guardada no histórico, no final da página.", "ok");
       });
 
       document.getElementById("downloadBtn").addEventListener("click", function () {
@@ -920,6 +1451,320 @@
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
         setStatus("Arquivo index.html baixado, pronto para o repositório no GitHub.", "ok");
+      });
+
+      // ---- Histórico de compras (salvo neste navegador, junto das listas) ----
+      var HISTORY_KEY = "compras-por-mercado-historico-v1";
+      var HISTORY_MAX = 60;
+      var purchaseHistory = [];
+      try {
+        var savedHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        if (Array.isArray(savedHistory)) {
+          purchaseHistory = savedHistory.filter(function (p) {
+            return p && p.savedAt && Array.isArray(p.items) && p.items.length;
+          });
+        }
+      } catch (e) { purchaseHistory = []; }
+
+      function persistHistory() {
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(purchaseHistory)); }
+        catch (e) {
+          // Sem espaço: descarta as compras mais antigas e tenta de novo.
+          purchaseHistory = purchaseHistory.slice(0, Math.ceil(purchaseHistory.length / 2));
+          try { localStorage.setItem(HISTORY_KEY, JSON.stringify(purchaseHistory)); } catch (e2) { /* desiste */ }
+        }
+      }
+
+      function purchaseSignature(list) {
+        return list.map(function (it) {
+          return [it.market, norm(it.name), it.unit, it.qty, it.unitPrice].join("|");
+        }).sort().join(";");
+      }
+
+      // Guarda uma cópia da compra atual. Exportar o PDF e depois limpar as
+      // mesmas listas não duplica a compra no histórico.
+      function saveToHistory(source) {
+        if (!items.length) return false;
+        var sig = purchaseSignature(items);
+        var latest = purchaseHistory[0];
+        if (latest && purchaseSignature(latest.items) === sig &&
+            Date.now() - new Date(latest.savedAt).getTime() < 24 * 60 * 60 * 1000) {
+          return false;
+        }
+        purchaseHistory.unshift({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+          savedAt: new Date().toISOString(),
+          source: source,
+          markets: MARKETS.filter(function (m) {
+            return items.some(function (it) { return it.market === m.id; });
+          }).map(function (m) {
+            return { id: m.id, name: m.name, say: m.say, accent: m.accent,
+                     pdfColor: m.pdfColor, builtin: !!m.builtin };
+          }),
+          items: items.map(function (it) {
+            return { market: it.market, name: it.name, qty: it.qty, unit: it.unit, unitPrice: it.unitPrice };
+          })
+        });
+        purchaseHistory = purchaseHistory.slice(0, HISTORY_MAX);
+        persistHistory();
+        renderHistory();
+        return true;
+      }
+
+      function purchaseTotal(p) {
+        return p.items.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+      }
+      function marketSubtotal(p, marketId) {
+        return p.items.filter(function (it) { return it.market === marketId; })
+          .reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+      }
+      function pctChange(current, previous) {
+        if (!(previous > 0) || !(current > 0)) return null;
+        return (current - previous) / previous * 100;
+      }
+      function fmtPct(pct) {
+        var abs = Math.abs(pct).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+        if (pct > 0.04) return "+" + abs + "%";
+        if (pct < -0.04) return "−" + abs + "%";
+        return "0%";
+      }
+      function varBadge(pct, title) {
+        if (pct === null) return null;
+        var cls = pct > 0.04 ? "up" : (pct < -0.04 ? "down" : "same");
+        var badge = el("span", "var-badge " + cls, fmtPct(pct));
+        badge.title = title;
+        return badge;
+      }
+      // Preço unitário do mesmo item na compra anterior do histórico em que ele aparece.
+      function previousItemPrice(purchaseIdx, item) {
+        for (var i = purchaseIdx + 1; i < purchaseHistory.length; i++) {
+          var found = purchaseHistory[i].items.filter(function (it) {
+            return it.market === item.market && it.unit === item.unit &&
+              norm(it.name) === norm(item.name);
+          })[0];
+          if (found) return found.unitPrice;
+        }
+        return null;
+      }
+
+      var historyBtn = document.getElementById("historyBtn");
+      var historyPanel = document.getElementById("historyPanel");
+      var historyListEl = document.getElementById("historyList");
+      var historyStatusEl = document.getElementById("historyStatus");
+
+      function setHistoryStatus(msg) {
+        historyStatusEl.textContent = msg || "";
+        historyStatusEl.className = msg ? "ok" : "";
+      }
+
+      // Recria um mercado que foi removido depois da compra, com o nome que
+      // ele tinha no histórico, para a compra antiga continuar utilizável.
+      function ensureMarket(snapshotOrId) {
+        var id = typeof snapshotOrId === "string" ? snapshotOrId : snapshotOrId.id;
+        var existing = marketById(id);
+        if (existing) return existing;
+        var builtin = BUILTIN_MARKETS.filter(function (b) { return b.id === id; })[0];
+        var m;
+        if (typeof snapshotOrId === "object" && snapshotOrId.name) {
+          var pal = MARKET_PALETTE[MARKETS.length % MARKET_PALETTE.length];
+          m = { id: id, name: snapshotOrId.name,
+                say: snapshotOrId.say || snapshotOrId.name,
+                accent: snapshotOrId.accent || (builtin ? builtin.accent : pal.accent),
+                pdfColor: validPdfColor(snapshotOrId.pdfColor) ? snapshotOrId.pdfColor
+                          : (builtin ? builtin.pdfColor : pal.pdfColor),
+                builtin: !!builtin,
+                example: builtin ? builtin.example : "",
+                itemExample: builtin ? builtin.itemExample : "" };
+        } else if (builtin) {
+          m = cloneMarket(builtin);
+        } else {
+          var pal2 = MARKET_PALETTE[MARKETS.length % MARKET_PALETTE.length];
+          m = { id: id, name: id, say: id, accent: pal2.accent, pdfColor: pal2.pdfColor,
+                builtin: false, example: "", itemExample: "" };
+        }
+        MARKETS.push(m);
+        persistMarkets();
+        return m;
+      }
+      function ensurePurchaseMarkets(purchase) {
+        var snapshots = {};
+        (purchase.markets || []).forEach(function (m) { snapshots[m.id] = m; });
+        purchase.items.forEach(function (it) {
+          ensureMarket(snapshots[it.market] || it.market);
+        });
+      }
+
+      function restorePurchase(purchase, btn) {
+        if (items.length && purchaseSignature(items) !== purchaseSignature(purchase.items) &&
+            !btn.dataset.armed) {
+          btn.dataset.armed = "1";
+          btn.classList.add("armed");
+          btn.textContent = "Toque de novo para substituir as listas atuais";
+          setTimeout(function () {
+            delete btn.dataset.armed;
+            btn.classList.remove("armed");
+            btn.textContent = "Usar esta compra";
+          }, 5000);
+          return;
+        }
+        ensurePurchaseMarkets(purchase);
+        items = purchase.items.map(function (it) {
+          return {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            market: it.market, name: it.name, qty: it.qty, unit: it.unit,
+            unitPrice: it.unitPrice, done: false
+          };
+        });
+        persist(); render();
+        var dateStr = new Intl.DateTimeFormat("pt-BR", {
+          day: "2-digit", month: "2-digit", year: "numeric"
+        }).format(new Date(purchase.savedAt));
+        setStatus("Compra de " + dateStr + " de volta às listas: " + items.length +
+          (items.length === 1 ? " item" : " itens") + " · total " +
+          money.format(purchaseTotal(purchase)) + ". Ajuste o que mudou de preço falando ou digitando.", "ok");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderHistory() {
+        historyBtn.textContent = purchaseHistory.length
+          ? "Histórico de compras (" + purchaseHistory.length + ")"
+          : "Histórico de compras";
+        historyListEl.innerHTML = "";
+        if (!purchaseHistory.length) {
+          historyListEl.appendChild(el("p", "history-empty",
+            "Nenhuma compra guardada ainda. Ao exportar o PDF ou limpar as listas com itens, a compra aparece aqui com data, preços e subtotais, pronta para ser usada de novo."));
+          return;
+        }
+        purchaseHistory.forEach(function (purchase, idx) {
+          var total = purchaseTotal(purchase);
+          var box = el("details", "purchase");
+          if (idx === 0) box.open = true;
+
+          var summary = el("summary");
+          var dateStr = new Intl.DateTimeFormat("pt-BR", {
+            day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+          }).format(new Date(purchase.savedAt)).replace(", ", " às ");
+          summary.appendChild(el("span", "purchase-date", dateStr));
+          summary.appendChild(el("span", "purchase-total", money.format(total)));
+          var meta = purchase.items.length + (purchase.items.length === 1 ? " item" : " itens");
+          var prevPurchase = purchaseHistory[idx + 1];
+          if (prevPurchase) {
+            var totalPct = pctChange(total, purchaseTotal(prevPurchase));
+            if (totalPct !== null) meta += " · total " + fmtPct(totalPct) + " vs. compra anterior";
+          }
+          summary.appendChild(el("span", "purchase-meta", meta));
+          box.appendChild(summary);
+
+          var body = el("div", "purchase-body");
+          // Mercados como eram na época da compra (nome guardado no histórico),
+          // para compras antigas continuarem legíveis mesmo após remover ou
+          // renomear um mercado.
+          var histMarkets = [];
+          var seenHist = {};
+          (purchase.markets || []).forEach(function (sm) {
+            if (sm && sm.id && !seenHist[sm.id]) {
+              seenHist[sm.id] = 1;
+              var cur = marketById(sm.id);
+              histMarkets.push({ id: sm.id, name: sm.name || (cur ? cur.name : sm.id),
+                                 say: sm.say, accent: sm.accent || (cur ? cur.accent : "var(--muted)"),
+                                 pdfColor: sm.pdfColor });
+            }
+          });
+          purchase.items.forEach(function (it) {
+            if (!seenHist[it.market]) {
+              seenHist[it.market] = 1;
+              var cur2 = marketById(it.market);
+              var builtin2 = BUILTIN_MARKETS.filter(function (b) { return b.id === it.market; })[0];
+              histMarkets.push({ id: it.market,
+                                 name: cur2 ? cur2.name : (builtin2 ? builtin2.name : it.market),
+                                 accent: cur2 ? cur2.accent : (builtin2 ? builtin2.accent : "var(--muted)") });
+            }
+          });
+          histMarkets.forEach(function (m) {
+            var mine = purchase.items.filter(function (it) { return it.market === m.id; });
+            if (!mine.length) return;
+            var head = el("div", "hist-market-head");
+            head.style.setProperty("--accent", m.accent);
+            head.appendChild(el("span", "name", m.name));
+            var sub = el("span", "subtotal");
+            sub.appendChild(document.createTextNode("Subtotal "));
+            sub.appendChild(el("b", null, money.format(marketSubtotal(purchase, m.id))));
+            head.appendChild(sub);
+            body.appendChild(head);
+
+            var ul = el("ul", "hist-items");
+            mine.forEach(function (it) {
+              var li = el("li");
+              var main = el("span", "hist-item-main");
+              main.appendChild(el("span", "hist-item-name", it.name));
+              var detail = el("div", "hist-item-detail");
+              detail.appendChild(document.createTextNode(
+                fmtQty(it.qty) + " " + it.unit +
+                (it.unitPrice > 0 ? " × " + money.format(it.unitPrice) : " · sem preço")));
+              var badge = varBadge(
+                pctChange(it.unitPrice, previousItemPrice(idx, it)),
+                "Variação do preço em relação à compra anterior deste item");
+              if (badge) detail.appendChild(badge);
+              main.appendChild(detail);
+              li.appendChild(main);
+              li.appendChild(el("span", "hist-item-total",
+                it.unitPrice > 0 ? money.format(itemTotal(it)) : "—"));
+              var addBtn = el("button", "hist-add-btn", "+");
+              addBtn.type = "button";
+              addBtn.title = "Voltar " + it.name + " para a lista do " + m.name + " pelo mesmo preço";
+              addBtn.setAttribute("aria-label", addBtn.title);
+              addBtn.addEventListener("click", function () {
+                ensureMarket(m);
+                upsert({ market: it.market, name: it.name, qty: it.qty, unit: it.unit,
+                         unitPrice: it.unitPrice, hasPrice: true });
+                setHistoryStatus(it.name + " voltou para a lista do " + m.name +
+                  (it.unitPrice > 0 ? " por " + money.format(it.unitPrice) + " (" + it.unit + ")." : "."));
+              });
+              li.appendChild(addBtn);
+              ul.appendChild(li);
+            });
+            body.appendChild(ul);
+          });
+
+          var actions = el("div", "purchase-actions");
+          var useBtn = el("button", "use-btn", "Usar esta compra");
+          useBtn.type = "button";
+          useBtn.addEventListener("click", function () { restorePurchase(purchase, useBtn); });
+          actions.appendChild(useBtn);
+          var delBtn = el("button", "ghost-btn del-purchase", "Apagar do histórico");
+          delBtn.type = "button";
+          delBtn.addEventListener("click", function () {
+            if (!delBtn.dataset.armed) {
+              delBtn.dataset.armed = "1";
+              delBtn.classList.add("armed");
+              delBtn.textContent = "Toque de novo para apagar";
+              setTimeout(function () {
+                delete delBtn.dataset.armed;
+                delBtn.classList.remove("armed");
+                delBtn.textContent = "Apagar do histórico";
+              }, 4000);
+              return;
+            }
+            purchaseHistory = purchaseHistory.filter(function (p) { return p.id !== purchase.id; });
+            persistHistory();
+            renderHistory();
+            setHistoryStatus("Compra apagada do histórico.");
+          });
+          actions.appendChild(delBtn);
+          body.appendChild(actions);
+          box.appendChild(body);
+          historyListEl.appendChild(box);
+        });
+      }
+
+      historyBtn.addEventListener("click", function () {
+        var opening = historyPanel.hidden;
+        historyPanel.hidden = !opening;
+        historyBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+        if (opening) {
+          renderHistory();
+          historyPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       });
 
       // ---- PDF export (gerado no próprio aparelho, sem biblioteca externa) ----
@@ -971,13 +1816,10 @@
         return lines.length ? lines : [""];
       }
 
-      // Monta um PDF A4 com as três listas, subtotais e total geral.
+      // Monta um PDF A4 com as listas de todos os mercados, subtotais e total geral.
       function buildShoppingPdf(now) {
         var PAGE_W = 595, PAGE_H = 842, MARGIN = 48, RIGHT = PAGE_W - MARGIN;
         var BOTTOM = PAGE_H - 56;
-        var MARKET_COLORS = {
-          krolow: [0.61, 0.12, 0.14], povao: [0.08, 0.40, 0.35], heling: [0.11, 0.31, 0.54]
-        };
         var INK = [0.11, 0.10, 0.09], MUTED = [0.42, 0.40, 0.37],
             LINE = [0.87, 0.85, 0.82], SHADE = [0.96, 0.96, 0.95], WHITE = [1, 1, 1];
         var pages = [[]];
@@ -1034,7 +1876,7 @@
           var mine = items.filter(function (it) { return it.market === m.id; });
           var subtotal = mine.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
           grand += subtotal;
-          var accent = MARKET_COLORS[m.id] || INK;
+          var accent = validPdfColor(m.pdfColor) ? m.pdfColor : INK;
 
           ensure(30 + 20 + (mine.length ? 30 : 26));
           rect(MARGIN, y, RIGHT - MARGIN, 28, accent);
@@ -1083,7 +1925,7 @@
         // Total geral
         ensure(52);
         rect(MARGIN, y, RIGHT - MARGIN, 40, INK);
-        text(MARGIN + 14, y + 26, "Total geral dos três mercados", 12.5, true, WHITE);
+        text(MARGIN + 14, y + 26, "Total geral", 12.5, true, WHITE);
         textRight(RIGHT - 14, y + 27, money.format(grand), 16, true, WHITE);
         y += 40;
 
@@ -1149,16 +1991,18 @@
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          saveToHistory("pdf");
           var total = items.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
           setStatus("PDF exportado com " + items.length +
             (items.length === 1 ? " item" : " itens") + " · total " + money.format(total) +
-            ". Se quiser, agora pode limpar as listas.", "ok");
+            ". A compra também ficou guardada no histórico. Se quiser, agora pode limpar as listas.", "ok");
         } catch (e) {
           setStatus("Não consegui gerar o PDF neste navegador. Tente de novo ou use o Chrome.", "err");
         }
       });
 
       render();
+      renderHistory();
     </script>
   </body>
 </html>
