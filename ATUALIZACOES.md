@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 3.2: leitura do encarte melhorada
+
+- Leitura do encarte por blocos em alta resolução e uma única opção Importar encarte no menu.
+
 ## 17/12/2026 - Versão 3.1: importar encarte
 
 - No menu: importar PDF do encarte ou colar link do encarte do Instagram, selecionar produtos e adicionar com o preço do encarte.

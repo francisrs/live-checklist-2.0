@@ -994,7 +994,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .updates-head, .upgrade-head, .pix-head { padding-right: 52px; }
       .choice-dialog h2, .camera-dialog h2 { margin-right: 52px; }
 
-      /* Importar encarte: PDF do encarte ou link do Instagram, com
+      /* Importar encarte: PDF, imagens ou link do Instagram, com
          lista de seleção editável antes de adicionar. */
       body.encarte-open { overflow: hidden; }
       .encarte-overlay {
@@ -1099,8 +1099,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
             </button>
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
-              <button id="menuEncartePdfBtn" type="button" role="menuitem">Importar PDF do encarte</button>
-              <button id="menuEncarteInstaBtn" type="button" role="menuitem">Link do encarte do Instagram</button>
+              <button id="menuEncarteBtn" type="button" role="menuitem">Importar encarte</button>
               <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
               <button id="menuUpdatesBtn" type="button" role="menuitem">Ver atualizações</button>
               <button id="menuCheckUpdateBtn" type="button" role="menuitem">Verificar atualização</button>
@@ -1144,7 +1143,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.1.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.2.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1348,7 +1347,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
 
         <div class="encarte-way">
           <h3>1. PDF do encarte baixado</h3>
-          <p>Envie o PDF do encarte que você baixou. O aplicativo lê o texto de cada página e separa produto e preço. Se o PDF for só imagem (escaneado), ele tenta ler as páginas como foto.</p>
+          <p>Envie o PDF do encarte que você baixou. O aplicativo lê o texto de cada página e separa produto e preço. Se o PDF for só imagem (escaneado), ele lê cada página em alta resolução, bloco a bloco de produtos.</p>
           <button class="choice-primary" id="encartePdfBtn" type="button">Enviar PDF do encarte</button>
           <input id="encartePdfInput" type="file" accept="application/pdf,.pdf" hidden />
         </div>
@@ -1419,7 +1418,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.1.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.2.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -3268,18 +3267,19 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           " (da foto)", "ok");
       });
 
-      // ---- Importar encarte: PDF do encarte ou link do Instagram ----
-      // As duas opções ficam no menu de três pontinhos e abrem esta tela.
+      // ---- Importar encarte: PDF, imagens ou link do Instagram ----
+      // Uma única opção no menu de três pontinhos abre esta tela.
       // (1) PDF baixado: lê o texto embutido de cada página com o pdf.js
       // (baixado sob demanda), separa produto e preço do texto embaixo
       // da imagem de cada produto e mostra a lista de seleção. PDF sem
-      // texto (escaneado): renderiza as páginas e tenta a mesma leitura
-      // de imagem da câmera. (2) Link público do Instagram (publicação
+      // texto (só imagem): renderiza cada página em alta resolução e lê
+      // bloco a bloco de produtos. (2) Imagens salvas do encarte: mesma
+      // leitura por blocos. (3) Link público do Instagram (publicação
       // ou perfil): tenta buscar as imagens públicas e ler o texto
       // embaixo delas; o Instagram costuma bloquear leitura automática,
       // e nesse caso a tela orienta salvar as imagens ou o PDF e
-      // importar por aqui (dá para enviar as imagens salvas também).
-      // Nada entra na lista sem a pessoa marcar e confirmar.
+      // importar por aqui. Nada entra na lista sem a pessoa marcar e
+      // confirmar.
       var encarteOverlay = document.getElementById("encarteOverlay");
       var encarteStatus = document.getElementById("encarteStatus");
       var encartePdfBtn = document.getElementById("encartePdfBtn");
@@ -3320,7 +3320,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (marketById(current)) encarteMarket.value = current;
         else if (activeMarketId) encarteMarket.value = activeMarketId;
       }
-      function openEncarte(way) {
+      function openEncarte() {
         if (!MARKETS.length) {
           setStatus("Nenhum supermercado cadastrado. Adicione um em “Adicionar supermercado”, abaixo das listas.", "err");
           return;
@@ -3328,11 +3328,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         syncEncarteMarkets();
         encarteOverlay.hidden = false;
         document.body.classList.add("encarte-open");
-        var target = way === "instagram" ? encarteLink : encartePdfBtn;
-        try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
-        if (way === "instagram") {
-          encarteLink.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
+        try { encartePdfBtn.focus({ preventScroll: true }); } catch (e) { encartePdfBtn.focus(); }
       }
       function closeEncarte() {
         encarteToken++;
@@ -3341,13 +3337,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         document.body.classList.remove("encarte-open");
         try { maybeShowUpgradePopup(); } catch (e) { /* aviso opcional aqui */ }
       }
-      document.getElementById("menuEncartePdfBtn").addEventListener("click", function () {
+      document.getElementById("menuEncarteBtn").addEventListener("click", function () {
         try { closeAppMenu(); } catch (e) { /* menu já fechado */ }
-        openEncarte("pdf");
-      });
-      document.getElementById("menuEncarteInstaBtn").addEventListener("click", function () {
-        try { closeAppMenu(); } catch (e) { /* menu já fechado */ }
-        openEncarte("instagram");
+        openEncarte();
       });
       document.getElementById("encarteCloseBtn").addEventListener("click", closeEncarte);
       document.getElementById("encarteCancelBtn").addEventListener("click", closeEncarte);
@@ -3396,7 +3388,77 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (words.every(function (w) { return ENCARTE_JUNK_WORDS[w]; })) return false;
         var n = norm(name);
         if (/valid|ofertas validas|enquanto durarem|estoque|imagens meramente/.test(n)) return false;
+        return encarteNameQuality(name);
+      }
+      // Nome claramente ilegível não entra: a leitura de foto de encarte
+      // gera coisas como "87 PS porquno n", "4 tx ta 1c-o ne" e
+      // "Se ST, Es a, Ae LC". Melhor descartar o bloco do que mostrar
+      // lixo marcado para adicionar. Nome de verdade tem palavras com
+      // vogal e, quando tem número, é tamanho ("900ml", "32un", "20m").
+      var ENCARTE_OK_TOKEN = {
+        de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1, ou: 1, em: 1, com: 1,
+        sem: 1, por: 1, para: 1, p: 1, c: 1, f: 1, kg: 1, g: 1, ml: 1,
+        l: 1, un: 1, unid: 1, par: 1, bov: 1, cong: 1, trad: 1, pct: 1,
+        lt: 1, cx: 1, fd: 1, sab: 1, po: 1, fe: 1, cha: 1, pao: 1
+      };
+      function encarteTokenGood(token) {
+        if (ENCARTE_OK_TOKEN[token]) return 0; // neutro: nem ajuda nem atrapalha
+        if (/^\d+(?:[.,]\d+)?(kg|g|ml|l|un|unid|m|cm)$/.test(token)) return 1;
+        if (/^\d+x\d+$/.test(token)) return 1;
+        if (/\d/.test(token)) return -1; // "4006", "87", "1c", "4"
+        if (token.length === 1) return -1;
+        if (!/[aeiou]/.test(token)) return -1; // "tx", "ss", "rs", "st", "lc"
+        if (token.length === 2 && !/^[bcdfgjlmnprstvxz][aeiou]$/.test(token)) return -1;
+        return 1;
+      }
+      function encarteNameQuality(name) {
+        var tokens = norm(name).split(/[^a-z0-9]+/).filter(Boolean);
+        if (!tokens.length || tokens.length > 12) return false;
+        var good = 0, bad = 0, longest = 0;
+        tokens.forEach(function (token) {
+          var score = encarteTokenGood(token);
+          if (score > 0) { good++; longest = Math.max(longest, token.length); }
+          else if (score < 0) bad++;
+        });
+        if (!good) return false;
+        if (bad && (good < 3 || bad / (good + bad) > 0.25)) return false;
+        // Um nome só ("Abacaxi", "Chuchu") precisa ser palavra de verdade.
+        if (good === 1 && longest < 4) return false;
         return true;
+      }
+      // Blocos vizinhos se sobrepõem e podem ler o mesmo produto duas
+      // vezes, uma delas com o nome cortado. Com o mesmo preço e quase
+      // as mesmas palavras, fica a leitura mais completa.
+      function dedupeEncarteProducts(products) {
+        var out = [];
+        (products || []).forEach(function (prod) {
+          if (!prod || !encarteNameOk(prod.name)) return;
+          var price = Math.round(Number(prod.price) * 100) / 100;
+          if (!(price >= 0.1 && price <= 5000)) return;
+          var tokens = {};
+          norm(prod.name).split(/[^a-z0-9]+/).filter(Boolean)
+            .forEach(function (t) { tokens[t] = 1; });
+          var tokenCount = Object.keys(tokens).length;
+          for (var i = 0; i < out.length; i++) {
+            var other = out[i];
+            if (Math.abs(other.price - price) > 0.001) continue;
+            var shared = 0;
+            Object.keys(other.tokens).forEach(function (t) {
+              if (tokens[t]) shared++;
+            });
+            var smaller = Math.min(tokenCount, Object.keys(other.tokens).length);
+            if (smaller && shared / smaller >= 0.75) {
+              if (tokenCount > Object.keys(other.tokens).length) {
+                out[i] = { name: prod.name, price: price, tokens: tokens };
+              }
+              return;
+            }
+          }
+          out.push({ name: prod.name, price: price, tokens: tokens });
+        });
+        return out.slice(0, 200).map(function (prod) {
+          return { name: prod.name, price: prod.price };
+        });
       }
       function normalizeEncarteLine(line) {
         return String(line || "")
@@ -3495,14 +3557,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           pendingCells = null;
           pending = processEncarteLine(raw, pending, out);
         });
-        var seen = {}, products = [];
-        out.forEach(function (p) {
-          var key = norm(p.name) + "|" + p.price.toFixed(2);
-          if (seen[key]) return;
-          seen[key] = 1;
-          products.push(p);
-        });
-        return products.slice(0, 200);
+        return dedupeEncarteProducts(out);
       }
       function parseEncarteText(text) {
         return parseEncarteLines(String(text || "").split(/\r?\n/));
@@ -3529,13 +3584,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         encarteSummary.appendChild(el("b", null, money.format(total)));
       }
       function renderEncarteSelection(products, sourceLabel) {
-        var seen = {};
-        products = (products || []).filter(function (p) {
-          var key = norm(p.name) + "|" + Number(p.price).toFixed(2);
-          if (seen[key]) return false;
-          seen[key] = 1;
-          return true;
-        }).slice(0, 200);
+        products = dedupeEncarteProducts(products);
         encarteList.innerHTML = "";
         if (!products.length) {
           encarteSelection.hidden = true;
@@ -3621,26 +3670,375 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
 
-      // ---- Leitura de imagem (mesma da câmera) para encarte ----
-      function ocrEncarteImage(blob, token, label) {
-        return preprocessPhoto(blob).then(function (image) {
-          return loadTesseract().then(function (Tesseract) {
-            var recognize = Tesseract.recognize(image, "por", {
-              logger: function (info) {
-                if (token !== encarteToken) return;
-                if (info && info.status === "recognizing text" &&
-                    typeof info.progress === "number") {
-                  setEncarteStatus(label + " " + Math.round(info.progress * 100) + "%", "");
+      // ---- Leitura de imagem do encarte, bloco a bloco ----
+      // Ler a página inteira de uma vez embaralha as colunas: o nome de
+      // um produto casa com o preço do vizinho e o texto das embalagens
+      // vira nome ("Worm Anglo 4 tx", "87 PS porquno n"). Por isso a
+      // página (renderizada em alta resolução) é recortada em blocos de
+      // produtos sobrepostos e cada bloco é lido separado, em português.
+      // Nome e preço só entram se forem do mesmo bloco, o preço estiver
+      // no miolo do bloco (não na sobra do vizinho) e o nome passar no
+      // filtro de legibilidade; o resto é descartado, não mostrado.
+      var encarteWorkerPromise = null;
+      var encarteOcrLabel = "";
+      var encarteOcrToken = 0;
+
+      function getEncarteWorker(Tesseract) {
+        if (encarteWorkerPromise) return encarteWorkerPromise;
+        if (!Tesseract.createWorker) return Promise.resolve(null);
+        encarteWorkerPromise = Tesseract.createWorker("por", 1, {
+          logger: function (info) {
+            if (info && info.status === "recognizing text" &&
+                typeof info.progress === "number" && encarteOcrLabel) {
+              setEncarteStatus(encarteOcrLabel + " " +
+                Math.round(info.progress * 100) + "%", "");
+            }
+          }
+        }).then(function (worker) {
+          return worker.setParameters({
+            tessedit_pageseg_mode: "6",
+            preserve_interword_spaces: "1",
+            user_defined_dpi: "300"
+          }).then(function () { return worker; });
+        }).catch(function () {
+          encarteWorkerPromise = null;
+          return null;
+        });
+        return encarteWorkerPromise;
+      }
+      function ocrEncarteBlock(canvas, token, label) {
+        encarteOcrLabel = label;
+        encarteOcrToken = token;
+        return loadTesseract().then(function (Tesseract) {
+          return getEncarteWorker(Tesseract).then(function (worker) {
+            var recognize;
+            if (worker) {
+              recognize = worker.recognize(canvas);
+            } else {
+              recognize = Tesseract.recognize(canvas, "por", {
+                logger: function (info) {
+                  if (token !== encarteToken) return;
+                  if (info && info.status === "recognizing text" &&
+                      typeof info.progress === "number") {
+                    setEncarteStatus(label + " " +
+                      Math.round(info.progress * 100) + "%", "");
+                  }
                 }
-              }
-            }).then(function (result) {
-              return result && result.data ? result.data.text : "";
-            });
+              });
+            }
             var timeout = new Promise(function (resolve, reject) {
-              setTimeout(function () { reject(new Error("leitura demorou demais")); }, 90000);
+              setTimeout(function () {
+                // Bloco travado não pode travar os próximos: o leitor
+                // é descartado e recriado no bloco seguinte.
+                if (worker && worker.terminate) {
+                  encarteWorkerPromise = null;
+                  worker.terminate().catch(function () {});
+                }
+                reject(new Error("leitura do bloco demorou demais"));
+              }, 45000);
             });
-            return Promise.race([recognize, timeout]);
+            return Promise.race([recognize, timeout]).then(function (result) {
+              return result && result.data ? result.data : { text: "" };
+            });
           });
+        });
+      }
+
+      // Blocos sobrepostos: o miolo de cada bloco é a sua parte da
+      // página; a sobra ao redor garante que nome e preço de um produto
+      // na divisa apareçam inteiros em pelo menos um bloco.
+      function encarteTiles(width, height) {
+        var aspect = width / Math.max(1, height);
+        var cols = aspect >= 1.15 ? 4 : 3;
+        var rows = aspect <= 0.85 ? 4 : 3;
+        var coreW = width / cols, coreH = height / rows;
+        var padX = coreW * 0.18, padY = coreH * 0.18;
+        var tiles = [];
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var x0 = Math.max(0, Math.round(c * coreW - padX));
+            var y0 = Math.max(0, Math.round(r * coreH - padY));
+            var x1 = Math.min(width, Math.round((c + 1) * coreW + padX));
+            var y1 = Math.min(height, Math.round((r + 1) * coreH + padY));
+            tiles.push({
+              x: x0, y: y0, w: x1 - x0, h: y1 - y0,
+              core: {
+                x0: c * coreW - x0, y0: r * coreH - y0,
+                x1: (c + 1) * coreW - x0, y1: (r + 1) * coreH - y0
+              }
+            });
+          }
+        }
+        return tiles;
+      }
+
+      // Preparo do bloco para a leitura: escala de cinza com contraste
+      // forte (nome preto sobre fundo claro fica nítido e a foto do
+      // produto some), etiqueta vermelha de preço virada do avesso
+      // (o preço branco sobre vermelho vira preto sobre branco, que é
+      // o que o leitor entende) e vermelho apagado do resto do bloco.
+      // Mexe nos pixels do próprio bloco e devolve as proporções de
+      // vermelho e de tinta escura, para pular bloco em branco ou só
+      // com a faixa vermelha do topo do encarte.
+      function preprocessEncartePixels(img) {
+        var w = img.width, h = img.height, data = img.data;
+        var n = w * h;
+        var red = new Uint8Array(n);
+        var light = new Uint8Array(n);
+        var gray = new Float32Array(n);
+        var redCount = 0, darkCount = 0;
+        for (var i = 0, p = 0; i < n; i++, p += 4) {
+          var r = data[p], g = data[p + 1], b = data[p + 2];
+          gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (r > 110 && r > g * 1.55 && r > b * 1.35 && r - g > 55) {
+            red[i] = 1; redCount++;
+          }
+          if (Math.min(r, g, b) > 200) light[i] = 1;
+          if (gray[i] < 105) darkCount++;
+        }
+        // Claro que encosta na borda do bloco é fundo; claro cercado
+        // de vermelho é o dígito do preço dentro da etiqueta.
+        var outside = new Uint8Array(n);
+        var stack = new Int32Array(n);
+        var sp = 0;
+        function pushOutside(idx) {
+          if (light[idx] && !outside[idx]) { outside[idx] = 1; stack[sp++] = idx; }
+        }
+        for (var x = 0; x < w; x++) { pushOutside(x); pushOutside((h - 1) * w + x); }
+        for (var y = 0; y < h; y++) { pushOutside(y * w); pushOutside(y * w + w - 1); }
+        while (sp > 0) {
+          var cur = stack[--sp];
+          var cx = cur % w;
+          if (cx > 0) pushOutside(cur - 1);
+          if (cx < w - 1) pushOutside(cur + 1);
+          if (cur >= w) pushOutside(cur - w);
+          if (cur < n - w) pushOutside(cur + w);
+        }
+        // Distância até o vermelho mais próximo (dois passes), para
+        // saber o que está dentro da etiqueta sem engrossar o dígito.
+        var dist = new Float32Array(n);
+        var INF = 1e9;
+        for (var d = 0; d < n; d++) dist[d] = red[d] ? 0 : INF;
+        for (var fy = 0; fy < h; fy++) {
+          for (var fx = 0; fx < w; fx++) {
+            var fi = fy * w + fx;
+            if (fx > 0 && dist[fi - 1] + 1 < dist[fi]) dist[fi] = dist[fi - 1] + 1;
+            if (fy > 0 && dist[fi - w] + 1 < dist[fi]) dist[fi] = dist[fi - w] + 1;
+          }
+        }
+        for (var by = h - 1; by >= 0; by--) {
+          for (var bx = w - 1; bx >= 0; bx--) {
+            var bi = by * w + bx;
+            if (bx < w - 1 && dist[bi + 1] + 1 < dist[bi]) dist[bi] = dist[bi + 1] + 1;
+            if (by < h - 1 && dist[bi + w] + 1 < dist[bi]) dist[bi] = dist[bi + w] + 1;
+          }
+        }
+        var nearRed = Math.max(2, Math.round(w * 0.004));
+        for (var o = 0, q = 0; o < n; o++, q += 4) {
+          var value;
+          if (red[o]) value = 255;
+          else if (light[o] && !outside[o] && dist[o] <= nearRed) value = 0;
+          else if (gray[o] < 105) value = gray[o] * 0.85;
+          else if (gray[o] > 185) value = 255;
+          else value = (gray[o] - 105) * 255 / 80;
+          data[q] = data[q + 1] = data[q + 2] = value;
+          data[q + 3] = 255;
+        }
+        return { redRatio: redCount / n, darkRatio: darkCount / n };
+      }
+
+      function encarteBlockCanvas(source, tile) {
+        var scale = Math.min(2.2, Math.max(0.8, 900 / Math.max(1, tile.w)));
+        var w = Math.max(1, Math.round(tile.w * scale));
+        var h = Math.max(1, Math.round(tile.h * scale));
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(source, tile.x, tile.y, tile.w, tile.h, 0, 0, w, h);
+        var img = ctx.getImageData(0, 0, w, h);
+        var stats = preprocessEncartePixels(img);
+        ctx.putImageData(img, 0, 0);
+        return {
+          canvas: canvas, stats: stats,
+          core: {
+            x0: tile.core.x0 * scale, y0: tile.core.y0 * scale,
+            x1: tile.core.x1 * scale, y1: tile.core.y1 * scale
+          }
+        };
+      }
+
+      var ENCARTE_BANNER = /final de semana|encher o carrinho|sempre mais barato|ofertas do|super final|boas festas|feliz natal|ano novo/;
+      // Produto de um bloco lido: preço no miolo do bloco e nome nas
+      // linhas grandes logo acima/ao lado dele, no mesmo bloco. Sem
+      // preço legível ou sem nome legível, o bloco não vira produto.
+      function productFromEncarteBlock(data, blockW, blockH, core) {
+        var lines = (data && data.lines) || [];
+        var usable = [];
+        lines.forEach(function (line) {
+          var text = String((line && line.text) || "").replace(/\s+/g, " ").trim();
+          if (!text || !line.bbox) return;
+          var conf = typeof line.confidence === "number" ? line.confidence : 100;
+          if (conf < 35) return;
+          usable.push({
+            text: text, conf: conf,
+            x0: line.bbox.x0, y0: line.bbox.y0,
+            x1: line.bbox.x1, y1: line.bbox.y1,
+            height: Math.max(1, line.bbox.y1 - line.bbox.y0)
+          });
+        });
+        if (!usable.length) {
+          var fromText = parseEncarteText(data && data.text);
+          return fromText.length ? fromText[0] : null;
+        }
+        var priceRe = /(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})(?!\d)/g;
+        var prices = [];
+        usable.forEach(function (line) {
+          var normalized = normalizeEncarteLine(line.text);
+          var match;
+          priceRe.lastIndex = 0;
+          while ((match = priceRe.exec(normalized)) !== null) {
+            var value = parseFloat(match[1].replace(/\./g, "").replace(",", "."));
+            if (!(value >= 0.1 && value <= 5000)) continue;
+            var cx = (line.x0 + line.x1) / 2, cy = (line.y0 + line.y1) / 2;
+            prices.push({
+              value: Math.round(value * 100) / 100, line: line,
+              inCore: cx >= core.x0 && cx <= core.x1 &&
+                      cy >= core.y0 && cy <= core.y1,
+              score: line.height + line.conf * 0.2 +
+                     (cy / Math.max(1, blockH)) * 20
+            });
+          }
+        });
+        prices = prices.filter(function (p) { return p.inCore; });
+        if (!prices.length) return null;
+        prices.sort(function (a, b) { return b.score - a.score; });
+        var price = prices[0];
+        var priceLine = price.line;
+
+        // Linhas candidatas a nome: letra do tamanho do nome do produto
+        // (nem a miúda da embalagem, nem a faixa do topo do encarte),
+        // acima do preço e na mesma coluna dele.
+        var candidates = usable.filter(function (line) {
+          if (line === priceLine) return false;
+          if (/\d+,\d{2}/.test(normalizeEncarteLine(line.text))) return false;
+          if (line.height < priceLine.height * 0.34) return false;
+          if (line.height > priceLine.height * 1.05) return false;
+          if (line.y1 > priceLine.y1 + blockH * 0.06) return false;
+          if (line.y0 < priceLine.y0 - blockH * 0.92) return false;
+          var cx = (line.x0 + line.x1) / 2;
+          if (cx < priceLine.x0 - blockW * 0.78) return false;
+          if (cx > priceLine.x1 + blockW * 0.12) return false;
+          var cleaned = cleanEncarteName(line.text);
+          if (!cleaned || ENCARTE_BANNER.test(norm(cleaned))) return false;
+          if (ENCARTE_JUNK_WORDS[norm(cleaned)]) return false;
+          line.cleaned = cleaned;
+          return true;
+        }).sort(function (a, b) { return a.y0 - b.y0; });
+
+        // Melhor sequência de linhas vizinhas que forma um nome legível:
+        // mais palavras boas, letra maior e leitura mais confiante.
+        var best = null;
+        for (var start = 0; start < candidates.length; start++) {
+          var parts = [];
+          for (var end = start; end < Math.min(candidates.length, start + 4); end++) {
+            parts.push(candidates[end]);
+            var name = cleanEncarteName(parts.map(function (l) {
+              return l.cleaned;
+            }).join(" "));
+            if (!encarteNameOk(name)) continue;
+            var nameTokens = norm(name).split(/[^a-z0-9]+/).filter(Boolean);
+            var goodTokens = nameTokens.filter(function (t) {
+              return encarteTokenGood(t) > 0;
+            }).length;
+            // Palavra repetida é sinal de que a embalagem entrou no
+            // nome ("... Anglo 180g Anglo"), não de nome mais completo.
+            var seenTokens = {}, repeated = 0;
+            nameTokens.forEach(function (t) {
+              if (seenTokens[t] && encarteTokenGood(t) > 0) repeated++;
+              seenTokens[t] = 1;
+            });
+            // Nome de produto é um bloco de linhas juntinhas; salto
+            // grande entre linhas é a foto/embalagem no meio.
+            var gaps = 0;
+            for (var gi = 1; gi < parts.length; gi++) {
+              gaps += Math.max(0, parts[gi].y0 - parts[gi - 1].y1);
+            }
+            var avgConf = parts.reduce(function (sum, l) {
+              return sum + l.conf;
+            }, 0) / parts.length;
+            var avgHeight = parts.reduce(function (sum, l) {
+              return sum + l.height;
+            }, 0) / parts.length;
+            var score = Math.min(goodTokens, 5) * 18 + avgConf * 0.4 +
+                        Math.min(avgHeight, priceLine.height) * 0.6 -
+                        repeated * 15 -
+                        gaps / Math.max(1, blockH) * 80 -
+                        Math.max(0, priceLine.y0 - parts[parts.length - 1].y1) /
+                          Math.max(1, blockH) * 12;
+            if (!best || score > best.score) best = { name: name, score: score };
+          }
+        }
+        if (best) return { name: best.name, price: price.value };
+        // Reserva: o texto corrido do bloco, já com o filtro de
+        // legibilidade, só se casar com o preço do miolo do bloco.
+        var fallback = parseEncarteText(data && data.text).filter(function (p) {
+          return Math.abs(p.price - price.value) < 0.001;
+        });
+        return fallback.length ? fallback[0] : null;
+      }
+
+      // Lê uma página/imagem inteira bloco a bloco, em sequência, com
+      // o andamento na tela. Devolve os produtos sem repetição.
+      function ocrEncarteCanvas(source, token, label) {
+        var tiles = encarteTiles(source.width, source.height);
+        var products = [], index = 0;
+        function next() {
+          if (token !== encarteToken) return Promise.resolve(products);
+          if (index >= tiles.length) {
+            return Promise.resolve(dedupeEncarteProducts(products));
+          }
+          var tile = tiles[index++];
+          var blockLabel = label + ", bloco " + index + " de " + tiles.length + "…";
+          setEncarteStatus(blockLabel +
+            " Na primeira vez, o leitor de texto é baixado e precisa de internet.", "");
+          var block;
+          try {
+            block = encarteBlockCanvas(source, tile);
+          } catch (e) {
+            return next();
+          }
+          // Bloco em branco ou só com a faixa vermelha do topo: nem lê.
+          if (block.stats.darkRatio < 0.0015 || block.stats.redRatio > 0.38) {
+            return next();
+          }
+          return ocrEncarteBlock(block.canvas, token, blockLabel)
+            .then(function (data) {
+              var product = productFromEncarteBlock(
+                data, block.canvas.width, block.canvas.height, block.core);
+              if (product) products.push(product);
+            })
+            .catch(function () { /* bloco ilegível: segue para o próximo */ })
+            .then(next);
+        }
+        return next();
+      }
+
+      function canvasFromEncarteImage(blob) {
+        if (!window.createImageBitmap) return Promise.reject(new Error("sem leitor de imagem"));
+        return createImageBitmap(blob).then(function (bitmap) {
+          var scale = Math.min(2.5, Math.max(1, 1800 / Math.max(1, bitmap.width)));
+          scale = Math.min(scale, 2600 / Math.max(bitmap.width, bitmap.height));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          if (bitmap.close) bitmap.close();
+          return canvas;
         });
       }
       function readEncarteImages(files, sourceLabel) {
@@ -3656,14 +4054,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             return Promise.resolve(renderEncarteSelection(products, sourceLabel));
           }
           var file = list[index++];
-          setEncarteStatus("Lendo a imagem " + index + " de " + list.length +
-            " do encarte neste aparelho… Na primeira vez, o leitor de texto é baixado e precisa de internet.", "");
-          return ocrEncarteImage(file, token,
-            "Lendo a imagem " + index + " de " + list.length + " do encarte…")
-            .then(function (text) {
-              products = products.concat(parseEncarteText(text));
-            })
-            .catch(function () { /* imagem ilegível: segue para a próxima */ })
+          var label = "Lendo a imagem " + index + " de " + list.length + " do encarte";
+          setEncarteStatus(label + " neste aparelho…", "");
+          return canvasFromEncarteImage(file).then(function (canvas) {
+            return ocrEncarteCanvas(canvas, token, label);
+          }).then(function (found) {
+            products = products.concat(found);
+          }).catch(function () { /* imagem ilegível: segue para a próxima */ })
             .then(next);
         }
         return next().then(function (count) {
@@ -3741,19 +4138,22 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           });
         });
       }
-      function pdfPageImage(page) {
+      // Página em alta resolução (escala de 2,5 a 3) para a leitura
+      // bloco a bloco: em resolução baixa a letra do nome do produto
+      // borra e o leitor inventa palavra.
+      function pdfPageCanvas(page) {
         var viewport = page.getViewport({ scale: 1 });
-        var scale = Math.min(2, 1600 / Math.max(viewport.width, 1));
+        var scale = Math.min(3, Math.max(2.5,
+          2600 / Math.max(viewport.width, viewport.height, 1)));
         var scaled = page.getViewport({ scale: scale });
         var canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(scaled.width));
         canvas.height = Math.max(1, Math.round(scaled.height));
-        return page.render({ canvasContext: canvas.getContext("2d"), viewport: scaled })
-          .promise.then(function () {
-            return new Promise(function (resolve) {
-              canvas.toBlob(function (blob) { resolve(blob); }, "image/jpeg", 0.92);
-            });
-          });
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return page.render({ canvasContext: ctx, viewport: scaled })
+          .promise.then(function () { return canvas; });
       }
       function readEncartePdf(file) {
         var token = ++encarteToken;
@@ -3791,37 +4191,38 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               finish(renderEncarteSelection(products, "do PDF do encarte"));
               return;
             }
-            // Sem texto embutido (PDF escaneado) ou sem produtos
-            // separáveis: tenta ler as páginas como imagem.
+            // Sem texto embutido (PDF escaneado, só imagem) ou sem
+            // produtos separáveis do texto: lê cada página em alta
+            // resolução, bloco a bloco de produtos.
             var scanned = textLength < 40;
             setEncarteStatus(scanned
-              ? "Esse PDF não tem texto embutido (parece escaneado, só imagem). Tentando ler as páginas como foto…"
-              : "Não separei produtos e preços do texto desse PDF. Tentando ler as páginas como foto…", "");
-            var ocrPages = Math.min(pdf.numPages, 6), images = [], n = 0;
-            function nextImage() {
+              ? "Esse PDF não tem texto embutido (é só imagem). Lendo as páginas em alta resolução, bloco a bloco…"
+              : "Não separei produtos e preços do texto desse PDF. Lendo as páginas em alta resolução, bloco a bloco…", "");
+            var ocrPages = Math.min(pdf.numPages, 6);
+            var found = [], n = 0;
+            function nextOcrPage() {
               if (token !== encarteToken) return Promise.resolve();
               if (n >= ocrPages) return Promise.resolve();
               n++;
-              return pdf.getPage(n).then(pdfPageImage).then(function (blob) {
-                if (blob) images.push(blob);
-              }).catch(function () { /* segue */ }).then(nextImage);
+              var label = "Lendo a página " + n + " de " + ocrPages + " do encarte";
+              setEncarteStatus(label + "…", "");
+              return pdf.getPage(n).then(pdfPageCanvas).then(function (canvas) {
+                return ocrEncarteCanvas(canvas, token, label);
+              }).then(function (pageProducts) {
+                found = found.concat(pageProducts);
+              }).catch(function () { /* página ilegível: segue */ })
+                .then(nextOcrPage);
             }
-            return nextImage().then(function () {
+            return nextOcrPage().then(function () {
               if (token !== encarteToken) return;
-              if (!images.length) {
-                finish(0, "Não consegui ler esse PDF do encarte. Se ele for escaneado ou protegido, " +
-                  "salve as páginas como imagens e use “Enviar imagens do encarte”, ou fotografe o encarte pela câmera.");
-                return;
-              }
-              setEncarteBusy(false);
-              return readEncarteImages(images, "do PDF do encarte").then(function (count) {
-                if (token !== encarteToken) return;
-                if (pdfDoc && pdfDoc.destroy) pdfDoc.destroy().catch(function () {});
-                if (!count) {
-                  setEncarteStatus("Não consegui separar produtos e preços desse PDF, nem lendo as páginas como foto. " +
-                    "Tente um PDF com texto, imagens maiores do encarte, ou adicione os produtos pela câmera, um a um.", "err");
-                }
-              });
+              var source = pdf.numPages > ocrPages
+                ? "do PDF do encarte (primeiras " + ocrPages + " de " +
+                  pdf.numPages + " páginas)"
+                : "do PDF do encarte";
+              var count = renderEncarteSelection(found, source);
+              finish(count, count ? "" :
+                "Não consegui separar produtos e preços desse PDF, nem lendo as páginas bloco a bloco. " +
+                "Tente um PDF com texto, imagens maiores do encarte, ou adicione os produtos pela câmera, um a um.");
             });
           });
         }).catch(function () {
@@ -4014,7 +4415,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
           keys: "desenvolvedor senha dono acesso gratis" },
         { q: "Como importo o encarte de um supermercado?",
-          a: "No menu de três pontinhos, ao lado do nome DESPENSA, há duas opções: “Importar PDF do encarte”, para enviar o PDF do encarte baixado, e “Link do encarte do Instagram”, para colar o link público da publicação do encarte ou do perfil do supermercado. O aplicativo lê o texto embaixo da imagem de cada produto, separa nome e preço e mostra uma lista para você marcar quais produtos quer, corrigir nome ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com o preço do encarte. PDF escaneado, sem texto, é lido como foto. O Instagram bloqueia a leitura automática com frequência: se bloquear, salve as imagens do encarte e envie em “Enviar imagens do encarte”, na mesma tela, ou use o PDF. Confira sempre, porque letra pequena pode ser lida com erro.",
+          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”: na mesma tela dá para enviar o PDF do encarte baixado, enviar as imagens salvas ou colar o link público da publicação do encarte ou do perfil do supermercado no Instagram. O aplicativo lê o texto embaixo da imagem de cada produto, separa nome e preço e mostra uma lista para você marcar quais produtos quer, corrigir nome ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com o preço do encarte. PDF sem texto embutido, só imagem, é lido em alta resolução, bloco a bloco de produtos. O Instagram bloqueia a leitura automática com frequência: se bloquear, salve as imagens do encarte e envie em “Enviar imagens do encarte”, na mesma tela, ou use o PDF. Confira sempre, porque letra pequena pode ser lida com erro.",
           keys: "encarte instagram link perfil publicacao oferta pdf supermercado importar produtos precos" },
         { q: "Como importo um PDF de volta para as listas?",
           a: "No final da página, toque em “Importar PDF” e escolha o arquivo. A importação funciona apenas com PDFs salvos pelo próprio aplicativo DESPENSA, inclusive os antigos, de quando ele se chamava Compras por Mercado, como está escrito no PDF exportado. As listas voltam montadas por mercado, com itens, quantidades e preços, prontas para marcar e desmarcar. Se já houver itens nas listas, o aplicativo pede confirmação antes de substituir.",
@@ -5466,6 +5867,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.23",
+          date: "17/12/2026",
+          title: "DESPENSA 3.2: leitura do encarte melhorada",
+          topics: [
+            { title: "Encarte lido por blocos", text: "o PDF e as imagens do encarte agora são lidos em alta resolução, bloco a bloco, com nome e preço do mesmo produto. Linhas ilegíveis são descartadas em vez de aparecer na lista." },
+            { title: "Menu mais simples", text: "no menu de três pontinhos ficou uma única opção, “Importar encarte”, que abre a tela com PDF, imagens e link do Instagram." }
+          ]
+        },
+        {
           version: "2026-12-17.22",
           date: "17/12/2026",
           title: "DESPENSA 3.1: importar encarte",
@@ -5774,7 +6184,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.1","apk":"https://.../DESPENSA-3.1.apk"}): a API do
+      // ({"versao":"3.2","apk":"https://.../DESPENSA-3.2.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -5794,7 +6204,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.1";
+      var APP_VERSION = "3.2";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
