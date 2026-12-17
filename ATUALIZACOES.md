@@ -13,6 +13,8 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - Pop-up de novidades ao abrir o aplicativo quando houver atualização nova, com os tópicos do que mudou e botão "Entendi"; também dá para rever as atualizações pelo botão "Ver atualizações" no final da página.
 - Aplicativo Android em APK (versão 1.0), com banco de dados interno para listas e histórico e PDF salvo na pasta Downloads, publicado no GitHub Releases para instalar no celular e compartilhar com a família.
 - Botão **Instalar APK** na página, baixando sempre a versão mais nova do aplicativo Android.
+- Exportar PDF passa a custar R$ 1,00 via Pix, um pagamento por PDF: a tela de pagamento mostra a chave Pix com botão para copiar e o botão "Já paguei, exportar PDF".
+- Acesso de desenvolvedor na tela de pagamento, com usuário e senha, para exportar o PDF sem pagar.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 

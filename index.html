@@ -412,6 +412,109 @@
         font-size: 1.05rem; font-weight: 750; padding: 12px 24px;
       }
       #updatesOkBtn:active { transform: scale(.99); }
+
+      /* Tela de pagamento Pix para exportar o PDF */
+      body.pix-open { overflow: hidden; }
+      .pix-overlay {
+        position: fixed; inset: 0; z-index: 60;
+        background: rgba(20, 17, 14, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px 14px max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .pix-overlay[hidden] { display: none; }
+      .pix-dialog {
+        position: relative; width: min(100%, 520px);
+        max-height: calc(100dvh - 32px); overflow-y: auto;
+        background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 20px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+        padding: 20px 20px 18px;
+      }
+      .pix-close {
+        position: absolute; top: 10px; right: 10px;
+        width: 40px; height: 40px; border: 0; border-radius: 12px;
+        background: transparent; color: var(--muted);
+        font-size: 1.45rem; line-height: 1;
+      }
+      .pix-close:hover { background: var(--surface-2); color: var(--ink); }
+      .pix-head { display: flex; gap: 13px; align-items: center; padding-right: 38px; }
+      .pix-icon {
+        flex: none; width: 48px; height: 48px; border-radius: 14px;
+        background: var(--red); color: #ffd75e;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1.05rem;
+      }
+      .pix-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+      .pix-head p { margin: 3px 0 0; color: var(--muted); font-size: .92rem; }
+      .pix-head p b { color: var(--ink); }
+      .pix-steps { margin: 16px 0 0; padding-left: 1.35rem; display: grid; gap: 6px; }
+      .pix-key-label {
+        margin: 18px 0 6px; font-size: .82rem; font-weight: 700;
+        color: var(--muted); letter-spacing: .02em;
+      }
+      .pix-key-row {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px; align-items: stretch;
+      }
+      .pix-key {
+        display: flex; align-items: center;
+        background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+        padding: 11px 13px;
+        font: 600 .86rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        overflow-wrap: anywhere; user-select: all; -webkit-user-select: all;
+      }
+      #copyPixBtn {
+        background: var(--ink); color: var(--bg); border: 0; border-radius: 12px;
+        padding: 10px 16px; font-weight: 750; min-height: 48px; white-space: nowrap;
+      }
+      #copyPixBtn:active { transform: scale(.98); }
+      #copyPixBtn.copied { background: var(--ok); color: #fff; }
+      #pixCopyStatus { margin: 8px 0 0; font-size: .92rem; min-height: 1.35em; }
+      #pixCopyStatus:empty { min-height: 0; }
+      #pixCopyStatus.ok { color: var(--ok); font-weight: 700; }
+      #pixCopyStatus.err { color: var(--danger); font-weight: 600; }
+      #pixPaidBtn {
+        margin-top: 16px; width: 100%; min-height: 54px;
+        background: var(--red); color: var(--red-ink);
+        border: 0; border-radius: 999px;
+        font-size: 1.05rem; font-weight: 800; padding: 12px 24px;
+      }
+      #pixPaidBtn:active { transform: scale(.99); }
+      #pixCancelBtn {
+        margin-top: 10px; width: 100%; min-height: 48px;
+        background: transparent; color: var(--ink);
+        border: 1px solid var(--line); border-radius: 999px;
+        font-weight: 650; padding: 10px 24px;
+      }
+      .pix-note { margin: 12px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
+      #pixDevBtn {
+        margin-top: 10px; width: 100%; min-height: 48px;
+        background: transparent; color: var(--muted);
+        border: 1px dashed var(--line); border-radius: 999px;
+        font-weight: 650; padding: 10px 24px;
+      }
+      #pixDevBtn:hover { color: var(--ink); background: var(--surface-2); }
+      #pixDevBtn:active { transform: scale(.99); }
+      .pix-dev-form {
+        margin-top: 14px; padding: 16px;
+        border: 1px solid var(--line); border-radius: 16px;
+        background: var(--bg);
+        display: grid; gap: 12px;
+      }
+      .pix-dev-form[hidden] { display: none; }
+      .pix-dev-form h3 { margin: 0; font-size: 1.02rem; }
+      .pix-dev-form p { margin: 0; color: var(--muted); font-size: .92rem; }
+      #pixDevSubmitBtn {
+        width: 100%; min-height: 50px;
+        background: var(--ink); color: var(--bg);
+        border: 0; border-radius: 999px;
+        font-weight: 800; padding: 11px 24px;
+      }
+      #pixDevSubmitBtn:active { transform: scale(.99); }
+      #pixDevSubmitBtn:disabled { opacity: .6; cursor: wait; }
+      #pixDevStatus { min-height: 1.35em; }
+      #pixDevStatus:empty { min-height: 0; }
+      #pixDevStatus.err { color: var(--danger); font-weight: 700; }
     </style>
   </head>
   <body>
@@ -514,7 +617,7 @@
         <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo. Num supermercado adicionado por você, vale a palavra curta que você cadastrou (ou a última palavra do nome).</p>
         <p><b>Check do mercado:</b> toque em <b>Marcar p/ voz</b> num mercado e ele vira o mercado ativo: ao falar, diga só o item, a quantidade e o preço, sem o nome do mercado. Toque de novo para desmarcar, ou marque outro para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado. Em <b>Adicionar supermercado</b> você cadastra novos mercados; nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado.</p>
         <p><b>Preço:</b> “a 6 reais” é o valor por quilo/unidade; “por 30 reais” é o total do item. Exemplo: “Krolow, arroz 5 quilos a 6 reais o quilo”.</p>
-        <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as listas de todos os mercados, separadas por mercado, com subtotal de cada uma e o total geral.</p>
+        <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as listas de todos os mercados, separadas por mercado, com subtotal de cada uma e o total geral. Exportar custa <b>R$ 1,00 via Pix</b> por PDF: a tela de pagamento mostra a chave Pix com um botão para copiar; depois de pagar pelo seu banco, toque em <b>Já paguei, exportar PDF</b>.</p>
         <p><b>Histórico de compras:</b> ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. Depois é só abrir o histórico, escolher uma compra e tocar em <b>Usar esta compra</b> para os itens voltarem às listas com os mesmos preços. As etiquetas de porcentagem mostram quanto o preço de cada item (e o total) mudou em relação à compra anterior, para acompanhar a inflação.</p>
       </section>
 
@@ -557,6 +660,46 @@
         </div>
         <div class="updates-body" id="updatesBody"></div>
         <button id="updatesOkBtn" type="button">Entendi</button>
+      </div>
+    </div>
+
+    <div class="pix-overlay" id="pixOverlay" hidden>
+      <div class="pix-dialog" role="dialog" aria-modal="true" aria-labelledby="pixTitle">
+        <button class="pix-close" id="pixCloseBtn" type="button" aria-label="Cancelar e fechar">×</button>
+        <div class="pix-head">
+          <span class="pix-icon" aria-hidden="true">R$</span>
+          <div>
+            <h2 id="pixTitle">Exportar PDF</h2>
+            <p>Para exportar as compras em PDF, pague <b>R$ 1,00 via Pix</b>.</p>
+          </div>
+        </div>
+        <ol class="pix-steps">
+          <li>Copie a chave Pix abaixo.</li>
+          <li>Abra o aplicativo do seu banco e pague <b>R$ 1,00</b> para essa chave.</li>
+          <li>Volte aqui e toque em <b>Já paguei, exportar PDF</b>.</li>
+        </ol>
+        <p class="pix-key-label" id="pixKeyLabel">Chave Pix</p>
+        <div class="pix-key-row">
+          <code class="pix-key" id="pixKey" aria-labelledby="pixKeyLabel">036211c0-dbc6-44d6-a81a-d9081305cf1f</code>
+          <button id="copyPixBtn" type="button">Copiar chave</button>
+        </div>
+        <p id="pixCopyStatus" role="status" aria-live="polite"></p>
+        <button id="pixPaidBtn" type="button">Já paguei, exportar PDF</button>
+        <button id="pixDevBtn" type="button" aria-expanded="false" aria-controls="pixDevForm">Desenvolvedor</button>
+        <form class="pix-dev-form" id="pixDevForm" hidden>
+          <h3>Acesso de desenvolvedor</h3>
+          <p>Entre com usuário e senha para exportar o PDF direto, sem pagamento.</p>
+          <label class="field"><span>Usuário</span>
+            <input id="pixDevUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </label>
+          <label class="field"><span>Senha</span>
+            <input id="pixDevPassword" type="password" autocomplete="current-password" required />
+          </label>
+          <p id="pixDevStatus" role="status" aria-live="polite"></p>
+          <button id="pixDevSubmitBtn" type="submit">Entrar e exportar PDF</button>
+        </form>
+        <button id="pixCancelBtn" type="button">Cancelar</button>
+        <p class="pix-note">Cada pagamento de R$ 1,00 libera um PDF.</p>
       </div>
     </div>
 
@@ -2121,11 +2264,231 @@
       }
       // PDF EXPORT END
 
-      document.getElementById("pdfBtn").addEventListener("click", function () {
-        if (!items.length) {
-          setStatus("As listas estão vazias: adicione itens antes de exportar o PDF.", "err");
-          return;
+      // ---- Pagamento Pix para exportar o PDF ----
+      // Exportar custa R$ 1,00 via Pix e cada pagamento libera um PDF só.
+      // Nesta versão não há verificação automática: a pessoa copia a chave,
+      // paga pelo banco dela e toca em "Já paguei, exportar PDF".
+      var PIX_KEY = "036211c0-dbc6-44d6-a81a-d9081305cf1f";
+      var pixOverlay = document.getElementById("pixOverlay");
+      var copyPixBtn = document.getElementById("copyPixBtn");
+      var pixCopyStatus = document.getElementById("pixCopyStatus");
+      var pixPaidBtn = document.getElementById("pixPaidBtn");
+      var pixCancelBtn = document.getElementById("pixCancelBtn");
+      var pixCloseBtn = document.getElementById("pixCloseBtn");
+      var pixDevBtn = document.getElementById("pixDevBtn");
+      var pixDevForm = document.getElementById("pixDevForm");
+      var pixDevUser = document.getElementById("pixDevUser");
+      var pixDevPassword = document.getElementById("pixDevPassword");
+      var pixDevStatus = document.getElementById("pixDevStatus");
+      var pixDevSubmitBtn = document.getElementById("pixDevSubmitBtn");
+      // Só o hash SHA-256 de "usuario:senha": a senha não fica no código.
+      var DEV_ACCESS_HASH = "36bd2288151de5837b5879d7245f56be273e15e49870d1b88f6622b497088749";
+      var pixReturnFocus = null;
+      var copyResetTimer = null;
+
+      function resetDevAccess() {
+        pixDevForm.hidden = true;
+        pixDevBtn.setAttribute("aria-expanded", "false");
+        pixDevUser.value = "";
+        pixDevPassword.value = "";
+        pixDevStatus.textContent = "";
+        pixDevStatus.className = "";
+        pixDevSubmitBtn.disabled = false;
+      }
+      function openPixPayment() {
+        pixReturnFocus = document.activeElement;
+        pixCopyStatus.textContent = "";
+        pixCopyStatus.className = "";
+        copyPixBtn.textContent = "Copiar chave";
+        copyPixBtn.classList.remove("copied");
+        resetDevAccess();
+        pixOverlay.hidden = false;
+        document.body.classList.add("pix-open");
+        try { copyPixBtn.focus({ preventScroll: true }); }
+        catch (e) { copyPixBtn.focus(); }
+      }
+      function closePixPayment() {
+        if (pixOverlay.hidden) return;
+        resetDevAccess();
+        pixOverlay.hidden = true;
+        document.body.classList.remove("pix-open");
+        if (pixReturnFocus && pixReturnFocus.focus) pixReturnFocus.focus();
+        pixReturnFocus = null;
+      }
+      function confirmKeyCopied() {
+        pixCopyStatus.textContent = "Chave copiada. Agora é só colar no aplicativo do seu banco e pagar R$ 1,00.";
+        pixCopyStatus.className = "ok";
+        copyPixBtn.textContent = "Copiada ✓";
+        copyPixBtn.classList.add("copied");
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(function () {
+          copyPixBtn.textContent = "Copiar chave";
+          copyPixBtn.classList.remove("copied");
+        }, 3000);
+      }
+      function copyPixKeyFallback() {
+        var field = document.createElement("textarea");
+        field.value = PIX_KEY;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        field.setSelectionRange(0, PIX_KEY.length);
+        var copied = false;
+        try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+        field.remove();
+        return copied;
+      }
+      copyPixBtn.addEventListener("click", function () {
+        function failed() {
+          if (copyPixKeyFallback()) { confirmKeyCopied(); return; }
+          pixCopyStatus.textContent = "Não consegui copiar automaticamente. Toque e segure na chave para copiar e colar no seu banco.";
+          pixCopyStatus.className = "err";
         }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(PIX_KEY).then(confirmKeyCopied).catch(failed);
+        } else {
+          failed();
+        }
+      });
+      pixPaidBtn.addEventListener("click", function () {
+        closePixPayment();
+        exportPdfNow();
+      });
+
+      // ---- Acesso de desenvolvedor: exporta o PDF direto, sem pagamento ----
+      pixDevBtn.addEventListener("click", function () {
+        var opening = pixDevForm.hidden;
+        pixDevForm.hidden = !opening;
+        pixDevBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+        if (opening) {
+          pixDevStatus.textContent = "";
+          pixDevStatus.className = "";
+          try { pixDevUser.focus({ preventScroll: true }); }
+          catch (e) { pixDevUser.focus(); }
+        } else {
+          pixDevPassword.value = "";
+        }
+      });
+
+      // SHA-256 em JavaScript puro, só para quando crypto.subtle não existe
+      // (por exemplo, página aberta como arquivo ou fora de contexto seguro).
+      function sha256HexFallback(text) {
+        var K = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+        var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+        function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+        var bytes = [];
+        var encoded = unescape(encodeURIComponent(text));
+        for (var i = 0; i < encoded.length; i++) bytes.push(encoded.charCodeAt(i) & 0xff);
+        var bitLength = bytes.length * 8;
+        bytes.push(0x80);
+        while (bytes.length % 64 !== 56) bytes.push(0);
+        for (var b = 7; b >= 0; b--) bytes.push(Math.floor(bitLength / Math.pow(2, b * 8)) & 0xff);
+        var w = new Array(64);
+        for (var chunk = 0; chunk < bytes.length; chunk += 64) {
+          for (var t = 0; t < 16; t++) {
+            w[t] = (bytes[chunk + t * 4] << 24) | (bytes[chunk + t * 4 + 1] << 16) |
+                   (bytes[chunk + t * 4 + 2] << 8) | bytes[chunk + t * 4 + 3];
+          }
+          for (var t2 = 16; t2 < 64; t2++) {
+            var s0 = rotr(w[t2 - 15], 7) ^ rotr(w[t2 - 15], 18) ^ (w[t2 - 15] >>> 3);
+            var s1 = rotr(w[t2 - 2], 17) ^ rotr(w[t2 - 2], 19) ^ (w[t2 - 2] >>> 10);
+            w[t2] = (w[t2 - 16] + s0 + w[t2 - 7] + s1) | 0;
+          }
+          var a = H[0], bb = H[1], c = H[2], d = H[3],
+              e = H[4], f = H[5], g = H[6], h = H[7];
+          for (var r = 0; r < 64; r++) {
+            var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            var ch = (e & f) ^ (~e & g);
+            var temp1 = (h + S1 + ch + K[r] + w[r]) | 0;
+            var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            var maj = (a & bb) ^ (a & c) ^ (bb & c);
+            var temp2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + temp1) | 0;
+            d = c; c = bb; bb = a; a = (temp1 + temp2) | 0;
+          }
+          H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0;
+          H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+          H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0;
+          H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+        }
+        return H.map(function (v) {
+          return ("00000000" + (v >>> 0).toString(16)).slice(-8);
+        }).join("");
+      }
+      function sha256Hex(text) {
+        if (window.crypto && crypto.subtle && crypto.subtle.digest &&
+            window.TextEncoder) {
+          return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
+            .then(function (buffer) {
+              return Array.prototype.map.call(new Uint8Array(buffer), function (byte) {
+                return ("00" + byte.toString(16)).slice(-2);
+              }).join("");
+            })
+            .catch(function () { return sha256HexFallback(text); });
+        }
+        return Promise.resolve(sha256HexFallback(text));
+      }
+      pixDevForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var credential = pixDevUser.value.trim().toLowerCase() + ":" +
+          pixDevPassword.value.trim();
+        pixDevSubmitBtn.disabled = true;
+        pixDevStatus.textContent = "";
+        pixDevStatus.className = "";
+        sha256Hex(credential).then(function (hash) {
+          if (hash === DEV_ACCESS_HASH) {
+            closePixPayment();
+            exportPdfNow();
+            return;
+          }
+          pixDevSubmitBtn.disabled = false;
+          pixDevPassword.value = "";
+          pixDevStatus.textContent = "Usuário ou senha incorretos";
+          pixDevStatus.className = "err";
+          try { pixDevPassword.focus({ preventScroll: true }); }
+          catch (e) { pixDevPassword.focus(); }
+        }).catch(function () {
+          pixDevSubmitBtn.disabled = false;
+          pixDevPassword.value = "";
+          pixDevStatus.textContent = "Usuário ou senha incorretos";
+          pixDevStatus.className = "err";
+        });
+      });
+      pixCancelBtn.addEventListener("click", closePixPayment);
+      pixCloseBtn.addEventListener("click", closePixPayment);
+      pixOverlay.addEventListener("click", function (ev) {
+        if (ev.target === pixOverlay) closePixPayment();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (pixOverlay.hidden) return;
+        if (ev.key === "Escape") { closePixPayment(); return; }
+        if (ev.key !== "Tab") return;
+        var focusables = [pixCloseBtn, copyPixBtn, pixPaidBtn, pixDevBtn,
+          pixDevUser, pixDevPassword, pixDevSubmitBtn, pixCancelBtn]
+          .filter(function (node) {
+            return !node.disabled && node.offsetParent !== null;
+          });
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault(); last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault(); first.focus();
+        }
+      });
+
+      function exportPdfNow() {
         try {
           var now = new Date();
           var blob = buildShoppingPdf(now);
@@ -2148,6 +2511,14 @@
         } catch (e) {
           setStatus("Não consegui gerar o PDF neste navegador. Tente de novo ou use o Chrome.", "err");
         }
+      }
+
+      document.getElementById("pdfBtn").addEventListener("click", function () {
+        if (!items.length) {
+          setStatus("As listas estão vazias: adicione itens antes de exportar o PDF.", "err");
+          return;
+        }
+        openPixPayment();
       });
 
       // ---- Instalação como aplicativo (PWA) ----
@@ -2214,6 +2585,23 @@
       // versão vista neste aparelho e o pop-up não volta para ela. O botão
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
+        {
+          version: "2026-12-17.4",
+          date: "17/12/2026",
+          title: "Exportar PDF: acesso de desenvolvedor",
+          topics: [
+            { title: "Acesso de desenvolvedor", text: "a tela de pagamento do PDF ganhou um botão “Desenvolvedor”, com entrada por usuário e senha, que exporta o PDF direto, sem pagamento." }
+          ]
+        },
+        {
+          version: "2026-12-17.3",
+          date: "17/12/2026",
+          title: "Exportar PDF via Pix",
+          topics: [
+            { title: "Exportar PDF por R$ 1,00", text: "ao tocar em “Exportar PDF”, abre uma tela de pagamento: pague R$ 1,00 via Pix e cada pagamento libera um PDF só, com as listas separadas por mercado, subtotal de cada uma e total geral." },
+            { title: "Botão Copiar chave", text: "a chave Pix aparece na tela de pagamento com um botão “Copiar chave” ao lado dela, para copiar e colar no aplicativo do seu banco. Depois de pagar, toque em “Já paguei, exportar PDF” e o PDF baixa normalmente, com a compra guardada no histórico." }
+          ]
+        },
         {
           version: "2026-12-17.2",
           date: "17/12/2026",
