@@ -1,0 +1,41 @@
+# Compras por Mercado - Atualizações
+
+Arquivo de acompanhamento das atualizações do aplicativo 2, Compras por Mercado.
+Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
+
+## 17/12/2026 - Aplicativo instalável, ícone e arquivos de apresentação
+
+- Ícone novo do aplicativo: checklist com microfone, em vermelho e dourado.
+- Arquivo de apresentação (`manifest.webmanifest`) com nome, nome curto e descrição do aplicativo.
+- Preparação para instalar pelo Chrome em "Instalar aplicativo", em vez de apenas criar atalho.
+- O aplicativo passa a abrir em tela cheia e a guardar a página no aparelho para abrir sem internet.
+- Criado este arquivo de atualizações (`ATUALIZACOES.md`).
+
+## 17/12/2026 - Histórico de compras e supermercados com check
+
+- Botão **Histórico de compras** no final da página, junto do Exportar PDF.
+- Ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, sem duplicar.
+- Cada compra do histórico mostra data, preço de cada item, subtotal de cada mercado e total geral.
+- Variação de preço de cada item e do total geral em relação à compra anterior, para acompanhar a inflação.
+- "Usar esta compra" traz os itens de volta às listas com os mesmos preços; também dá para trazer um item só e apagar uma compra do histórico.
+- Opção de **adicionar supermercado**, com nome completo e palavra curta para falar no microfone.
+- Opções de **editar** e **remover supermercado**, com confirmação ao remover.
+- Botão de **check** em cada supermercado: o mercado marcado é o ativo e, ao falar no microfone, não precisa dizer o nome do mercado, só item, quantidade e preço.
+- Se a frase disser o nome de outro mercado, o nome falado manda.
+
+## 17/12/2026 - Exportar PDF
+
+- Botão **Exportar PDF** no final da página, para guardar os itens antes de limpar as listas.
+- PDF com itens separados por mercado, quantidade, preço unitário, total de cada item, marcação do que já está no carrinho, subtotal de cada mercado e total geral.
+- Se as listas estiverem vazias, o aplicativo avisa em vez de baixar um PDF vazio.
+
+## 16/12/2026 - Primeira versão no GitHub
+
+- Aplicativo publicado no GitHub Pages: https://francisrs.github.io/live-checklist-2.0/
+- Listas separadas dos três mercados: Macro Atacado Krolow, Macro Atacadão do Povão e Super Heling.
+- Subtotal de cada mercado e total geral dos três.
+- Um botão de microfone que continua ouvindo item após item até dizer "parar".
+- Frase no formato: mercado, item, quantidade, unidade e valor. Exemplo: "Krolow, arroz 5 quilos a 6 reais".
+- Palavras curtas de voz: Krolow, Aldo (ou "atacadão") e Heling, com apelidos para erros de transcrição.
+- Formulário manual recolhido em "Digitar ou corrigir item".
+- Listas salvas no navegador do celular.
