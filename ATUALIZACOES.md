@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 3.0
+
+- Ajustes internos e melhorias de estabilidade.
+
 ## 17/12/2026 - Versão 2.9: Exportar PDF corrigido
 
 - Exportar PDF funcionando, com avisos visíveis, e remoção do botão de baixar o código da página.

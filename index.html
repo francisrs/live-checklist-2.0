@@ -738,21 +738,28 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         .market-body, .market-toggle .chev { transition: none; }
       }
 
-      /* Deslizar item para remover */
+      /* Deslizar item para remover. Em repouso o conteúdo ocupa a
+         largura toda da linha (flex: 1), cobrindo por completo o botão
+         Remover atrás dele; o botão só aparece ao deslizar para a
+         esquerda, e o deslize aberto (-96px) expõe exatamente a
+         largura dele, sem corte nem sobreposição. */
       .items li.swipe-item {
         position: relative; padding: 0; overflow: hidden; border-radius: 16px;
+        background: var(--surface);
       }
       .swipe-actions {
         position: absolute; inset: 0 0 0 auto; width: 96px;
         display: flex; align-items: stretch; justify-content: flex-end;
-        background: var(--gold);
+        background: var(--gold); border-radius: 0 16px 16px 0; overflow: hidden;
       }
       .swipe-remove {
-        width: 96px; border: 0; background: transparent; color: #ffffff;
+        width: 96px; flex: none; border: 0; background: transparent; color: #ffffff;
         font-weight: 800; font-size: .95rem; min-height: 100%;
+        padding: 0 6px; white-space: nowrap; text-align: center;
       }
       .swipe-content {
-        position: relative; display: flex; align-items: center; gap: 6px;
+        position: relative; flex: 1 1 auto; min-width: 0; width: 100%;
+        display: flex; align-items: center; gap: 6px;
         padding: 7px 8px; background: var(--surface); border-radius: 16px;
         touch-action: pan-y; will-change: transform;
       }
@@ -1078,7 +1085,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.9.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.0.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1301,7 +1308,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.9.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.0.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -4138,7 +4145,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var pixDevStatus = document.getElementById("pixDevStatus");
       var pixDevSubmitBtn = document.getElementById("pixDevSubmitBtn");
       // Só o hash SHA-256 de "usuario:senha": a senha não fica no código.
-      var DEV_ACCESS_HASH = "310a131dad466ec674f2e8593a52dadb7c2ddb9802b1d7ee98172066e02a992a";
+      var DEV_ACCESS_HASH = "c6a17a6efab84c8b94f6ec4bc31ac9207021c2751db8c31a5848eb17629ef756";
       var pixReturnFocus = null;
       var copyResetTimer = null;
       var pdfStatusEl = document.getElementById("pdfStatus");
@@ -4655,6 +4662,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.21",
+          date: "17/12/2026",
+          title: "DESPENSA 3.0: acesso de desenvolvedor corrigido",
+          topics: [
+            { title: "Acesso de desenvolvedor", text: "o acesso de desenvolvedor na tela de exportar PDF foi corrigido e volta a liberar a exportação direta." }
+          ]
+        },
+        {
           version: "2026-12-17.20",
           date: "17/12/2026",
           title: "DESPENSA 2.9: Exportar PDF corrigido",
@@ -4946,7 +4961,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"2.9","apk":"https://.../DESPENSA-2.9.apk"}): a API do
+      // ({"versao":"3.0","apk":"https://.../DESPENSA-3.0.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -4966,7 +4981,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "2.9";
+      var APP_VERSION = "3.0";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
