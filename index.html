@@ -1143,7 +1143,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.2.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.3.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1346,22 +1346,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <p class="encarte-text">Leia os produtos e preços do encarte de um supermercado e escolha quais entram na sua lista, já com o preço do encarte. Confira nome e preço antes de adicionar: encarte com letra pequena pode ser lido com erro.</p>
 
         <div class="encarte-way">
-          <h3>1. PDF do encarte baixado</h3>
-          <p>Envie o PDF do encarte que você baixou. O aplicativo lê o texto de cada página e separa produto e preço. Se o PDF for só imagem (escaneado), ele lê cada página em alta resolução, bloco a bloco de produtos.</p>
-          <button class="choice-primary" id="encartePdfBtn" type="button">Enviar PDF do encarte</button>
-          <input id="encartePdfInput" type="file" accept="application/pdf,.pdf" hidden />
+          <h3>1. PDF ou imagem do encarte baixado</h3>
+          <p>Envie o PDF ou a imagem do encarte que você baixou ou salvou no celular. Pode selecionar mais de um arquivo; uma imagem só costuma ser lida mais rápido que um PDF com muitas páginas. O aplicativo separa produto e preço e, se o PDF for só imagem (escaneado), lê cada página em alta resolução, bloco a bloco de produtos.</p>
+          <button class="choice-primary" id="encartePdfBtn" type="button">Enviar PDF ou imagem do encarte</button>
+          <input id="encartePdfInput" type="file" accept="application/pdf,.pdf,image/*" multiple hidden />
         </div>
 
         <div class="encarte-way">
           <h3>2. Link do Instagram</h3>
-          <p>Cole o link público da publicação do encarte ou do perfil do supermercado. O aplicativo tenta buscar as imagens públicas e ler o texto embaixo de cada produto. O Instagram bloqueia essa leitura com frequência; se bloquear, salve as imagens ou o PDF do encarte e importe por aqui.</p>
+          <p>Cole o link público da publicação do encarte ou do perfil do supermercado. O aplicativo tenta buscar as imagens públicas e ler o texto embaixo de cada produto. O Instagram bloqueia essa leitura com frequência; se bloquear, salve as imagens ou o PDF do encarte e envie pelo botão acima.</p>
           <div class="encarte-link-row">
             <label class="sr-only" for="encarteLink">Link público do Instagram</label>
             <input id="encarteLink" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
                    placeholder="https://www.instagram.com/p/…" />
             <button class="choice-secondary" id="encarteLinkBtn" type="button">Ler link do Instagram</button>
-            <button class="choice-secondary" id="encarteImagesBtn" type="button">Enviar imagens do encarte</button>
-            <input id="encarteImagesInput" type="file" accept="image/*" multiple hidden />
           </div>
         </div>
 
@@ -1418,7 +1416,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.2.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.3.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -3098,12 +3096,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (tesseractPromise) return tesseractPromise;
         tesseractPromise = new Promise(function (resolve, reject) {
           var script = document.createElement("script");
+          var timer = setTimeout(function () {
+            tesseractPromise = null;
+            reject(new Error("leitor de texto demorou demais para baixar"));
+          }, 45000);
           script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
           script.onload = function () {
+            clearTimeout(timer);
             if (window.Tesseract) resolve(window.Tesseract);
             else { tesseractPromise = null; reject(new Error("leitor não carregou")); }
           };
           script.onerror = function () {
+            clearTimeout(timer);
             tesseractPromise = null;
             reject(new Error("sem internet para baixar o leitor de foto"));
           };
@@ -3286,8 +3290,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var encartePdfInput = document.getElementById("encartePdfInput");
       var encarteLink = document.getElementById("encarteLink");
       var encarteLinkBtn = document.getElementById("encarteLinkBtn");
-      var encarteImagesBtn = document.getElementById("encarteImagesBtn");
-      var encarteImagesInput = document.getElementById("encarteImagesInput");
       var encarteSelection = document.getElementById("encarteSelection");
       var encarteList = document.getElementById("encarteList");
       var encarteSummary = document.getElementById("encarteSummary");
@@ -3299,14 +3301,19 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       function setEncarteStatus(msg, kind) {
         encarteStatus.textContent = msg || "";
         encarteStatus.className = kind || "";
-        // Erro fica visível mesmo com a tela do encarte rolada para cima.
-        if (msg && kind === "err") {
+        // O aviso fica visível mesmo com a tela do encarte rolada:
+        // selecionar um arquivo nunca pode parecer que nada aconteceu.
+        if (msg) {
           encarteStatus.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       }
       function setEncarteBusy(busy) {
-        [encartePdfBtn, encarteLinkBtn, encarteImagesBtn, encarteAddBtn]
+        [encartePdfBtn, encarteLinkBtn, encarteAddBtn]
           .forEach(function (btn) { btn.disabled = !!busy; });
+        encartePdfBtn.textContent = busy
+          ? "Lendo o encarte…"
+          : "Enviar PDF ou imagem do encarte";
+        encartePdfBtn.setAttribute("aria-busy", busy ? "true" : "false");
       }
       function syncEncarteMarkets() {
         var current = encarteMarket.value;
@@ -3686,7 +3693,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       function getEncarteWorker(Tesseract) {
         if (encarteWorkerPromise) return encarteWorkerPromise;
         if (!Tesseract.createWorker) return Promise.resolve(null);
-        encarteWorkerPromise = Tesseract.createWorker("por", 1, {
+        var workerTimeout = new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            reject(new Error("leitor de texto demorou demais para abrir"));
+          }, 45000);
+        });
+        encarteWorkerPromise = Promise.race([Tesseract.createWorker("por", 1, {
           logger: function (info) {
             if (info && info.status === "recognizing text" &&
                 typeof info.progress === "number" && encarteOcrLabel) {
@@ -3694,7 +3706,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                 Math.round(info.progress * 100) + "%", "");
             }
           }
-        }).then(function (worker) {
+        }), workerTimeout]).then(function (worker) {
           return worker.setParameters({
             tessedit_pageseg_mode: "6",
             preserve_interword_spaces: "1",
@@ -4025,60 +4037,105 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return next();
       }
 
+      function encarteCanvasFromSource(source, width, height) {
+        var scale = Math.min(2.5, Math.max(1, 1800 / Math.max(1, width)));
+        scale = Math.min(scale, 2600 / Math.max(width, height, 1));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      }
       function canvasFromEncarteImage(blob) {
-        if (!window.createImageBitmap) return Promise.reject(new Error("sem leitor de imagem"));
+        // Reserva com <img>: alguns aparelhos/formatos falham no
+        // createImageBitmap e a imagem precisa abrir do mesmo jeito.
+        function viaImg() {
+          return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(blob);
+            var img = new Image();
+            img.onload = function () {
+              try {
+                var canvas = encarteCanvasFromSource(
+                  img, img.naturalWidth, img.naturalHeight);
+                URL.revokeObjectURL(url);
+                resolve(canvas);
+              } catch (e) {
+                URL.revokeObjectURL(url);
+                reject(e);
+              }
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(url);
+              reject(new Error("não consegui abrir essa imagem"));
+            };
+            img.src = url;
+          });
+        }
+        if (!window.createImageBitmap) return viaImg();
         return createImageBitmap(blob).then(function (bitmap) {
-          var scale = Math.min(2.5, Math.max(1, 1800 / Math.max(1, bitmap.width)));
-          scale = Math.min(scale, 2600 / Math.max(bitmap.width, bitmap.height));
-          var canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-          var ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          var canvas = encarteCanvasFromSource(bitmap, bitmap.width, bitmap.height);
           if (bitmap.close) bitmap.close();
           return canvas;
-        });
+        }).catch(viaImg);
       }
-      function readEncarteImages(files, sourceLabel) {
-        var token = ++encarteToken;
+      // Lê as imagens e devolve { products, failures }; quem chamou
+      // mostra a seleção ou o erro. Falha numa imagem não é silêncio:
+      // ela é contada e avisada no fim.
+      function collectEncarteImageProducts(files, token) {
         var list = Array.prototype.slice.call(files || []).slice(0, 10);
-        if (!list.length) return Promise.resolve(0);
-        setEncarteBusy(true);
-        var products = [], index = 0;
+        var products = [], failures = 0, index = 0;
         function next() {
-          if (token !== encarteToken) return Promise.resolve(0);
-          if (index >= list.length) {
-            setEncarteBusy(false);
-            return Promise.resolve(renderEncarteSelection(products, sourceLabel));
+          if (token !== encarteToken || index >= list.length) {
+            return Promise.resolve({ products: products, failures: failures });
           }
           var file = list[index++];
           var label = "Lendo a imagem " + index + " de " + list.length + " do encarte";
-          setEncarteStatus(label + " neste aparelho…", "");
+          setEncarteStatus(label + " neste aparelho… " +
+            "Na primeira vez, o leitor de texto é baixado e precisa de internet.", "");
           return canvasFromEncarteImage(file).then(function (canvas) {
             return ocrEncarteCanvas(canvas, token, label);
           }).then(function (found) {
             products = products.concat(found);
-          }).catch(function () { /* imagem ilegível: segue para a próxima */ })
+          }).catch(function () { failures++; })
             .then(next);
         }
-        return next().then(function (count) {
-          if (token === encarteToken && !count) {
-            setEncarteBusy(false);
+        return next();
+      }
+      function readEncarteImages(files, sourceLabel) {
+        var list = Array.prototype.slice.call(files || []);
+        var token = ++encarteToken;
+        if (!list.length) {
+          setEncarteStatus("Nenhuma imagem foi selecionada. Toque em " +
+            "“Enviar PDF ou imagem do encarte” e escolha a imagem do encarte.", "err");
+          return Promise.resolve(0);
+        }
+        setEncarteBusy(true);
+        setEncarteStatus(list.length === 1
+          ? "Imagem selecionada. Lendo o encarte…"
+          : list.length + " imagens selecionadas. Lendo o encarte…", "");
+        return collectEncarteImageProducts(list, token).then(function (result) {
+          if (token !== encarteToken) return 0;
+          setEncarteBusy(false);
+          var count = renderEncarteSelection(result.products, sourceLabel);
+          if (!count) {
             setEncarteStatus("Não consegui separar produtos e preços dessas imagens. " +
-              "Tente imagens maiores e mais nítidas do encarte, ou o PDF do encarte, " +
-              "e confira se o preço aparece embaixo de cada produto.", "err");
+              "Tente uma imagem maior e mais nítida do encarte (JPG ou PNG), " +
+              "com o preço aparecendo embaixo de cada produto, ou envie o PDF " +
+              "pelo mesmo botão. Na primeira leitura precisa de internet.", "err");
           }
           return count;
+        }).catch(function () {
+          if (token !== encarteToken) return 0;
+          setEncarteBusy(false);
+          setEncarteStatus("Não consegui ler essa imagem do encarte. " +
+            "Confira se ela abre no celular e tente de novo, ou envie o PDF " +
+            "pelo mesmo botão.", "err");
+          return 0;
         });
       }
-      encarteImagesBtn.addEventListener("click", function () { encarteImagesInput.click(); });
-      encarteImagesInput.addEventListener("change", function () {
-        var files = encarteImagesInput.files;
-        encarteImagesInput.value = "";
-        if (files && files.length) readEncarteImages(files, "das imagens do encarte");
-      });
 
       // ---- PDF do encarte (pdf.js sob demanda) ----
       function loadPdfJs() {
@@ -4155,18 +4212,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return page.render({ canvasContext: ctx, viewport: scaled })
           .promise.then(function () { return canvas; });
       }
-      function readEncartePdf(file) {
-        var token = ++encarteToken;
-        setEncarteBusy(true);
+      // Lê um PDF e devolve { products, source, error }; quem chamou
+      // mostra a seleção ou o erro, nunca silêncio.
+      function collectEncartePdfProducts(file, token) {
         setEncarteStatus("Lendo o PDF do encarte… Na primeira vez, o leitor de PDF é baixado e precisa de internet.", "");
         var pdfDoc = null;
-        function finish(count, errMsg) {
-          if (token !== encarteToken) return;
-          setEncarteBusy(false);
-          if (!count && errMsg) setEncarteStatus(errMsg, "err");
+        function done(result) {
           if (pdfDoc && pdfDoc.destroy) pdfDoc.destroy().catch(function () {});
+          return result;
         }
-        loadPdfJs().then(function (pdfjsLib) {
+        return loadPdfJs().then(function (pdfjsLib) {
           return readFileBuffer(file).then(function (buffer) {
             return pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
           });
@@ -4185,15 +4240,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             }).catch(function () { /* página ilegível: segue */ }).then(nextPage);
           }
           return nextPage().then(function () {
-            if (token !== encarteToken) return;
+            if (token !== encarteToken) return { products: [], source: "do PDF do encarte" };
             var products = parseEncarteLines(lines);
             if (products.length) {
-              finish(renderEncarteSelection(products, "do PDF do encarte"));
-              return;
+              return { products: products, source: "do PDF do encarte" };
             }
-            // Sem texto embutido (PDF escaneado, só imagem) ou sem
-            // produtos separáveis do texto: lê cada página em alta
-            // resolução, bloco a bloco de produtos.
             var scanned = textLength < 40;
             setEncarteStatus(scanned
               ? "Esse PDF não tem texto embutido (é só imagem). Lendo as páginas em alta resolução, bloco a bloco…"
@@ -4214,34 +4265,123 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                 .then(nextOcrPage);
             }
             return nextOcrPage().then(function () {
-              if (token !== encarteToken) return;
               var source = pdf.numPages > ocrPages
                 ? "do PDF do encarte (primeiras " + ocrPages + " de " +
                   pdf.numPages + " páginas)"
                 : "do PDF do encarte";
-              var count = renderEncarteSelection(found, source);
-              finish(count, count ? "" :
-                "Não consegui separar produtos e preços desse PDF, nem lendo as páginas bloco a bloco. " +
-                "Tente um PDF com texto, imagens maiores do encarte, ou adicione os produtos pela câmera, um a um.");
+              return { products: found, source: source };
             });
           });
-        }).catch(function () {
-          finish(0, "Não consegui abrir esse PDF do encarte (a primeira leitura precisa de internet para baixar o leitor). " +
-            "Confira se o arquivo é o PDF do encarte e tente de novo; se continuar, envie as imagens do encarte.");
+        }).then(done).catch(function () {
+          return done({ products: [], source: "do PDF do encarte",
+            error: "Não consegui abrir esse PDF do encarte (a primeira leitura precisa de internet para baixar o leitor). " +
+              "Confira se o arquivo é o PDF do encarte e tente de novo; se continuar, envie a imagem do encarte pelo mesmo botão." });
+        });
+      }
+
+      // Botão único “Enviar PDF ou imagem do encarte”: aceita PDF e
+      // imagem, um ou vários arquivos, e roteia cada um pelo seu
+      // caminho (PDF pelo leitor de PDF, imagem pela leitura de
+      // imagem), juntando tudo na mesma lista de seleção.
+      function isEncartePdfFile(file) {
+        return !!file && (/\.pdf$/i.test(file.name || "") ||
+          file.type === "application/pdf");
+      }
+      function isEncarteImageFile(file) {
+        return !!file && (/^image\//.test(file.type || "") ||
+          /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || ""));
+      }
+      function handleEncarteFiles(selectedFiles) {
+        var files = Array.prototype.slice.call(selectedFiles || []);
+        if (!files.length) {
+          setEncarteStatus("Nenhum arquivo foi selecionado. Toque em " +
+            "“Enviar PDF ou imagem do encarte” e escolha o PDF ou a imagem do encarte.", "err");
+          return;
+        }
+        var token = ++encarteToken;
+        setEncarteBusy(true);
+        setEncarteStatus(files.length === 1
+          ? "Arquivo selecionado: " + (files[0].name || "encarte") + ". Lendo o encarte…"
+          : files.length + " arquivos selecionados. Lendo o encarte…", "");
+        var ignored = Math.max(0, files.length - 10);
+        files = files.slice(0, 10);
+        var pdfs = files.filter(isEncartePdfFile);
+        var images = files.filter(function (f) {
+          return !isEncartePdfFile(f) && isEncarteImageFile(f);
+        });
+        var failures = files.filter(function (f) {
+          return !isEncartePdfFile(f) && !isEncarteImageFile(f);
+        }).map(function (f) { return f.name || "arquivo"; });
+        if (ignored) failures.push(ignored + " arquivo(s) acima do limite de 10");
+        var products = [], source = "", pdfIndex = 0;
+        function readImages() {
+          if (token !== encarteToken || !images.length) return Promise.resolve();
+          return collectEncarteImageProducts(images, token).then(function (result) {
+            products = products.concat(result.products);
+            if (result.failures) {
+              failures.push(result.failures === 1
+                ? "1 imagem não pôde ser lida"
+                : result.failures + " imagens não puderam ser lidas");
+            }
+          });
+        }
+        function nextPdf() {
+          if (token !== encarteToken) return Promise.resolve();
+          if (pdfIndex >= pdfs.length) return readImages();
+          var file = pdfs[pdfIndex++];
+          if (pdfs.length > 1) {
+            setEncarteStatus("Lendo o PDF " + pdfIndex + " de " + pdfs.length +
+              " do encarte…", "");
+          }
+          return collectEncartePdfProducts(file, token).then(function (result) {
+            products = products.concat(result.products || []);
+            if (result.source) source = result.source;
+            if (result.error) failures.push(result.error);
+          }).catch(function () {
+            failures.push("Não consegui ler o PDF " + (file.name || "do encarte") + ".");
+          }).then(nextPdf);
+        }
+        function finish() {
+          if (token !== encarteToken) return;
+          setEncarteBusy(false);
+          var label = pdfs.length && images.length
+            ? "do PDF e das imagens do encarte"
+            : images.length
+              ? (images.length === 1 ? "da imagem do encarte" : "das imagens do encarte")
+              : (source || "do PDF do encarte");
+          var count = renderEncarteSelection(products, label);
+          if (count) {
+            if (failures.length) {
+              setEncarteStatus("Li " + count +
+                (count === 1 ? " produto " : " produtos ") + label +
+                ". Marque os que você quer e escolha o mercado de destino. " +
+                "Não consegui ler: " + failures.join("; ") + ".", "ok");
+            }
+            return;
+          }
+          var detail = failures.length ? " " + failures.join(" ") : "";
+          setEncarteStatus("Não consegui separar produtos e preços desse arquivo." +
+            detail +
+            " Confira se é o PDF ou uma imagem (JPG ou PNG) do encarte, com nome " +
+            "e preço legíveis embaixo de cada produto, e tente de novo. " +
+            "Na primeira leitura precisa de internet para baixar o leitor.", "err");
+        }
+        nextPdf().then(finish).catch(function () {
+          if (token !== encarteToken) return;
+          setEncarteBusy(false);
+          setEncarteStatus("Não consegui ler esse arquivo do encarte. " +
+            "Confira se ele abre no celular e tente de novo pelo botão " +
+            "“Enviar PDF ou imagem do encarte”.", "err");
         });
       }
       encartePdfBtn.addEventListener("click", function () { encartePdfInput.click(); });
       encartePdfInput.addEventListener("change", function () {
-        var file = encartePdfInput.files && encartePdfInput.files[0];
+        // Copia a lista ANTES de limpar o campo: input.files é uma
+        // lista viva e limpar o campo a esvazia. Era esse o defeito:
+        // a imagem era selecionada, a lista sumia e nada acontecia.
+        var files = Array.prototype.slice.call(encartePdfInput.files || []);
         encartePdfInput.value = "";
-        if (!file) return;
-        var looksPdf = /\.pdf$/i.test(file.name || "") ||
-          file.type === "application/pdf" || !file.type;
-        if (!looksPdf) {
-          setEncarteStatus("Esse arquivo não é um PDF. Escolha o PDF do encarte que você baixou.", "err");
-          return;
-        }
-        readEncartePdf(file);
+        handleEncarteFiles(files);
       });
 
       // ---- Link público do Instagram ----
@@ -4301,8 +4441,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         setEncarteBusy(true);
         setEncarteStatus("Tentando buscar as imagens públicas desse link do Instagram…", "");
         var blockedMsg = "O Instagram bloqueou a leitura automática desse link, o que acontece com frequência. " +
-          "Salve as imagens do encarte no celular e toque em “Enviar imagens do encarte”, " +
-          "ou baixe o PDF do encarte e use “Enviar PDF do encarte”. Assim a leitura funciona sem depender do Instagram.";
+          "Salve as imagens ou baixe o PDF do encarte e toque em " +
+          "“Enviar PDF ou imagem do encarte”. Assim a leitura funciona sem depender do Instagram.";
         function tryFetch(url, ms) {
           return fetchWithTimeout(url, ms).then(function (res) { return res.text(); })
             .then(extractInstagramImages).catch(function () { return []; });
@@ -4344,7 +4484,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             return readEncarteImages(blobs, "do encarte do Instagram").then(function (count) {
               if (token === encarteToken && !count) {
                 setEncarteStatus("Baixei as imagens desse link, mas não consegui separar produtos e preços do texto embaixo delas. " +
-                  "Salve as imagens do encarte em tamanho maior e envie em “Enviar imagens do encarte”, ou use o PDF do encarte.", "err");
+                  "Salve as imagens do encarte em tamanho maior e envie em “Enviar PDF ou imagem do encarte”.", "err");
               }
             });
           });
@@ -4415,7 +4555,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
           keys: "desenvolvedor senha dono acesso gratis" },
         { q: "Como importo o encarte de um supermercado?",
-          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”: na mesma tela dá para enviar o PDF do encarte baixado, enviar as imagens salvas ou colar o link público da publicação do encarte ou do perfil do supermercado no Instagram. O aplicativo lê o texto embaixo da imagem de cada produto, separa nome e preço e mostra uma lista para você marcar quais produtos quer, corrigir nome ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com o preço do encarte. PDF sem texto embutido, só imagem, é lido em alta resolução, bloco a bloco de produtos. O Instagram bloqueia a leitura automática com frequência: se bloquear, salve as imagens do encarte e envie em “Enviar imagens do encarte”, na mesma tela, ou use o PDF. Confira sempre, porque letra pequena pode ser lida com erro.",
+          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”: na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF ou as imagens salvas, ou colar o link público da publicação do encarte ou do perfil do supermercado no Instagram. O aplicativo lê o texto embaixo da imagem de cada produto, separa nome e preço e mostra uma lista para você marcar quais produtos quer, corrigir nome ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com o preço do encarte. PDF sem texto embutido, só imagem, é lido em alta resolução, bloco a bloco de produtos. O Instagram bloqueia a leitura automática com frequência: se bloquear, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Confira sempre, porque letra pequena pode ser lida com erro.",
           keys: "encarte instagram link perfil publicacao oferta pdf supermercado importar produtos precos" },
         { q: "Como importo um PDF de volta para as listas?",
           a: "No final da página, toque em “Importar PDF” e escolha o arquivo. A importação funciona apenas com PDFs salvos pelo próprio aplicativo DESPENSA, inclusive os antigos, de quando ele se chamava Compras por Mercado, como está escrito no PDF exportado. As listas voltam montadas por mercado, com itens, quantidades e preços, prontas para marcar e desmarcar. Se já houver itens nas listas, o aplicativo pede confirmação antes de substituir.",
@@ -5867,6 +6007,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.24",
+          date: "17/12/2026",
+          title: "DESPENSA 3.3: imagem do encarte pelo mesmo botão",
+          topics: [
+            { title: "PDF ou imagem no mesmo botão", text: "em “Importar encarte”, o botão “Enviar PDF ou imagem do encarte” aceita o PDF e a imagem do encarte, um ou vários arquivos, e lê os produtos e preços para você selecionar." },
+            { title: "Seleção corrigida", text: "selecionar a imagem agora mostra na hora que a leitura começou e, se algo falhar, avisa o motivo em português, em vez de nada acontecer." }
+          ]
+        },
+        {
           version: "2026-12-17.23",
           date: "17/12/2026",
           title: "DESPENSA 3.2: leitura do encarte melhorada",
@@ -6184,7 +6333,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.2","apk":"https://.../DESPENSA-3.2.apk"}): a API do
+      // ({"versao":"3.3","apk":"https://.../DESPENSA-3.3.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -6204,7 +6353,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.2";
+      var APP_VERSION = "3.3";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
