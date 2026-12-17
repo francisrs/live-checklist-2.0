@@ -413,6 +413,54 @@
       }
       #updatesOkBtn:active { transform: scale(.99); }
 
+      /* Pop-up de atualização disponível */
+      body.upgrade-open { overflow: hidden; }
+      .upgrade-overlay {
+        position: fixed; inset: 0; z-index: 55;
+        background: rgba(20, 17, 14, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px 14px max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .upgrade-overlay[hidden] { display: none; }
+      .upgrade-dialog {
+        position: relative; width: min(100%, 520px);
+        max-height: calc(100dvh - 32px); overflow-y: auto;
+        background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 20px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+        padding: 20px 20px 18px;
+      }
+      .upgrade-close {
+        position: absolute; top: 10px; right: 10px;
+        width: 40px; height: 40px; border: 0; border-radius: 12px;
+        background: transparent; color: var(--muted);
+        font-size: 1.45rem; line-height: 1;
+      }
+      .upgrade-close:hover { background: var(--surface-2); color: var(--ink); }
+      .upgrade-head { display: flex; gap: 13px; align-items: center; padding-right: 38px; }
+      .upgrade-icon {
+        flex: none; width: 48px; height: 48px; border-radius: 14px;
+        background: var(--gold); color: #171512;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .upgrade-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+      .upgrade-text { margin: 14px 0 0; line-height: 1.5; }
+      #upgradeNowBtn {
+        margin-top: 18px; width: 100%; min-height: 54px;
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        background: var(--red); color: var(--red-ink);
+        border: 0; border-radius: 999px;
+        font-size: 1.05rem; font-weight: 800; padding: 12px 24px;
+        text-decoration: none; text-align: center;
+      }
+      #upgradeNowBtn:active { transform: scale(.99); }
+      #upgradeLaterBtn {
+        margin-top: 10px; width: 100%; min-height: 48px;
+        background: transparent; color: var(--ink);
+        border: 1px solid var(--line); border-radius: 999px;
+        font-weight: 650; padding: 10px 24px;
+      }
+
       /* Tela de pagamento Pix para exportar o PDF */
       body.pix-open { overflow: hidden; }
       .pix-overlay {
@@ -660,6 +708,24 @@
         </div>
         <div class="updates-body" id="updatesBody"></div>
         <button id="updatesOkBtn" type="button">Entendi</button>
+      </div>
+    </div>
+
+    <div class="upgrade-overlay" id="upgradeOverlay" hidden>
+      <div class="upgrade-dialog" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+        <button class="upgrade-close" id="upgradeCloseBtn" type="button" aria-label="Fechar aviso de atualização">×</button>
+        <div class="upgrade-head">
+          <span class="upgrade-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+          </span>
+          <h2 id="upgradeTitle">Atualização disponível</h2>
+        </div>
+        <p class="upgrade-text" id="upgradeText"></p>
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk" rel="noopener">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+          Atualizar agora
+        </a>
+        <button id="upgradeLaterBtn" type="button">Depois</button>
       </div>
     </div>
 
@@ -2314,6 +2380,7 @@
         document.body.classList.remove("pix-open");
         if (pixReturnFocus && pixReturnFocus.focus) pixReturnFocus.focus();
         pixReturnFocus = null;
+        maybeShowUpgradePopup();
       }
       function confirmKeyCopied() {
         pixCopyStatus.textContent = "Chave copiada. Agora é só colar no aplicativo do seu banco e pagar R$ 1,00.";
@@ -2586,6 +2653,14 @@
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.5",
+          date: "17/12/2026",
+          title: "Aviso de atualização do aplicativo",
+          topics: [
+            { title: "Aviso de versão nova", text: "quando sair uma versão nova do aplicativo, ao abrir aparece um aviso “Atualização disponível”, com o botão “Atualizar agora” para baixar a versão nova e instalar por cima do aplicativo atual, sem perder as listas e o histórico. Se tocar em “Depois”, o aviso volta na próxima abertura enquanto o aplicativo estiver desatualizado." }
+          ]
+        },
+        {
           version: "2026-12-17.4",
           date: "17/12/2026",
           title: "Exportar PDF: acesso de desenvolvedor",
@@ -2694,6 +2769,9 @@
         document.body.classList.remove("updates-open");
         if (updatesReturnFocus && updatesReturnFocus.focus) updatesReturnFocus.focus();
         updatesReturnFocus = null;
+        // Um pop-up de cada vez: o aviso de atualização, se houver, vem
+        // depois de fechar as novidades.
+        maybeShowUpgradePopup();
       }
       updatesOkBtn.addEventListener("click", closeUpdates);
       updatesCloseBtn.addEventListener("click", closeUpdates);
@@ -2717,6 +2795,110 @@
         ? "· atualizado em " + latestUpdate().date
         : "";
 
+      // ---- Aviso de atualização do aplicativo ----
+      // Ao abrir, consulta a versão mais recente publicada no GitHub e, se
+      // for maior que a deste aplicativo, mostra o pop-up "Atualização
+      // disponível" com o botão "Atualizar agora" (baixa o APK novo).
+      // "Depois" fecha só nesta abertura: na próxima, se continuar
+      // desatualizado, o aviso volta. Sem internet, com a consulta
+      // falhando ou já atualizado, não mostra nada.
+      // A cada versão nova publicada, suba o APP_VERSION junto.
+      var APP_VERSION = "1.3";
+      var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
+      var upgradeOverlay = document.getElementById("upgradeOverlay");
+      var upgradeText = document.getElementById("upgradeText");
+      var upgradeNowBtn = document.getElementById("upgradeNowBtn");
+      var upgradeLaterBtn = document.getElementById("upgradeLaterBtn");
+      var upgradeCloseBtn = document.getElementById("upgradeCloseBtn");
+      var pendingUpgradeVersion = null;
+      var upgradeDismissedThisOpen = false;
+      var upgradeReturnFocus = null;
+
+      // "v1.10" -> [1, 10]; sem número na versão, null.
+      function versionParts(version) {
+        var match = String(version || "").match(/(\d+(?:\.\d+)*)/);
+        if (!match) return null;
+        return match[1].split(".").map(function (part) { return parseInt(part, 10); });
+      }
+      // Compara número por número: 1.10 é maior que 1.3; 1.3.1 é maior que 1.3.
+      function isNewerVersion(remoteVersion, currentVersion) {
+        var remote = versionParts(remoteVersion);
+        var current = versionParts(currentVersion);
+        if (!remote || !current) return false;
+        var length = Math.max(remote.length, current.length);
+        for (var i = 0; i < length; i++) {
+          var remotePart = remote[i] || 0;
+          var currentPart = current[i] || 0;
+          if (remotePart > currentPart) return true;
+          if (remotePart < currentPart) return false;
+        }
+        return false;
+      }
+      function maybeShowUpgradePopup() {
+        if (!pendingUpgradeVersion || upgradeDismissedThisOpen) return;
+        if (!upgradeOverlay.hidden) return;
+        // Um pop-up de cada vez: espera fechar as novidades (ou o Pix).
+        if (!updatesOverlay.hidden || !pixOverlay.hidden) return;
+        upgradeText.textContent =
+          "Há uma versão nova do Compras por Mercado (versão " + pendingUpgradeVersion +
+          "). Você está na versão " + APP_VERSION +
+          ". Toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder suas listas e o histórico.";
+        upgradeReturnFocus = document.activeElement;
+        upgradeOverlay.hidden = false;
+        document.body.classList.add("upgrade-open");
+        try { upgradeNowBtn.focus({ preventScroll: true }); }
+        catch (e) { upgradeNowBtn.focus(); }
+      }
+      function closeUpgradePopup() {
+        if (upgradeOverlay.hidden) return;
+        // Não mostra de novo nesta abertura; na próxima abertura, se ainda
+        // estiver desatualizado, o aviso volta.
+        upgradeDismissedThisOpen = true;
+        upgradeOverlay.hidden = true;
+        document.body.classList.remove("upgrade-open");
+        if (upgradeReturnFocus && upgradeReturnFocus.focus) upgradeReturnFocus.focus();
+        upgradeReturnFocus = null;
+      }
+      upgradeLaterBtn.addEventListener("click", closeUpgradePopup);
+      upgradeCloseBtn.addEventListener("click", closeUpgradePopup);
+      // "Atualizar agora" baixa o APK e fecha o aviso nesta abertura.
+      upgradeNowBtn.addEventListener("click", closeUpgradePopup);
+      upgradeOverlay.addEventListener("click", function (ev) {
+        if (ev.target === upgradeOverlay) closeUpgradePopup();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (upgradeOverlay.hidden) return;
+        if (ev.key === "Escape") { closeUpgradePopup(); return; }
+        if (ev.key !== "Tab") return;
+        var focusables = [upgradeCloseBtn, upgradeNowBtn, upgradeLaterBtn];
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault(); last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault(); first.focus();
+        }
+      });
+      function checkForAppUpdate() {
+        if (!window.fetch) return;
+        try {
+          fetch(APP_UPDATE_API_URL, {
+            headers: { "Accept": "application/vnd.github+json" }
+          }).then(function (response) {
+            if (!response.ok) throw new Error("GitHub respondeu " + response.status);
+            return response.json();
+          }).then(function (release) {
+            var tag = release && release.tag_name;
+            if (tag && isNewerVersion(tag, APP_VERSION)) {
+              var parts = versionParts(tag);
+              pendingUpgradeVersion = parts ? parts.join(".") : String(tag);
+              maybeShowUpgradePopup();
+            }
+          }).catch(function () {
+            /* sem internet ou GitHub fora do ar: não mostra nada */
+          });
+        } catch (e) { /* idem: a página funciona igual */ }
+      }
+
       render();
       renderHistory();
 
@@ -2725,6 +2907,9 @@
       if (latestUpdate() && seenUpdateVersion() !== latestUpdate().version) {
         openUpdates(false, null);
       }
+      // E confere se saiu versão nova do aplicativo no GitHub; o aviso de
+      // atualização aparece depois de fechar as novidades, se for o caso.
+      checkForAppUpdate();
     </script>
   </body>
 </html>

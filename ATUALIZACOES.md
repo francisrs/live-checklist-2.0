@@ -15,6 +15,7 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - Botão **Instalar APK** na página, baixando sempre a versão mais nova do aplicativo Android.
 - Exportar PDF passa a custar R$ 1,00 via Pix, um pagamento por PDF: a tela de pagamento mostra a chave Pix com botão para copiar e o botão "Já paguei, exportar PDF".
 - Acesso de desenvolvedor na tela de pagamento, com usuário e senha, para exportar o PDF sem pagar.
+- Aviso de atualização: ao abrir, o aplicativo consulta o GitHub e, se houver uma versão mais nova publicada, mostra um pop-up "Atualização disponível" com botão para baixar o APK novo.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 
