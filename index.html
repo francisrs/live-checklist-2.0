@@ -507,6 +507,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       #upgradeNowBtn:active, #upgradeRetryBtn:active { transform: scale(.99); }
       #upgradeNowBtn[hidden], #upgradeRetryBtn[hidden], #upgradeLaterBtn[hidden] { display: none; }
+      /* No erro, "Atualizar agora" é a ação principal e "Tentar de novo"
+         vira ação secundária logo abaixo. */
+      #upgradeNowBtn:not([hidden]) + #upgradeRetryBtn:not([hidden]) {
+        margin-top: 10px; background: transparent; color: var(--ink);
+        border: 1px solid var(--line);
+      }
       #upgradeLaterBtn {
         margin-top: 10px; width: 100%; min-height: 48px;
         background: transparent; color: var(--ink);
@@ -1072,7 +1078,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.5.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.6.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1295,7 +1301,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.5.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.6.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -4578,6 +4584,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.17",
+          date: "17/12/2026",
+          title: "DESPENSA 2.6: verificação de atualização corrigida",
+          topics: [
+            { title: "Verificação sem travar", text: "“Verificar atualização” não fica mais parado em “verificando”: a consulta tem tempo limite curto e sempre mostra o resultado. Se a consulta falhar, aparecem “Tentar de novo” e “Atualizar agora”, para baixar direto a versão mais nova pelo próprio aplicativo." }
+          ]
+        },
+        {
           version: "2026-12-17.16",
           date: "17/12/2026",
           title: "DESPENSA 2.5: fundo do logo",
@@ -4834,12 +4848,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // mostra o pop-up "Atualização disponível"; "Atualizar agora" aponta
       // para o arquivo DESPENSA-<versão>.apk daquela release, que o
       // aplicativo baixa e instala por cima, sem perder listas e
-      // histórico. Se a consulta falhar, tenta de novo sozinho após alguns
-      // segundos. "Depois" fecha só nesta abertura: na próxima, se
-      // continuar desatualizado, o aviso volta. A cada versão nova
-      // publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "2.5";
+      // histórico. Toda consulta tem tempo limite curto (6 segundos, com
+      // AbortController): nunca fica parado em "verificando". Se a
+      // consulta automática falhar, tenta de novo sozinho após alguns
+      // segundos; se foi a pessoa que pediu a verificação, mostra o erro
+      // com "Tentar de novo" e "Atualizar agora" direto pelo arquivo de
+      // nome fixo da release mais recente. "Depois" fecha só nesta
+      // abertura: na próxima, se continuar desatualizado, o aviso volta.
+      // A cada versão nova publicada, suba o APP_VERSION junto e publique
+      // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
+      // (nome fixo), para as versões antigas acharem a nova.
+      var APP_VERSION = "2.6";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
+      var APP_UPDATE_FALLBACK_URL = "https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk";
+      var APP_UPDATE_TIMEOUT_MS = 6000;
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeTitle = document.getElementById("upgradeTitle");
       var upgradeText = document.getElementById("upgradeText");
@@ -4853,6 +4875,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var upgradeReturnFocus = null;
       var upgradeDialogState = null; // checking | available | current | error
       var upgradeCheckInFlight = false;
+      // A pessoa pediu para ver o resultado desta consulta (menu ou
+      // "Tentar de novo"), mesmo que ela tenha começado sozinha ao abrir:
+      // ao terminar, o resultado substitui a tela de "verificando".
+      var upgradeCheckWantsResult = false;
+      var upgradeCheckSeq = 0;
       var upgradeAutoAttempts = 0;
       var upgradeRetryTimer = null;
       var lastUpgradeCheckAt = 0;
@@ -4888,17 +4915,25 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       function pickUpgradeApkUrl(release, version) {
         var assets = (release && release.assets) || [];
         var wanted = ("DESPENSA-" + version + ".apk").toLowerCase();
-        var fallbackApk = null;
+        var despensaApk = null;
+        var fixedNameApk = null;
+        var anyApk = null;
         for (var i = 0; i < assets.length; i++) {
           var asset = assets[i] || {};
           var name = String(asset.name || "").toLowerCase();
           if (!asset.browser_download_url || name.slice(-4) !== ".apk") continue;
           if (name === wanted) return asset.browser_download_url;
-          if (!fallbackApk || name.indexOf("despensa-") === 0) {
-            fallbackApk = asset.browser_download_url;
+          if (!despensaApk && name.indexOf("despensa-") === 0) {
+            despensaApk = asset.browser_download_url;
           }
+          if (!fixedNameApk && name === "compras-por-mercado.apk") {
+            fixedNameApk = asset.browser_download_url;
+          }
+          if (!anyApk) anyApk = asset.browser_download_url;
         }
-        if (fallbackApk) return fallbackApk;
+        if (despensaApk) return despensaApk;
+        if (fixedNameApk) return fixedNameApk;
+        if (anyApk) return anyApk;
         var tag = release && release.tag_name ? String(release.tag_name) : "v" + version;
         return "https://github.com/francisrs/live-checklist-2.0/releases/download/" +
           tag + "/DESPENSA-" + version + ".apk";
@@ -4917,7 +4952,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             "Há uma versão nova da Despensa (versão " + pendingUpgradeVersion +
             "). Você está na versão " + APP_VERSION +
             ". Toque em “Atualizar agora” para baixar pelo próprio aplicativo e instalar por cima do atual, sem perder suas listas e o histórico.";
-          if (pendingUpgradeUrl) upgradeNowBtn.href = pendingUpgradeUrl;
+          upgradeNowBtn.href = pendingUpgradeUrl || APP_UPDATE_FALLBACK_URL;
           upgradeNowBtn.hidden = false;
           upgradeRetryBtn.hidden = true;
           upgradeLaterBtn.textContent = "Depois";
@@ -4932,9 +4967,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         } else { // error
           upgradeTitle.textContent = "Não consegui verificar";
           upgradeText.textContent =
-            "A consulta da versão nova falhou. Confira a internet do aparelho e toque em “Tentar de novo”. Você está na versão " +
+            "A consulta da versão nova falhou ou demorou demais. Confira a internet do aparelho e toque em “Tentar de novo”, ou toque em “Atualizar agora” para baixar direto a versão mais nova pelo próprio aplicativo. Você está na versão " +
             APP_VERSION + ".";
-          upgradeNowBtn.hidden = true;
+          // Caminho direto, sem depender da consulta: arquivo de nome
+          // fixo da release mais recente, que baixa dentro do aplicativo.
+          upgradeNowBtn.href = APP_UPDATE_FALLBACK_URL;
+          upgradeNowBtn.hidden = false;
           upgradeRetryBtn.hidden = false;
           upgradeLaterBtn.textContent = "Fechar";
         }
@@ -4962,17 +5000,27 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         // "Depois" no aviso de versão nova: não mostra de novo nesta
         // abertura; na próxima, se ainda estiver desatualizado, volta.
         if (upgradeDialogState === "available") upgradeDismissedThisOpen = true;
+        // Fechou a tela de "verificando": o resultado desta consulta não
+        // reabre o pop-up por conta própria (só o aviso automático de
+        // versão nova, se houver, continua valendo).
+        if (upgradeDialogState === "checking") upgradeCheckWantsResult = false;
         upgradeDialogState = null;
         upgradeOverlay.hidden = true;
         document.body.classList.remove("upgrade-open");
         if (upgradeReturnFocus && upgradeReturnFocus.focus) upgradeReturnFocus.focus();
         upgradeReturnFocus = null;
+        // Versão nova achada enquanto este pop-up estava aberto (por
+        // exemplo, atrás da tela de erro): mostra o aviso agora.
+        maybeShowUpgradePopup();
       }
       upgradeLaterBtn.addEventListener("click", closeUpgradePopup);
       upgradeCloseBtn.addEventListener("click", closeUpgradePopup);
       // "Atualizar agora" baixa o APK da versão nova pelo próprio
-      // aplicativo e fecha o aviso nesta abertura.
-      upgradeNowBtn.addEventListener("click", closeUpgradePopup);
+      // aplicativo e fecha o aviso nesta abertura, sem reabrir atrás.
+      upgradeNowBtn.addEventListener("click", function () {
+        upgradeDismissedThisOpen = true;
+        closeUpgradePopup();
+      });
       upgradeRetryBtn.addEventListener("click", function () { checkForAppUpdate(true); });
       upgradeOverlay.addEventListener("click", function (ev) {
         if (ev.target === upgradeOverlay) closeUpgradePopup();
@@ -4991,50 +5039,54 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         }
       });
       // manual=true: veio do menu; mostra o resultado na hora (versão nova,
-      // já na mais nova ou erro com "Tentar de novo"). manual=false:
-      // verificação automática; só avisa se houver versão nova e, se a
-      // consulta falhar, tenta de novo sozinho após alguns segundos.
+      // já na mais nova ou erro com "Tentar de novo" e "Atualizar agora"
+      // direto). manual=false: verificação automática; só avisa se houver
+      // versão nova e, se a consulta falhar, tenta de novo sozinho após
+      // alguns segundos. Se a pessoa pedir a verificação enquanto uma
+      // consulta automática já está em andamento, ela aproveita essa
+      // consulta e o resultado substitui a tela de "verificando" ao
+      // terminar, seja qual for o desfecho. Toda consulta expira em
+      // APP_UPDATE_TIMEOUT_MS: a tela de "verificando" sempre tem saída.
       function checkForAppUpdate(manual) {
         if (!window.fetch) {
           if (manual) showUpgradeDialog("error");
           return;
         }
         if (upgradeCheckInFlight) {
-          if (manual && upgradeOverlay.hidden) showUpgradeDialog("checking");
+          if (manual) {
+            upgradeCheckWantsResult = true;
+            if (upgradeOverlay.hidden || upgradeDialogState !== "checking") {
+              showUpgradeDialog("checking");
+            }
+          }
           return;
         }
         upgradeCheckInFlight = true;
+        upgradeCheckWantsResult = !!manual;
         lastUpgradeCheckAt = Date.now();
         if (manual) showUpgradeDialog("checking");
-        fetch(APP_UPDATE_API_URL, {
-          headers: { "Accept": "application/vnd.github+json" },
-          cache: "no-store"
-        }).then(function (response) {
-          if (!response.ok) throw new Error("GitHub respondeu " + response.status);
-          return response.json();
-        }).then(function (release) {
-          upgradeCheckInFlight = false;
-          upgradeAutoAttempts = 0;
-          var tag = release && release.tag_name;
-          if (tag && isNewerVersion(tag, APP_VERSION)) {
-            var parts = versionParts(tag);
-            pendingUpgradeVersion = parts ? parts.join(".") : String(tag);
-            pendingUpgradeUrl = pickUpgradeApkUrl(release, pendingUpgradeVersion);
-            upgradeNowBtn.href = pendingUpgradeUrl;
-            if (manual) {
-              upgradeDismissedThisOpen = false;
-              showUpgradeDialog("available");
-            } else {
-              maybeShowUpgradePopup();
-            }
-          } else {
-            pendingUpgradeVersion = null;
-            pendingUpgradeUrl = null;
-            if (manual) showUpgradeDialog("current");
-          }
-        }).catch(function () {
-          upgradeCheckInFlight = false;
-          if (manual) {
+        var checkId = ++upgradeCheckSeq;
+        var settled = false;
+        var controller = null;
+        try {
+          if (window.AbortController) controller = new AbortController();
+        } catch (e) { controller = null; }
+        // Encerra esta consulta uma única vez. Resposta tardia (depois do
+        // tempo limite ou de uma consulta mais nova) é ignorada.
+        function settle() {
+          if (settled) return false;
+          settled = true;
+          clearTimeout(timeoutId);
+          if (checkId === upgradeCheckSeq) upgradeCheckInFlight = false;
+          return true;
+        }
+        function wantsResult() {
+          return upgradeCheckWantsResult || upgradeDialogState === "checking";
+        }
+        function failCheck() {
+          var showResult = wantsResult();
+          upgradeCheckWantsResult = false;
+          if (showResult) {
             showUpgradeDialog("error");
           } else if (upgradeAutoAttempts < 3) {
             upgradeAutoAttempts++;
@@ -5043,6 +5095,55 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               checkForAppUpdate(false);
             }, upgradeAutoAttempts * 8000);
           }
+        }
+        var timeoutId = setTimeout(function () {
+          if (!settle()) return;
+          if (controller) {
+            try { controller.abort(); } catch (e) { /* já expirou */ }
+          }
+          failCheck();
+        }, APP_UPDATE_TIMEOUT_MS);
+        var request;
+        try {
+          // Mesmo endereço de consulta de sempre, com parâmetro único e
+          // no-store para nenhuma camada devolver resposta em cache.
+          request = fetch(APP_UPDATE_API_URL + "?_=" + Date.now() + "-" + checkId, {
+            headers: { "Accept": "application/vnd.github+json" },
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined
+          });
+        } catch (e) {
+          if (settle()) failCheck();
+          return;
+        }
+        request.then(function (response) {
+          if (!response.ok) throw new Error("GitHub respondeu " + response.status);
+          return response.json();
+        }).then(function (release) {
+          if (!settle()) return;
+          upgradeAutoAttempts = 0;
+          var showResult = wantsResult();
+          upgradeCheckWantsResult = false;
+          var tag = release && release.tag_name;
+          if (tag && isNewerVersion(tag, APP_VERSION)) {
+            var parts = versionParts(tag);
+            pendingUpgradeVersion = parts ? parts.join(".") : String(tag);
+            pendingUpgradeUrl = pickUpgradeApkUrl(release, pendingUpgradeVersion);
+            upgradeNowBtn.href = pendingUpgradeUrl;
+            if (showResult) {
+              upgradeDismissedThisOpen = false;
+              showUpgradeDialog("available");
+            } else {
+              maybeShowUpgradePopup();
+            }
+          } else {
+            pendingUpgradeVersion = null;
+            pendingUpgradeUrl = null;
+            if (showResult) showUpgradeDialog("current");
+          }
+        }).catch(function () {
+          if (!settle()) return;
+          failCheck();
         });
       }
       function verifyUpdateManually() { checkForAppUpdate(true); }
