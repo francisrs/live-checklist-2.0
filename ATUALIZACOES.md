@@ -18,6 +18,7 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - Aviso de atualização: ao abrir, o aplicativo consulta o GitHub e, se houver uma versão mais nova publicada, mostra um pop-up "Atualização disponível" com botão para baixar o APK novo.
 - Mais respiro no topo da tela antes do botão "Falar a compra", que estava muito em cima no aplicativo instalado.
 - Correção do botão "Atualizar agora" do aviso de atualização: agora ele baixa o APK novo para a pasta Downloads e abre a instalação do Android.
+- Dentro do aplicativo já instalado no celular, o botão "Instalar APK" não aparece mais; ele continua visível só na página do navegador, para quem ainda não instalou.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 

@@ -23,6 +23,14 @@
         event.preventDefault();
         window.__installPromptEvent = event;
       });
+      // Dentro do APK já instalado, a ponte android-bridge.js (carregada
+      // antes deste script no aplicativo) marca window.__isAndroidApp e
+      // expõe window.AndroidNative. Nesse caso o botão "Instalar APK" e o
+      // texto dele somem: o aplicativo já está instalado. Na página do
+      // navegador, nada muda e o botão continua aparecendo.
+      if (window.__isAndroidApp || window.AndroidNative) {
+        document.documentElement.classList.add("is-android-app");
+      }
     </script>
     <style>
       :root {
@@ -137,6 +145,9 @@
       .apk-btn:active { transform: scale(.98); }
       .apk-btn svg { flex: none; }
       .apk-note { margin: 8px 0 0; font-size: .88rem; color: var(--muted); }
+      .apk-btn[hidden], .apk-note[hidden], .install-actions[hidden] { display: none; }
+      /* No APK já instalado, sem botão "Instalar APK" nem texto de apoio. */
+      .is-android-app .install-actions, .is-android-app .apk-note { display: none; }
 
       /* Grand total */
       .grand {
@@ -589,8 +600,8 @@
         <p id="status" role="status" aria-live="polite"></p>
         <p id="heard" aria-live="polite"></p>
         <p class="saved-note">As listas ficam salvas neste navegador, neste aparelho.</p>
-        <div class="install-actions">
-          <a class="apk-btn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk" rel="noopener">
+        <div class="install-actions" id="installActions">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -599,7 +610,7 @@
             Instalar aplicativo
           </button>
         </div>
-        <p class="apk-note">Aplicativo Android para instalar no celular e compartilhar com a família.</p>
+        <p class="apk-note" id="apkNote">Aplicativo Android para instalar no celular e compartilhar com a família.</p>
       </section>
 
       <section class="grand" aria-label="Total geral">
@@ -2598,6 +2609,17 @@
       // deste arquivo e o Chrome oferece "Instalar aplicativo". Onde esses
       // arquivos não existirem, tudo falha em silêncio e a página segue igual.
       (function setupInstall() {
+        // Dentro do APK já instalado (ponte android-bridge.js), o botão
+        // "Instalar APK" e o texto de apoio dele não aparecem. O script do
+        // cabeçalho já esconde pela classe is-android-app; aqui é a reserva
+        // caso a ponte só apareça depois. No navegador, segue aparecendo.
+        if (window.__isAndroidApp || window.AndroidNative) {
+          document.documentElement.classList.add("is-android-app");
+          ["installActions", "apkBtn", "apkNote"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.hidden = true;
+          });
+        }
         var installBtn = document.getElementById("installBtn");
         var deferredPrompt = window.__installPromptEvent || null;
         var alreadyInstalled =
@@ -2657,6 +2679,14 @@
       // versão vista neste aparelho e o pop-up não volta para ela. O botão
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
+        {
+          version: "2026-12-17.8",
+          date: "17/12/2026",
+          title: "Botão Instalar APK só no navegador",
+          topics: [
+            { title: "Sem botão repetido no aplicativo", text: "dentro do aplicativo já instalado no celular, o botão “Instalar APK” e o texto dele não aparecem mais, porque o aplicativo já está instalado. Na página do navegador, o botão continua aparecendo para quem ainda não instalou." }
+          ]
+        },
         {
           version: "2026-12-17.7",
           date: "17/12/2026",
@@ -2824,7 +2854,7 @@
       // desatualizado, o aviso volta. Sem internet, com a consulta
       // falhando ou já atualizado, não mostra nada.
       // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "1.5";
+      var APP_VERSION = "1.6";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeText = document.getElementById("upgradeText");
