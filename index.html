@@ -71,7 +71,12 @@
       }
       button, select, summary, input:not([type="checkbox"]) { min-height: 2.5rem; font: inherit; }
       button { cursor: pointer; }
-      .wrap { max-width: 1080px; margin: 0 auto; padding: 14px 14px 28px; }
+      .wrap {
+        max-width: 1080px; margin: 0 auto;
+        /* Respiro extra no topo (dois a três espaços) antes do botão
+           "Falar a compra", somado à área segura do aparelho. */
+        padding: calc(68px + env(safe-area-inset-top, 0px)) 14px 28px;
+      }
 
       /* Voice control */
       .voice {
@@ -2653,6 +2658,14 @@
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.6",
+          date: "17/12/2026",
+          title: "Botão “Falar a compra” mais para baixo",
+          topics: [
+            { title: "Respiro no topo", text: "o botão “Falar a compra” desceu um pouco e ganhou um respiro de dois a três espaços antes dele, para não ficar colado no topo da tela no aplicativo instalado." }
+          ]
+        },
+        {
           version: "2026-12-17.5",
           date: "17/12/2026",
           title: "Aviso de atualização do aplicativo",
@@ -2803,7 +2816,7 @@
       // desatualizado, o aviso volta. Sem internet, com a consulta
       // falhando ou já atualizado, não mostra nada.
       // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "1.3";
+      var APP_VERSION = "1.4";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeText = document.getElementById("upgradeText");
