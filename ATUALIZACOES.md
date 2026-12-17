@@ -3,6 +3,13 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 2.2: Perguntas Frequentes e menu
+
+- Perguntas Frequentes completas, com todas as funções do aplicativo por tópico e detalhes de como usar, no arquivo `PERGUNTAS-FREQUENTES.md` e dentro do aplicativo, buscáveis pela barra do topo.
+- Textos longos de instrução removidos da página; a página ficou só com o essencial.
+- Menu de três pontinhos ao lado do nome DESPENSA, com Perguntas Frequentes e Ver atualizações, pronto para novas subcategorias.
+- Fundo em verde oliva natural claro, mantendo as imagens de alimentos.
+
 ## 17/12/2026 - Versão 2.1: correções
 
 - Alinhamento do cabeçalho dos mercados corrigido: o botão "Marcar p/ voz" não fica mais por cima do selo de itens, em qualquer tamanho de tela e de fonte.

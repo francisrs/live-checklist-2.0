@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="DESPENSA: monte a lista de compras falando no microfone, digitando ou fotografando o produto com o preço, separada por supermercado, com quantidade, preço, subtotal de cada mercado, total geral, histórico de compras e exportação em PDF." />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FEF9EC" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1E1812" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E7EBCF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#22281A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -38,14 +38,14 @@
     <style>
       :root {
         color-scheme: light dark;
-        /* Paleta do conceito Voca: creme quente, verde-floresta,
-           marrom cacau e vermelho-alaranjado só nos destaques. */
-        --bg: #FEF9EC;
-        --surface: #ffffff;
-        --surface-2: #F5ECD7;
-        --ink: #3A2A21;
-        --muted: #7A6A5E;
-        --line: #E9DCC0;
+        /* Fundo verde-oliva natural claro, com os ramos de alimentos
+           por cima; cartões claros e texto escuro para leitura perfeita. */
+        --bg: #E7EBCF;
+        --surface: #FFFDF4;
+        --surface-2: #EFF2DC;
+        --ink: #33301F;
+        --muted: #66684F;
+        --line: #D3D9B4;
         --red: #234426;
         --red-ink: #FEF9EC;
         --gold: #CD4D29;
@@ -59,12 +59,12 @@
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #1E1812;
-          --surface: #2A211A;
-          --surface-2: #372B21;
-          --ink: #F5EBD9;
-          --muted: #B8A58F;
-          --line: #4A3A2C;
+          --bg: #22281A;
+          --surface: #2E3624;
+          --surface-2: #3A442D;
+          --ink: #F2F3E2;
+          --muted: #C2C8AA;
+          --line: #4D5A3E;
           --red: #8FC49A;
           --red-ink: #14250F;
           --gold: #F0936F;
@@ -157,7 +157,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
 
       /* Grand total */
       .grand {
-        margin-top: 14px; background: var(--ink); color: var(--bg);
+        margin-top: 14px; background: light-dark(#33301F, #F2F3E2); color: light-dark(#F7F8E8, #22281A);
         border-radius: 18px; padding: 14px 18px;
         display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px;
         justify-content: space-between;
@@ -871,6 +871,56 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .how p { margin: 10px 0; }
       footer { gap: 12px; margin-top: 20px; }
 
+
+      /* Menu de três pontinhos ao lado do nome DESPENSA */
+      .brand-row { display: flex; align-items: flex-start; gap: 8px; }
+      .brand-spacer { flex: none; width: 46px; }
+      .brand-row h1 { flex: 1; min-width: 0; }
+      .app-menu-wrap { position: relative; flex: none; width: 46px; }
+      #appMenuBtn {
+        width: 46px; height: 46px; min-height: 46px; border-radius: 50%;
+        border: 1px solid var(--line); background: var(--surface);
+        color: var(--ink); display: inline-flex; align-items: center;
+        justify-content: center; box-shadow: var(--shadow);
+      }
+      #appMenuBtn:active { transform: scale(.96); }
+      .app-menu {
+        position: absolute; top: calc(100% + 8px); right: 0; z-index: 46;
+        min-width: 230px; padding: 8px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 20px; box-shadow: 0 18px 44px rgba(38, 42, 20, .28);
+        display: grid; gap: 2px; text-align: left;
+      }
+      .app-menu[hidden] { display: none; }
+      .app-menu button {
+        border: 0; background: transparent; color: var(--ink);
+        text-align: left; font-weight: 700; min-height: 48px;
+        padding: 10px 14px; border-radius: 14px; width: 100%;
+      }
+      .app-menu button:hover, .app-menu button:focus-visible { background: var(--surface-2); }
+      body.faq-open { overflow: hidden; }
+      .faq-overlay {
+        position: fixed; inset: 0; z-index: 57;
+        background: rgba(34, 40, 26, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px 14px max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .faq-overlay[hidden] { display: none; }
+      .faq-dialog {
+        position: relative; width: min(100%, 600px);
+        max-height: calc(100dvh - 32px); overflow: hidden;
+        display: flex; flex-direction: column;
+        background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 26px;
+        box-shadow: 0 18px 50px rgba(34, 40, 26, .35);
+        padding: 20px 20px 12px;
+      }
+      .faq-dialog h2 { margin: 0 44px 0 0; font-size: 1.35rem; line-height: 1.2; }
+      .faq-dialog .faq-intro { margin: 6px 0; color: var(--muted); font-size: .92rem; }
+      .faq-dialog-body { overflow-y: auto; min-height: 0; padding-right: 2px; }
+      .voice { padding: 14px 18px; }
+      .active-note { margin-top: 0; }
+
       /* Fundo estilo Voca, desenhado aqui mesmo (CSS/SVG próprio):
          creme com textura de tecido/linho e ramos discretos de alimentos
          nos cantos — tomate-cereja, oliveira e folhas — em baixa
@@ -901,7 +951,19 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
   <body>
     <main class="wrap">
       <header class="brand">
-        <h1>DESPENSA<span class="brand-dot" aria-hidden="true">.</span></h1>
+        <div class="brand-row">
+          <span class="brand-spacer" aria-hidden="true"></span>
+          <h1>DESPENSA<span class="brand-dot" aria-hidden="true">.</span></h1>
+          <div class="app-menu-wrap">
+            <button id="appMenuBtn" type="button" aria-label="Abrir menu" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+            </button>
+            <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
+              <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
+              <button id="menuUpdatesBtn" type="button" role="menuitem">Ver atualizações</button>
+            </div>
+          </div>
+        </div>
         <p>Sua lista de compras por mercado: falando, digitando ou fotografando o produto com o preço.</p>
       </header>
 
@@ -933,21 +995,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       </div>
 
       <section class="voice" aria-label="Comando de voz">
-        <p class="example">
-          Diga o mercado primeiro: <b>“Krolow, arroz 5 quilos a 6 reais”</b>,
-          <b>“Aldo, feijão 2 quilos a 8 reais”</b> ou
-          <b>“Heling, leite 6 unidades por 30 reais”</b>.
-          Ele continua ouvindo item após item; diga <b>“parar”</b> para encerrar.
-          Se um mercado estiver <b>marcado no check</b>, fale só o item:
-          <b>“arroz 5 quilos a 6 reais”</b>.
-        </p>
         <p class="active-note" id="activeNote" aria-live="polite"></p>
         <p id="status" role="status" aria-live="polite"></p>
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
-        <p class="saved-note">As listas ficam salvas neste navegador, neste aparelho.</p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.1.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.2.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -979,7 +1032,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           </label>
           <button id="marketSaveBtn" type="submit">Adicionar supermercado</button>
           <button id="marketCancelBtn" type="button" class="ghost-btn" hidden>Cancelar edição</button>
-          <p class="form-hint">O supermercado aparece na lista de mercados, com o próprio check, subtotal e lista. Marque o check dele para falar no microfone só o item, sem dizer o nome do mercado. Se não informar a palavra curta, uso a última palavra do nome. Para editar ou remover um mercado, use os botões no cartão dele.</p>
+          <p class="form-hint">Sem a palavra curta, vale a última palavra do nome.</p>
         </form>
       </details>
 
@@ -1023,24 +1076,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         </form>
       </details>
 
-      <section class="how" aria-label="Como falar">
-        <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo. Num supermercado adicionado por você, vale a palavra curta que você cadastrou (ou a última palavra do nome).</p>
-        <p><b>Check do mercado:</b> toque em <b>Marcar p/ voz</b> num mercado e ele vira o mercado ativo: ao falar, diga só o item, a quantidade e o preço, sem o nome do mercado. Toque de novo para desmarcar, ou marque outro para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado. Em <b>Adicionar supermercado</b> você cadastra novos mercados; nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado.</p>
-        <p><b>Preço:</b> “a 6 reais” é o valor por quilo/unidade; “por 30 reais” é o total do item. Também pode falar só o valor no fim, sem “a” nem “por”: “um quilo de farinha quinze reais” entra como farinha, 1 kg, R$ 15,00, e o valor é o total daquela quantidade. Exemplo: “Krolow, arroz 5 quilos a 6 reais o quilo”.</p>
-        <p><b>Barra de cima:</b> o campo de adicionar item, o botão de <b>foto</b> e o <b>microfone</b> ficam fixos no topo enquanto você rola a página. No campo, digite só o item (“leite”) ou a frase inteira (“arroz 5 quilos a 6 reais”); ele entra no mercado marcado no check, ou no primeiro mercado se nenhum estiver marcado.</p>
-        <p><b>Foto do produto:</b> toque na câmera, fotografe o produto junto da etiqueta de preço e o aplicativo lê o nome e o preço da foto neste aparelho. Confira e corrija na tela de conferência antes de adicionar. Se a leitura não conseguir, a mesma tela abre para você preencher à mão. A primeira leitura baixa o leitor de texto e precisa de internet.</p>
-        <p><b>Item genérico e escolha habitual:</b> ao falar ou digitar só “leite”, “queijo”, “arroz”, “café”, “açúcar”, “óleo”, “farinha”, “ovos”, “frango” ou “carne”, o aplicativo pergunta o tipo e o tamanho com botões, sempre com a opção de adicionar do jeito que está. A escolha fica lembrada: da próxima vez ele já preenche sozinho, avisa que foi a sua escolha habitual e oferece o botão para trocar.</p>
-        <p><b>Organizar a tela:</b> toque no nome de um mercado para contrair ou expandir a lista dele; contraído, ele mostra a quantidade de itens e o subtotal. Para remover um item, deslize ele para a esquerda e toque em <b>Remover</b> (ou deslize até o fim).</p>
-        <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as listas de todos os mercados, separadas por mercado, com subtotal de cada uma e o total geral. Exportar custa <b>R$ 1,00 via Pix</b> por PDF: a tela de pagamento mostra a chave Pix com um botão para copiar; depois de pagar pelo seu banco, toque em <b>Já paguei, exportar PDF</b>.</p>
-        <p><b>Histórico de compras:</b> ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. Depois é só abrir o histórico, escolher uma compra e tocar em <b>Usar esta compra</b> para os itens voltarem às listas com os mesmos preços. As etiquetas de porcentagem mostram quanto o preço de cada item (e o total) mudou em relação à compra anterior, para acompanhar a inflação.</p>
-      </section>
-
-      <section class="faq-panel" id="faqPanel" aria-label="Perguntas frequentes">
-        <h2>Perguntas frequentes</h2>
-        <p class="faq-intro">Toque numa pergunta para abrir a resposta. Também dá para pesquisar na barra “Perguntas frequentes”, lá em cima.</p>
-        <div id="faqList"></div>
-      </section>
-
       <footer>
         <button class="ghost-btn" id="downloadBtn" type="button">Baixar este arquivo (index.html)</button>
         <span class="footer-actions">
@@ -1069,7 +1104,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
 
       <section class="history-panel" id="historyPanel" hidden aria-label="Histórico de compras">
         <h2>Histórico de compras</h2>
-        <p class="history-intro">Cada compra exportada em PDF ou limpa das listas fica guardada aqui, neste aparelho, com data, preço de cada item, subtotal de cada mercado e total geral. Toque numa compra para ver os itens; <b>Usar esta compra</b> traz tudo de volta às listas com os mesmos preços, e o <b>+</b> ao lado de um item traz só aquele item. As porcentagens comparam com a compra anterior, para acompanhar a inflação.</p>
+        <p class="history-intro">Compras exportadas ou limpas ficam guardadas aqui. Toque numa compra para ver os itens.</p>
         <p id="historyStatus" role="status" aria-live="polite"></p>
         <div id="historyList"></div>
       </section>
@@ -1079,6 +1114,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <span id="updatesVersion"></span>
       </p>
     </main>
+
+    <div class="faq-overlay" id="faqOverlay" hidden>
+      <div class="faq-dialog" role="dialog" aria-modal="true" aria-labelledby="faqTitle">
+        <button class="pix-close" id="faqCloseBtn" type="button" aria-label="Fechar as perguntas frequentes">×</button>
+        <h2 id="faqTitle">Perguntas Frequentes</h2>
+        <p class="faq-intro">Toque num tópico para abrir a resposta. Também dá para buscar na barra “Perguntas frequentes”, no topo da página.</p>
+        <div class="faq-dialog-body" id="faqList"></div>
+      </div>
+    </div>
 
     <div class="choice-overlay" id="vagueOverlay" hidden>
       <div class="choice-dialog" role="dialog" aria-modal="true" aria-labelledby="vagueTitle">
@@ -1173,7 +1217,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.1.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.2.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -1977,13 +2021,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
 
           var say = el("p", "say");
           if (isActive) {
-            say.appendChild(document.createTextNode("Marcado no check: fale só "));
-            say.appendChild(el("b", null, "“" + marketItemExample(m) + "”"));
-            say.appendChild(document.createTextNode("."));
+            say.textContent = "Marcado p/ voz: fale só o item.";
           } else {
-            say.appendChild(document.createTextNode("Na voz, diga só "));
+            say.appendChild(document.createTextNode("Na voz: "));
             say.appendChild(el("b", null, "“" + m.say + "”"));
-            say.appendChild(document.createTextNode(" — ou marque no check e fale só o item."));
           }
           var bodyWrap = el("div", "market-body");
           var bodyInner = el("div", "market-body-inner");
@@ -2015,11 +2056,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           bodyInner.appendChild(sub);
 
           if (!mine.length) {
-            var empty = el("p", "empty");
-            empty.appendChild(document.createTextNode("Nenhum item ainda. Diga "));
-            empty.appendChild(el("b", null, "“" + (isActive ? marketItemExample(m) : marketExample(m)) + "”"));
-            empty.appendChild(document.createTextNode("."));
-            bodyInner.appendChild(empty);
+            bodyInner.appendChild(el("p", "empty", "Nenhum item ainda."));
           } else {
             var ul = el("ul", "items");
             mine.forEach(function (it) {
@@ -2081,17 +2118,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           " · " + MARKETS.length + (MARKETS.length === 1 ? " mercado" : " mercados");
         var active = marketById(activeMarketId);
         if (active) {
-          activeNoteEl.textContent = "Mercado marcado no check: " + active.name +
-            ". Ao falar, diga só o item — por exemplo “" + marketItemExample(active) +
-            "”. Se disser o nome de outro mercado, o item vai para ele.";
+          activeNoteEl.textContent = "Mercado marcado: " + active.name + " — fale só o item.";
           activeNoteEl.className = "active-note on";
         } else if (MARKETS.length) {
-          activeNoteEl.textContent = "Nenhum mercado marcado: diga o nome do mercado primeiro, " +
-            "ou marque um no check para falar só o item.";
+          activeNoteEl.textContent = "Nenhum mercado marcado: diga o nome do mercado ao falar.";
           activeNoteEl.className = "active-note";
         } else {
-          activeNoteEl.textContent = "Nenhum supermercado cadastrado. Adicione um em " +
-            "“Adicionar supermercado”, abaixo das listas.";
+          activeNoteEl.textContent = "Nenhum supermercado cadastrado ainda.";
           activeNoteEl.className = "active-note";
         }
         syncMarketOptions();
@@ -3031,87 +3064,199 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       });
 
       // ---- Perguntas frequentes ----
-      // Para trocar as perguntas depois, é só editar esta lista: cada
-      // pergunta tem "q" (pergunta), "a" (resposta) e "keys" (palavras
-      // extras que a pesquisa também encontra). A barra de pesquisa lá
-      // em cima filtra esta mesma lista e a seção no final da página
-      // mostra todas.
+      // Conteúdo completo de todas as funções, por tópico. Para trocar
+      // depois, é só editar esta lista: "q" é o tópico, "a" a resposta e
+      // "keys" palavras extras que a pesquisa também encontra. A barra
+      // do topo busca nesta lista e abre o tópico certo; o menu de três
+      // pontinhos, ao lado do nome DESPENSA, abre a tela com todos.
       var FAQ_ITEMS = [
         { q: "Como falo a compra no microfone?",
-          a: "Toque em Falar, na barra de cima, e diga o mercado, o item, a quantidade e o preço, um item após o outro: “Krolow, arroz 5 quilos a 6 reais”. Ele continua ouvindo item após item; diga “parar” ou toque em Falar de novo para encerrar. “A 6 reais” é o preço por quilo/unidade e “por 30 reais” é o total do item. Também pode falar só o valor no fim: “um quilo de farinha quinze reais”.",
-          keys: "voz microfone falar ditar preco quantidade" },
+          a: "Toque em “Falar”, na barra de cima, e diga o mercado primeiro, depois o item, a quantidade e o preço: “Krolow, arroz 5 quilos a 6 reais”, “Aldo, feijão 2 quilos a 8 reais”, “Heling, leite 6 unidades por 30 reais”. Ele continua ouvindo item após item; diga “parar” ou toque em “Falar” de novo para encerrar. O que foi ouvido aparece na tela, e cada item entra direto na lista do mercado falado.",
+          keys: "voz microfone falar ditar ouvir parar" },
+        { q: "Quais são os nomes curtos dos mercados na voz?",
+          a: "“Krolow” vai para o Macro Atacado Krolow. “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão. “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo. Num supermercado adicionado por você, vale a palavra curta que você cadastrou, ou a última palavra do nome se não cadastrou nenhuma.",
+          keys: "nome curto krolow aldo atacadao heling tolof croft eling" },
         { q: "O que é marcar um mercado no check?",
-          a: "Toque em “Marcar p/ voz” no cartão de um mercado e ele vira o mercado ativo: ao falar, você diz só o item, a quantidade e o preço, sem o nome do mercado. Toque de novo para desmarcar, ou marque outro para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado.",
-          keys: "check ativo mercado voz marcar" },
+          a: "Toque em “Marcar p/ voz” no cartão de um mercado e ele vira o mercado ativo. Aí, ao falar, diga só o item, a quantidade e o preço, sem o nome do mercado: “arroz 5 quilos a 6 reais”. Toque de novo para desmarcar, ou marque outro mercado para trocar. Se você disser o nome de outro mercado, o item vai para o mercado falado, mesmo com um mercado marcado. O item digitado na barra de cima também entra no mercado marcado.",
+          keys: "check ativo mercado voz marcar desmarcar" },
+        { q: "Como falo o preço?",
+          a: "“A 6 reais” é o valor por quilo ou por unidade: “arroz 5 quilos a 6 reais” dá R$ 30,00. “Por 30 reais” é o total do item, seja qual for a quantidade. Também pode falar só o valor no fim, sem “a” nem “por”: “um quilo de farinha quinze reais” entra como farinha, 1 kg, R$ 15,00, e o valor é o total daquela quantidade. Centavos funcionam: “quinze reais e cinquenta centavos”.",
+          keys: "preco valor reais centavos quilo unidade total" },
         { q: "Como adiciono um item digitando?",
-          a: "Use o campo da barra fixa no topo: digite só o item (“leite”) ou a frase inteira (“arroz 5 quilos a 6 reais”) e toque no botão +. O item entra no mercado marcado no check, ou no primeiro mercado se nenhum estiver marcado. Para corrigir um item já lançado, toque no lápis ao lado dele.",
-          keys: "digitar escrever campo adicionar corrigir lapis" },
+          a: "Na barra fixa de cima, digite no campo “Adicionar item…” só o item, como “leite”, ou a frase inteira, como “arroz 5 quilos a 6 reais”, e toque no botão de mais. O item entra no mercado marcado no check, ou no primeiro mercado se nenhum estiver marcado. Para lançar com calma, abra “Digitar ou corrigir item” no final da página e escolha mercado, quantidade, unidade e valor unitário.",
+          keys: "digitar escrever campo adicionar teclado frase" },
         { q: "Por que o aplicativo perguntou o tipo do leite?",
-          a: "Quando você fala ou digita só o nome genérico de itens como leite, queijo, arroz, café, açúcar, óleo, farinha, ovos, frango ou carne, ele pergunta o tipo e o tamanho com botões, sempre com a opção de adicionar do jeito que está. A escolha fica lembrada como a sua escolha habitual: da próxima vez ele já preenche sozinho, avisa, e o botão “Trocar escolha habitual” permite mudar.",
-          keys: "generico vago tipo tamanho habitual leite queijo escolha" },
+          a: "Porque “leite” sozinho é um item genérico. Ao falar ou digitar só “leite”, “queijo”, “arroz”, “café”, “açúcar”, “óleo”, “farinha”, “ovos”, “frango” ou “carne”, o aplicativo pergunta o tipo e o tamanho com botões em português, sempre com a opção “Adicionar do jeito que está” e a de cancelar. Se você já falou quantidade ou preço, eles são aproveitados.",
+          keys: "generico vago tipo tamanho leite queijo arroz cafe" },
+        { q: "O que é a escolha habitual?",
+          a: "É a sua escolha lembrada. Quando você escolhe, por exemplo, leite integral de 1 litro e deixa marcada a opção de usar da próxima vez, o aplicativo guarda. Da próxima vez que você falar só “leite”, ele já preenche sozinho, avisa na tela que foi a sua escolha habitual e oferece o botão “Trocar escolha habitual” para mudar quando quiser.",
+          keys: "habitual lembrada escolha trocar preferencia" },
         { q: "Como uso a câmera para adicionar um produto?",
-          a: "Toque no botão de foto na barra de cima e fotografe o produto junto da etiqueta de preço. O aplicativo lê o nome e o preço da foto neste aparelho e mostra uma tela de conferência: confira item, quantidade, preço e mercado, corrija se precisar e toque em “Adicionar à lista”. Se a leitura não conseguir, a mesma tela abre para preencher à mão. A primeira leitura baixa o leitor de texto e precisa de internet.",
-          keys: "camera foto fotografar preco etiqueta ocr ler" },
-        { q: "Como removo um item ou contraio um mercado?",
-          a: "Deslize o item para a esquerda e toque em Remover, ou deslize até o fim para remover direto. Também dá para tocar no × ao lado do item. Para contrair ou expandir a lista de um mercado, toque no nome dele; contraído, ele mostra a quantidade de itens e o subtotal.",
-          keys: "remover apagar deslizar contrair expandir mercado item" },
-        { q: "Como exporto a compra em PDF?",
-          a: "No final da página, toque em “Exportar PDF”. Exportar custa R$ 1,00 via Pix por PDF: a tela de pagamento mostra a chave Pix com botão para copiar; pague pelo aplicativo do seu banco e toque em “Já paguei, exportar PDF”. O PDF sai com as listas separadas por mercado, subtotal de cada uma e o total geral, e a compra fica guardada no histórico.",
-          keys: "exportar pdf pix pagar baixar" },
-        { q: "Como importo um PDF de volta para as listas?",
-          a: "No final da página, toque em “Importar PDF” e escolha o arquivo. A importação funciona apenas com PDFs salvos pelo próprio aplicativo Despensa, inclusive os antigos, de quando ele se chamava Compras por Mercado. As listas voltam montadas com mercados, itens, quantidades e preços; se já houver itens, ele pede confirmação antes de substituir.",
-          keys: "importar pdf voltar restaurar arquivo" },
-        { q: "Para que serve o histórico de compras?",
-          a: "Ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. As etiquetas de porcentagem mostram quanto cada preço mudou em relação à compra anterior, para acompanhar a inflação. Dá para usar uma compra antiga de novo, inteira ou item a item pelo botão +.",
-          keys: "historico inflacao preco anterior compra antiga" },
+          a: "Toque no botão de câmera na barra de cima e fotografe o produto junto da etiqueta de preço. O aplicativo lê o nome e o preço da foto no próprio aparelho e abre uma tela de conferência, onde você corrige item, quantidade, preço e mercado antes de tocar em “Adicionar à lista”. Se a leitura não conseguir, a mesma tela abre para preencher à mão. Na primeira leitura, o leitor de texto baixa da internet, então precisa de conexão uma vez. Etiqueta torta, borrada ou com reflexo pode ler errado: confira sempre.",
+          keys: "camera foto fotografar preco etiqueta ler ocr" },
+        { q: "Como marco e desmarco itens no carrinho?",
+          a: "Toque na caixinha ao lado do item para marcar que já pegou no mercado: o item fica riscado. Toque de novo para desmarcar. Marcar não muda os valores: o subtotal de cada mercado e o total geral continuam somando todos os itens da lista, marcados ou não.",
+          keys: "carrinho marcar desmarcar riscado peguei comprado" },
+        { q: "Como edito quantidade, unidade ou preço de um item?",
+          a: "Toque no lápis ao lado do item. Abre “Digitar ou corrigir item” já preenchido: altere mercado, nome, quantidade, unidade ou valor unitário e toque em “Salvar correção”. O total do item, o subtotal do mercado e o total geral recalculam na hora. Repetir um item já lançado no mesmo mercado, falando ou digitando, também atualiza a quantidade e o valor dele.",
+          keys: "editar corrigir lapis quantidade unidade preco valor" },
+        { q: "Como removo um item?",
+          a: "Deslize o item para a esquerda e toque em “Remover”, ou deslize até o fim para remover direto. Também dá para tocar no × ao lado do item. O subtotal e o total geral se ajustam sozinhos.",
+          keys: "remover apagar excluir deslizar item" },
+        { q: "Como contraio e expando um mercado?",
+          a: "Toque no nome do mercado ou na setinha ao lado dele. Contraído, o cartão mostra só o nome, a quantidade de itens e o subtotal, ganhando espaço na tela. Toque de novo para expandir e ver os itens. O aplicativo lembra quais mercados ficaram contraídos.",
+          keys: "contrair expandir fechar abrir mercado seta" },
         { q: "Como adiciono, edito ou removo um supermercado?",
-          a: "Em “Adicionar supermercado”, abaixo das listas, cadastre o nome completo e a palavra curta para falar na voz. Nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado. Remover um mercado apaga também os itens da lista dele, mas o histórico de compras antigas continua guardado.",
-          keys: "supermercado adicionar editar remover cadastrar" },
+          a: "Em “Adicionar supermercado”, abaixo das listas, cadastre o nome completo e a palavra curta para falar na voz; o mercado novo aparece com a própria lista, subtotal e botão de check. Nos botões de cada cartão dá para editar nome e palavra curta ou remover o mercado. Remover apaga também os itens da lista dele, e o aplicativo pede confirmação antes. O histórico de compras antigas continua guardado mesmo se o mercado for removido.",
+          keys: "supermercado adicionar editar remover cadastrar mercado novo" },
+        { q: "Para que serve o subtotal e o total geral?",
+          a: "Cada mercado mostra o subtotal da sua lista, somando quantidade vezes preço de cada item. O cartão “Total geral”, no topo das listas, soma todos os mercados e mostra quantos itens há nas listas. Assim você sabe quanto vai gastar em cada mercado e no total antes de sair de casa.",
+          keys: "subtotal total geral soma gasto" },
+        { q: "Como exporto a compra em PDF?",
+          a: "No final da página, toque em “Exportar PDF”. O PDF sai separado por mercado, com item, quantidade, preço, subtotal de cada mercado e total geral. Exportar custa R$ 1,00 via Pix por PDF: a tela de pagamento mostra a chave Pix com botão para copiar; pague pelo aplicativo do seu banco e toque em “Já paguei, exportar PDF”. Cada pagamento libera um PDF. Exporte antes de limpar as listas: a compra também fica guardada no histórico.",
+          keys: "exportar pdf pix pagar baixar documento" },
+        { q: "O que é o botão Desenvolvedor na tela de pagamento?",
+          a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
+          keys: "desenvolvedor senha dono acesso gratis" },
+        { q: "Como importo um PDF de volta para as listas?",
+          a: "No final da página, toque em “Importar PDF” e escolha o arquivo. A importação funciona apenas com PDFs salvos pelo próprio aplicativo DESPENSA, inclusive os antigos, de quando ele se chamava Compras por Mercado, como está escrito no PDF exportado. As listas voltam montadas por mercado, com itens, quantidades e preços, prontas para marcar e desmarcar. Se já houver itens nas listas, o aplicativo pede confirmação antes de substituir.",
+          keys: "importar pdf voltar restaurar arquivo trazer" },
+        { q: "Para que serve o histórico de compras?",
+          a: "Ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. Em “Histórico de compras”, no final da página, toque numa compra para ver os itens, use “Usar esta compra” para tudo voltar às listas com os mesmos preços, ou o botão + ao lado de um item para trazer só ele. As etiquetas de porcentagem mostram quanto o preço de cada item, e o total, mudou em relação à compra anterior, para acompanhar a inflação.",
+          keys: "historico inflacao compra antiga preco anterior porcentagem" },
+        { q: "Como limpo as listas?",
+          a: "No final da página, toque em “Limpar todas as listas” e confirme tocando de novo. Antes de limpar, a compra é guardada no histórico, então dá para recuperar depois em “Histórico de compras”. Exportar o PDF antes também guarda a compra.",
+          keys: "limpar apagar listas zerar recomecar" },
         { q: "Onde ficam salvas as listas?",
-          a: "As listas, os mercados, o histórico e a sua escolha habitual ficam salvos neste aparelho, neste navegador ou aplicativo, e continuam lá ao reabrir. Para levar a compra para outro celular, exporte o PDF aqui e importe lá pelo botão “Importar PDF”.",
-          keys: "salvo aparelho celular navegador trocar backup" },
+          a: "As listas, os mercados, o mercado marcado, a escolha habitual e o histórico ficam salvos neste aparelho, neste navegador ou aplicativo, e continuam lá ao fechar e reabrir. Limpar os dados do navegador ou desinstalar o aplicativo apaga esses dados. Para levar a compra para outro celular, exporte o PDF aqui e importe lá pelo botão “Importar PDF”.",
+          keys: "salvo aparelho celular navegador backup trocar dados" },
+        { q: "Como instalo o aplicativo no celular?",
+          a: "Na página do aplicativo, toque em “Instalar APK” para baixar o aplicativo Android, ou em “Instalar aplicativo” para instalar pelo Chrome. Ao instalar fora da Play Store, o Android pode mostrar um aviso de segurança do Play Protect: toque em instalar mesmo assim. Quem já tem uma versão anterior pode instalar por cima, sem perder as listas. Dentro do aplicativo já instalado, o botão de instalar não aparece.",
+          keys: "instalar apk android chrome play protect baixar" },
         { q: "Como atualizo o aplicativo?",
-          a: "Quando sair uma versão nova, ao abrir aparece o aviso “Atualização disponível”: toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder listas e histórico. O botão “Ver atualizações”, no final da página, mostra o que mudou em cada versão.",
-          keys: "atualizar atualizacao versao novidades" }
+          a: "Quando houver versão nova, ao abrir aparece o aviso “Atualização disponível”. Toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se tocar em “Depois”, o aviso volta na próxima abertura. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu de três pontinhos ou no final da página.",
+          keys: "atualizar atualizacao versao nova novidades" },
+        { q: "O microfone fica ligado sem eu usar?",
+          a: "Não. O microfone só ativa quando você toca em “Falar” e concede a permissão, e para quando você diz “parar” ou toca de novo. Ninguém acessa o seu microfone pelo aplicativo. O Android mostra um indicador enquanto ele está em uso, e a permissão pode ser revogada a qualquer momento nas configurações do celular. A transcrição da voz usa o serviço de voz do aparelho durante o ditado iniciado por você.",
+          keys: "microfone privacidade permissao ligado seguranca" },
+        { q: "Preciso de internet para usar?",
+          a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet.",
+          keys: "internet offline conexao rede wifi dados" }
       ];
       var faqSearch = document.getElementById("faqSearch");
       var faqClearBtn = document.getElementById("faqClearBtn");
       var faqResults = document.getElementById("faqResults");
       var faqList = document.getElementById("faqList");
+      var faqOverlay = document.getElementById("faqOverlay");
+      var faqCloseBtn = document.getElementById("faqCloseBtn");
+      var appMenuBtn = document.getElementById("appMenuBtn");
+      var appMenu = document.getElementById("appMenu");
+      var faqReturnFocus = null;
+      var faqLastFound = [];
 
-      function faqItemEl(item) {
+      function faqItemEl(item, index) {
         var details = el("details", "faq-item");
+        details.dataset.faqIndex = index;
         details.appendChild(el("summary", null, item.q));
         details.appendChild(el("p", null, item.a));
         return details;
       }
-      FAQ_ITEMS.forEach(function (item) { faqList.appendChild(faqItemEl(item)); });
+      FAQ_ITEMS.forEach(function (item, index) { faqList.appendChild(faqItemEl(item, index)); });
+
+      function closeAppMenu() {
+        appMenu.hidden = true;
+        appMenuBtn.setAttribute("aria-expanded", "false");
+      }
+      appMenuBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var opening = appMenu.hidden;
+        appMenu.hidden = !opening;
+        appMenuBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+        if (opening) document.getElementById("menuFaqBtn").focus();
+      });
+      document.addEventListener("click", function (ev) {
+        if (!appMenu.hidden && !appMenu.contains(ev.target)) closeAppMenu();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !appMenu.hidden) {
+          closeAppMenu();
+          appMenuBtn.focus();
+        }
+      });
+      document.getElementById("menuFaqBtn").addEventListener("click", function () {
+        closeAppMenu();
+        openFaq(null, appMenuBtn);
+      });
+      document.getElementById("menuUpdatesBtn").addEventListener("click", function () {
+        closeAppMenu();
+        openUpdates(true, appMenuBtn);
+      });
+
+      function openFaq(topicIndex, returnFocus) {
+        faqReturnFocus = returnFocus || document.activeElement;
+        faqOverlay.hidden = false;
+        document.body.classList.add("faq-open");
+        var items = faqList.querySelectorAll(".faq-item");
+        items.forEach(function (details, index) {
+          details.open = topicIndex != null && index === topicIndex;
+        });
+        if (topicIndex != null && items[topicIndex]) {
+          items[topicIndex].scrollIntoView({ block: "start" });
+          var summary = items[topicIndex].querySelector("summary");
+          if (summary) summary.focus({ preventScroll: true });
+        } else {
+          faqList.scrollTop = 0;
+          try { faqCloseBtn.focus({ preventScroll: true }); }
+          catch (e) { faqCloseBtn.focus(); }
+        }
+      }
+      function closeFaq() {
+        if (faqOverlay.hidden) return;
+        faqOverlay.hidden = true;
+        document.body.classList.remove("faq-open");
+        if (faqReturnFocus && faqReturnFocus.focus) faqReturnFocus.focus();
+        faqReturnFocus = null;
+      }
+      faqCloseBtn.addEventListener("click", closeFaq);
+      faqOverlay.addEventListener("click", function (ev) {
+        if (ev.target === faqOverlay) closeFaq();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !faqOverlay.hidden) closeFaq();
+      });
 
       function renderFaqResults() {
         var query = norm(faqSearch.value).trim();
         faqClearBtn.hidden = !faqSearch.value;
+        faqLastFound = [];
         if (!query) {
           faqResults.hidden = true;
           faqResults.innerHTML = "";
           return;
         }
         var terms = query.split(/\s+/).filter(Boolean);
-        var found = FAQ_ITEMS.filter(function (item) {
+        FAQ_ITEMS.forEach(function (item, index) {
           var haystack = norm(item.q + " " + item.a + " " + (item.keys || ""));
-          return terms.every(function (term) { return haystack.indexOf(term) >= 0; });
+          if (terms.every(function (term) { return haystack.indexOf(term) >= 0; })) {
+            faqLastFound.push(index);
+          }
         });
         faqResults.innerHTML = "";
         faqResults.appendChild(el("p", "faq-results-head",
-          found.length
-            ? found.length + (found.length === 1 ? " pergunta encontrada" : " perguntas encontradas") +
-              " — toque para abrir a resposta"
+          faqLastFound.length
+            ? faqLastFound.length + (faqLastFound.length === 1 ? " pergunta encontrada" : " perguntas encontradas") +
+              " — a primeira já vem aberta"
             : "Nenhuma pergunta encontrada"));
-        if (!found.length) {
+        if (!faqLastFound.length) {
           faqResults.appendChild(el("p", "faq-none",
             "Tente outra palavra, como “pdf”, “câmera”, “microfone” ou “histórico”. " +
-            "Todas as perguntas estão na seção “Perguntas frequentes”, no final da página."));
+            "Todos os tópicos estão em “Perguntas Frequentes”, no menu de três pontinhos ao lado do nome DESPENSA."));
         }
-        found.forEach(function (item) { faqResults.appendChild(faqItemEl(item)); });
+        faqLastFound.forEach(function (index, position) {
+          var details = faqItemEl(FAQ_ITEMS[index], index);
+          if (position === 0) details.open = true;
+          faqResults.appendChild(details);
+        });
         faqResults.hidden = false;
       }
       faqSearch.addEventListener("input", renderFaqResults);
@@ -3119,6 +3264,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (ev.key === "Escape") {
           faqSearch.value = "";
           renderFaqResults();
+        } else if (ev.key === "Enter" && faqLastFound.length) {
+          ev.preventDefault();
+          openFaq(faqLastFound[0], faqSearch);
         }
       });
       faqClearBtn.addEventListener("click", function () {
@@ -4347,6 +4495,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.13",
+          date: "17/12/2026",
+          title: "DESPENSA 2.2: perguntas frequentes completas, menu e fundo oliva",
+          topics: [
+            { title: "Perguntas Frequentes completas", text: "todas as funções do aplicativo agora estão explicadas por tópico nas Perguntas Frequentes: falar no microfone, nomes curtos dos mercados, check do mercado, como falar o preço, adicionar digitando, item genérico, escolha habitual, câmera, marcar no carrinho, editar, remover deslizando, contrair mercado, supermercados, subtotal e total, exportar e importar PDF, histórico e inflação, limpar, onde ficam salvas as listas, instalar, atualizar, privacidade do microfone e internet." },
+            { title: "Menu de três pontinhos", text: "ao lado do nome DESPENSA, no topo, o menu de três pontinhos abre as Perguntas Frequentes e as atualizações. A barra de pesquisa “Perguntas frequentes” continua no topo: digite uma palavra e o tópico certo já vem aberto." },
+            { title: "Página mais limpa", text: "os textos longos de instrução saíram da página, porque agora tudo está nas Perguntas Frequentes buscáveis. Ficou só o essencial: barra de adicionar, total geral e as listas dos mercados." },
+            { title: "Fundo verde-oliva", text: "o fundo do aplicativo mudou para um verde-oliva natural claro, mantendo as imagens dos ramos de alimentos e a leitura perfeita dos cartões e textos, no modo claro e no escuro." }
+          ]
+        },
+        {
           version: "2026-12-17.12",
           date: "17/12/2026",
           title: "DESPENSA 2.1: alinhamento dos mercados e download da atualização",
@@ -4563,7 +4722,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // desatualizado, o aviso volta. Sem internet, com a consulta
       // falhando ou já atualizado, não mostra nada.
       // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "2.1";
+      var APP_VERSION = "2.2";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeText = document.getElementById("upgradeText");
