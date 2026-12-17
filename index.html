@@ -2658,6 +2658,14 @@
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.7",
+          date: "17/12/2026",
+          title: "Correção da atualização do aplicativo",
+          topics: [
+            { title: "Botão Atualizar agora corrigido", text: "o botão “Atualizar agora” do aviso “Atualização disponível” passou a baixar o aplicativo novo e abrir a instalação, para instalar por cima do aplicativo atual sem perder as listas e o histórico." }
+          ]
+        },
+        {
           version: "2026-12-17.6",
           date: "17/12/2026",
           title: "Botão “Falar a compra” mais para baixo",
@@ -2816,7 +2824,7 @@
       // desatualizado, o aviso volta. Sem internet, com a consulta
       // falhando ou já atualizado, não mostra nada.
       // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "1.4";
+      var APP_VERSION = "1.5";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeText = document.getElementById("upgradeText");

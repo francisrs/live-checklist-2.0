@@ -17,6 +17,7 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - Acesso de desenvolvedor na tela de pagamento, com usuário e senha, para exportar o PDF sem pagar.
 - Aviso de atualização: ao abrir, o aplicativo consulta o GitHub e, se houver uma versão mais nova publicada, mostra um pop-up "Atualização disponível" com botão para baixar o APK novo.
 - Mais respiro no topo da tela antes do botão "Falar a compra", que estava muito em cima no aplicativo instalado.
+- Correção do botão "Atualizar agora" do aviso de atualização: agora ele baixa o APK novo para a pasta Downloads e abre a instalação do Android.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 
