@@ -186,6 +186,13 @@
         background: transparent; border: 1px solid var(--line); color: var(--ink);
         border-radius: 999px; padding: 9px 18px; font-weight: 600; min-height: 42px;
       }
+      .pdf-btn {
+        background: var(--red); color: var(--red-ink); border: 0;
+        border-radius: 999px; padding: 9px 22px; font-weight: 700; min-height: 42px;
+        display: inline-flex; align-items: center; gap: 8px;
+      }
+      .pdf-btn:active { transform: scale(.98); }
+      .footer-actions { display: flex; flex-wrap: wrap; gap: 10px; }
       #clearBtn.armed { border-color: var(--danger); color: var(--danger); }
       .how { margin-top: 14px; color: var(--muted); font-size: .9rem; }
       .how p { margin: 6px 0; }
@@ -261,11 +268,18 @@
       <section class="how" aria-label="Como falar">
         <p><b>Nomes curtos na voz:</b> “Krolow” vai para o Macro Atacado Krolow; “Aldo” ou “atacadão” vai para o Macro Atacadão do Povão; “Heling” vai para o Super Heling. Se a transcrição sair “Tolof”, “Croft”, “Eling” ou “Elling”, o item ainda cai no mercado certo.</p>
         <p><b>Preço:</b> “a 6 reais” é o valor por quilo/unidade; “por 30 reais” é o total do item. Exemplo: “Krolow, arroz 5 quilos a 6 reais o quilo”.</p>
+        <p><b>Antes de limpar:</b> toque em <b>Exportar PDF</b> para baixar as três listas separadas por mercado, com subtotal de cada uma e o total geral.</p>
       </section>
 
       <footer>
         <button class="ghost-btn" id="downloadBtn" type="button">Baixar este arquivo (index.html)</button>
-        <button class="ghost-btn" id="clearBtn" type="button">Limpar as três listas</button>
+        <span class="footer-actions">
+          <button class="pdf-btn" id="pdfBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+            Exportar PDF
+          </button>
+          <button class="ghost-btn" id="clearBtn" type="button">Limpar as três listas</button>
+        </span>
       </footer>
     </main>
 
@@ -906,6 +920,242 @@
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
         setStatus("Arquivo index.html baixado, pronto para o repositório no GitHub.", "ok");
+      });
+
+      // ---- PDF export (gerado no próprio aparelho, sem biblioteca externa) ----
+      // PDF EXPORT START
+      function pdfClean(s) {
+        return String(s == null ? "" : s)
+          .replace(/\u00a0/g, " ")
+          .replace(/\u2014/g, "\u0097")  // travessão
+          .replace(/\u2013/g, "\u0096")  // meia-risca
+          .replace(/\u2022/g, "\u0095")  // marcador
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201c\u201d]/g, '"')
+          .replace(/[^\u0000-\u00ff]/g, "?");
+      }
+      function pdfEscape(s) {
+        return pdfClean(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      }
+      function pdfTextWidth(s, size) {
+        var narrow = " ilj.,:;'!|()[]";
+        var w = 0;
+        var str = pdfClean(s);
+        for (var i = 0; i < str.length; i++) {
+          var c = str.charAt(i);
+          if (narrow.indexOf(c) >= 0) w += 278;
+          else if (c === "f" || c === "t") w += 333;
+          else if (c === "r") w += 389;
+          else if (c === "m" || c === "M" || c === "W") w += 889;
+          else if (c === "w") w += 778;
+          else if (c >= "A" && c <= "Z") w += 700;
+          else w += 556;
+        }
+        return w * size / 1000;
+      }
+      function pdfWrap(s, size, maxWidth) {
+        var words = String(s || "").split(/\s+/).filter(Boolean);
+        var lines = [], line = "";
+        words.forEach(function (word) {
+          var trial = line ? line + " " + word : word;
+          if (line && pdfTextWidth(trial, size) > maxWidth) { lines.push(line); line = word; }
+          else line = trial;
+          while (pdfTextWidth(line, size) > maxWidth && line.length > 1) {
+            var cut = line.length - 1;
+            while (cut > 1 && pdfTextWidth(line.slice(0, cut), size) > maxWidth) cut--;
+            lines.push(line.slice(0, cut));
+            line = line.slice(cut);
+          }
+        });
+        if (line) lines.push(line);
+        return lines.length ? lines : [""];
+      }
+
+      // Monta um PDF A4 com as três listas, subtotais e total geral.
+      function buildShoppingPdf(now) {
+        var PAGE_W = 595, PAGE_H = 842, MARGIN = 48, RIGHT = PAGE_W - MARGIN;
+        var BOTTOM = PAGE_H - 56;
+        var MARKET_COLORS = {
+          krolow: [0.61, 0.12, 0.14], povao: [0.08, 0.40, 0.35], heling: [0.11, 0.31, 0.54]
+        };
+        var INK = [0.11, 0.10, 0.09], MUTED = [0.42, 0.40, 0.37],
+            LINE = [0.87, 0.85, 0.82], SHADE = [0.96, 0.96, 0.95], WHITE = [1, 1, 1];
+        var pages = [[]];
+        var y = MARGIN;
+
+        function ops() { return pages[pages.length - 1]; }
+        function color(c) { return c[0] + " " + c[1] + " " + c[2]; }
+        function rect(x, top, w, h, fill) {
+          ops().push(color(fill) + " rg " + x + " " + (PAGE_H - top - h) + " " + w + " " + h + " re f");
+        }
+        function hline(x1, x2, top, stroke, width) {
+          ops().push(color(stroke) + " RG " + (width || 0.7) + " w " +
+            x1 + " " + (PAGE_H - top) + " m " + x2 + " " + (PAGE_H - top) + " l S");
+        }
+        function text(x, baselineTop, str, size, bold, fill) {
+          ops().push("BT /" + (bold ? "F2" : "F1") + " " + size + " Tf " + color(fill || INK) +
+            " rg " + x + " " + (PAGE_H - baselineTop) + " Td (" + pdfEscape(str) + ") Tj ET");
+        }
+        function textRight(rightX, baselineTop, str, size, bold, fill) {
+          text(rightX - pdfTextWidth(str, size), baselineTop, str, size, bold, fill);
+        }
+        function newPage() {
+          pages.push([]);
+          y = MARGIN;
+          text(MARGIN, y + 10, "Compras por Mercado (continuação)", 10, true, MUTED);
+          y += 22;
+          hline(MARGIN, RIGHT, y, LINE);
+          y += 14;
+        }
+        function ensure(height) { if (y + height > BOTTOM) newPage(); }
+        function tableHeader() {
+          text(MARGIN + 18, y + 11, "Item", 8.5, true, MUTED);
+          textRight(340, y + 11, "Quantidade", 8.5, true, MUTED);
+          textRight(445, y + 11, "Valor unit.", 8.5, true, MUTED);
+          textRight(RIGHT, y + 11, "Total", 8.5, true, MUTED);
+          y += 16;
+          hline(MARGIN, RIGHT, y, LINE);
+          y += 4;
+        }
+
+        // Cabeçalho
+        text(MARGIN, y + 20, "Compras por Mercado", 20, true, INK);
+        var dateStr = new Intl.DateTimeFormat("pt-BR", {
+          day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+        }).format(now);
+        text(MARGIN, y + 40, "Exportado em " + dateStr.replace(", ", " às "), 10, false, MUTED);
+        textRight(RIGHT, y + 40, items.length + (items.length === 1 ? " item" : " itens"), 10, false, MUTED);
+        y += 52;
+        hline(MARGIN, RIGHT, y, INK, 1.4);
+        y += 18;
+
+        var grand = 0;
+        MARKETS.forEach(function (m) {
+          var mine = items.filter(function (it) { return it.market === m.id; });
+          var subtotal = mine.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+          grand += subtotal;
+          var accent = MARKET_COLORS[m.id] || INK;
+
+          ensure(30 + 20 + (mine.length ? 30 : 26));
+          rect(MARGIN, y, RIGHT - MARGIN, 28, accent);
+          text(MARGIN + 12, y + 19, m.name, 12.5, true, WHITE);
+          textRight(RIGHT - 12, y + 19, money.format(subtotal), 12.5, true, WHITE);
+          y += 36;
+
+          if (!mine.length) {
+            text(MARGIN + 18, y + 13, "Nenhum item nesta lista.", 10, false, MUTED);
+            y += 30;
+            return;
+          }
+
+          tableHeader();
+          mine.forEach(function (it, idx) {
+            var nameLines = pdfWrap(it.name, 10.5, 196);
+            var rowH = Math.max(24, nameLines.length * 13 + 10);
+            if (y + rowH > BOTTOM) { newPage(); tableHeader(); }
+            if (idx % 2 === 1) rect(MARGIN, y, RIGHT - MARGIN, rowH, SHADE);
+            // Caixinha de comprado
+            var boxTop = y + 7;
+            ops().push(color(MUTED) + " RG 0.9 w " + (MARGIN + 2) + " " +
+              (PAGE_H - boxTop - 11) + " 11 11 re S");
+            if (it.done) {
+              ops().push(color(accent) + " RG 1.6 w " +
+                (MARGIN + 4) + " " + (PAGE_H - boxTop - 6) + " m " +
+                (MARGIN + 6.5) + " " + (PAGE_H - boxTop - 9) + " l " +
+                (MARGIN + 11) + " " + (PAGE_H - boxTop - 2.5) + " l S");
+            }
+            nameLines.forEach(function (ln, li) {
+              text(MARGIN + 20, y + 16 + li * 13, ln, 10.5, false, it.done ? MUTED : INK);
+            });
+            textRight(340, y + 16, fmtQty(it.qty) + " " + it.unit, 10.5, false, INK);
+            textRight(445, y + 16, it.unitPrice > 0 ? money.format(it.unitPrice) : "sem preço", 10.5, false, INK);
+            textRight(RIGHT, y + 16, it.unitPrice > 0 ? money.format(itemTotal(it)) : "—", 10.5, true, INK);
+            y += rowH;
+            hline(MARGIN, RIGHT, y, LINE, 0.5);
+          });
+
+          ensure(30);
+          textRight(445, y + 20, "Subtotal " + m.name, 10.5, true, MUTED);
+          textRight(RIGHT, y + 20, money.format(subtotal), 11.5, true, accent);
+          y += 38;
+        });
+
+        // Total geral
+        ensure(52);
+        rect(MARGIN, y, RIGHT - MARGIN, 40, INK);
+        text(MARGIN + 14, y + 26, "Total geral dos três mercados", 12.5, true, WHITE);
+        textRight(RIGHT - 14, y + 27, money.format(grand), 16, true, WHITE);
+        y += 40;
+
+        // Rodapé com número de página
+        pages.forEach(function (pageOps, i) {
+          var label = "Página " + (i + 1) + " de " + pages.length;
+          var saved = pages;
+          pages = [pageOps];
+          text(MARGIN, PAGE_H - 34, "Compras por Mercado", 8.5, false, MUTED);
+          textRight(RIGHT, PAGE_H - 34, label, 8.5, false, MUTED);
+          pages = saved;
+        });
+
+        // Serializa o PDF (objetos + tabela xref)
+        var objects = [];
+        objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+        var kids = pages.map(function (_, i) { return (5 + i * 2) + " 0 R"; }).join(" ");
+        objects[2] = "<< /Type /Pages /Kids [" + kids + "] /Count " + pages.length + " >>";
+        objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+        objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+        pages.forEach(function (pageOps, i) {
+          var stream = pageOps.join("\n");
+          objects[5 + i * 2] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PAGE_W + " " + PAGE_H +
+            "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + i * 2) + " 0 R >>";
+          objects[6 + i * 2] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
+        });
+
+        var pdf = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";
+        var offsets = [];
+        for (var n = 1; n < objects.length; n++) {
+          offsets[n] = pdf.length;
+          pdf += n + " 0 obj\n" + objects[n] + "\nendobj\n";
+        }
+        var xrefAt = pdf.length;
+        pdf += "xref\n0 " + objects.length + "\n0000000000 65535 f \n";
+        for (var k = 1; k < objects.length; k++) {
+          pdf += ("0000000000" + offsets[k]).slice(-10) + " 00000 n \n";
+        }
+        pdf += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xrefAt + "\n%%EOF";
+
+        var bytes = new Uint8Array(pdf.length);
+        for (var b = 0; b < pdf.length; b++) bytes[b] = pdf.charCodeAt(b) & 0xff;
+        return new Blob([bytes], { type: "application/pdf" });
+      }
+      // PDF EXPORT END
+
+      document.getElementById("pdfBtn").addEventListener("click", function () {
+        if (!items.length) {
+          setStatus("As listas estão vazias: adicione itens antes de exportar o PDF.", "err");
+          return;
+        }
+        try {
+          var now = new Date();
+          var blob = buildShoppingPdf(now);
+          var pad = function (v) { return ("0" + v).slice(-2); };
+          var stamp = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) +
+            "-" + pad(now.getHours()) + pad(now.getMinutes());
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "compras-por-mercado-" + stamp + ".pdf";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          var total = items.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+          setStatus("PDF exportado com " + items.length +
+            (items.length === 1 ? " item" : " itens") + " · total " + money.format(total) +
+            ". Se quiser, agora pode limpar as listas.", "ok");
+        } catch (e) {
+          setStatus("Não consegui gerar o PDF neste navegador. Tente de novo ou use o Chrome.", "err");
+        }
       });
 
       render();
