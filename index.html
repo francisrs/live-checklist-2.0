@@ -280,6 +280,25 @@
       .pdf-btn:active { transform: scale(.98); }
       .footer-actions { display: flex; flex-wrap: wrap; gap: 10px; }
       #clearBtn.armed { border-color: var(--danger); color: var(--danger); }
+      .import-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+      }
+      .import-btn:active { transform: scale(.98); }
+      .import-btn svg { flex: none; }
+      #importStatus { margin: 12px 0 0; font-size: .95rem; }
+      #importStatus:empty { display: none; }
+      #importStatus.ok { color: var(--ok); font-weight: 600; }
+      #importStatus.err { color: var(--danger); font-weight: 600; }
+      .import-panel {
+        margin-top: 14px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+        padding: 16px 18px 18px;
+      }
+      .import-panel[hidden] { display: none; }
+      .import-panel p { margin: 0; line-height: 1.5; }
+      .import-panel-actions {
+        display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+      }
       .how { margin-top: 14px; color: var(--muted); font-size: .9rem; }
       .how p { margin: 6px 0; }
       .how b { color: var(--ink); }
@@ -689,6 +708,11 @@
         <button class="ghost-btn" id="downloadBtn" type="button">Baixar este arquivo (index.html)</button>
         <span class="footer-actions">
           <button class="ghost-btn" id="historyBtn" type="button" aria-expanded="false" aria-controls="historyPanel">Histórico de compras</button>
+          <button class="ghost-btn import-btn" id="importPdfBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 21h16"/></svg>
+            Importar PDF
+          </button>
+          <input id="importPdfInput" type="file" accept="application/pdf,.pdf" hidden />
           <button class="pdf-btn" id="pdfBtn" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Exportar PDF
@@ -696,6 +720,15 @@
           <button class="ghost-btn" id="clearBtn" type="button">Limpar todas as listas</button>
         </span>
       </footer>
+
+      <p id="importStatus" role="status" aria-live="polite"></p>
+      <section class="import-panel" id="importPanel" hidden aria-label="Confirmar importação do PDF">
+        <p id="importPanelText"></p>
+        <div class="import-panel-actions">
+          <button class="use-btn" id="importConfirmBtn" type="button">Substituir listas atuais</button>
+          <button class="ghost-btn" id="importCancelBtn" type="button">Cancelar</button>
+        </div>
+      </section>
 
       <section class="history-panel" id="historyPanel" hidden aria-label="Histórico de compras">
         <h2>Histórico de compras</h2>
@@ -2270,6 +2303,31 @@
         return lines.length ? lines : [""];
       }
 
+      // Dados estruturados da compra, embutidos de forma invisível no PDF
+      // (metadados + comentário no conteúdo da primeira página) para o
+      // botão "Importar PDF" remontar as listas com exatidão. O prefixo
+      // CPM1: identifica PDFs salvos pelo próprio aplicativo.
+      function pdfPayloadEncode(data) {
+        var json = JSON.stringify(data);
+        var utf8 = unescape(encodeURIComponent(json));
+        return "CPM1:" + btoa(utf8);
+      }
+      function shoppingPdfPayload(now) {
+        return pdfPayloadEncode({
+          app: "compras-por-mercado",
+          v: 1,
+          exportedAt: now.toISOString(),
+          markets: MARKETS.map(function (m) {
+            return { id: m.id, name: m.name, say: m.say, accent: m.accent,
+                     pdfColor: m.pdfColor, builtin: !!m.builtin };
+          }),
+          items: items.map(function (it) {
+            return { market: it.market, name: it.name, qty: it.qty,
+                     unit: it.unit, unitPrice: it.unitPrice };
+          })
+        });
+      }
+
       // Monta um PDF A4 com as listas de todos os mercados, subtotais e total geral.
       function buildShoppingPdf(now) {
         var PAGE_W = 595, PAGE_H = 842, MARGIN = 48, RIGHT = PAGE_W - MARGIN;
@@ -2321,7 +2379,10 @@
         }).format(now);
         text(MARGIN, y + 40, "Exportado em " + dateStr.replace(", ", " às "), 10, false, MUTED);
         textRight(RIGHT, y + 40, items.length + (items.length === 1 ? " item" : " itens"), 10, false, MUTED);
-        y += 52;
+        text(MARGIN, y + 56,
+          "Importação disponível apenas para PDFs salvos pelo próprio aplicativo Compras por Mercado.",
+          9, false, MUTED);
+        y += 68;
         hline(MARGIN, RIGHT, y, INK, 1.4);
         y += 18;
 
@@ -2393,6 +2454,11 @@
           pages = saved;
         });
 
+        // Cópia invisível dos dados da compra para a importação de volta:
+        // comentário no conteúdo da primeira página e metadados do PDF.
+        var payload = shoppingPdfPayload(now);
+        pages[0].unshift("%" + payload);
+
         // Serializa o PDF (objetos + tabela xref)
         var objects = [];
         objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
@@ -2406,6 +2472,10 @@
             "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + i * 2) + " 0 R >>";
           objects[6 + i * 2] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
         });
+        var infoNum = 5 + pages.length * 2;
+        objects[infoNum] = "<< /Title (Compras por Mercado) " +
+          "/Creator (Compras por Mercado) /Producer (Compras por Mercado) " +
+          "/Keywords (" + payload + ") >>";
 
         var pdf = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";
         var offsets = [];
@@ -2418,13 +2488,183 @@
         for (var k = 1; k < objects.length; k++) {
           pdf += ("0000000000" + offsets[k]).slice(-10) + " 00000 n \n";
         }
-        pdf += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xrefAt + "\n%%EOF";
+        pdf += "trailer\n<< /Size " + objects.length + " /Root 1 0 R /Info " + infoNum +
+          " 0 R >>\nstartxref\n" + xrefAt + "\n%%EOF";
 
         var bytes = new Uint8Array(pdf.length);
         for (var b = 0; b < pdf.length; b++) bytes[b] = pdf.charCodeAt(b) & 0xff;
         return new Blob([bytes], { type: "application/pdf" });
       }
       // PDF EXPORT END
+
+      // ---- Importar PDF salvo pelo próprio aplicativo ----
+      // PDF IMPORT START
+      var IMPORT_UNITS = ["un", "kg", "g", "L", "ml", "pct", "cx", "dz",
+                          "lata", "garrafa", "bandeja", "saco"];
+
+      function importSlug(name) {
+        var slug = norm(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        return (slug || "mercado").slice(0, 48);
+      }
+      // Confere e limpa mercados/itens vindos do PDF. Sem item válido, null.
+      function sanitizeImported(data) {
+        if (!data || !Array.isArray(data.markets) || !Array.isArray(data.items)) return null;
+        var markets = [], idMap = {}, usedIds = {};
+        data.markets.forEach(function (m) {
+          if (!m || typeof m.name !== "string" || !m.name.trim()) return;
+          var wanted = (typeof m.id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(m.id))
+            ? m.id : importSlug(m.name);
+          var id = wanted, suffix = 2;
+          while (usedIds[id]) { id = wanted + "-" + suffix; suffix++; }
+          usedIds[id] = 1;
+          if (typeof m.id === "string" && m.id) idMap[m.id] = id;
+          idMap[id] = id;
+          markets.push({
+            id: id, name: m.name.trim().slice(0, 60),
+            say: (typeof m.say === "string" && m.say.trim()) ? m.say.trim().slice(0, 60) : m.name.trim(),
+            accent: (typeof m.accent === "string" && m.accent) ? m.accent : undefined,
+            pdfColor: validPdfColor(m.pdfColor) ? m.pdfColor : undefined,
+            builtin: !!m.builtin
+          });
+        });
+        if (!markets.length) return null;
+        var itemsOut = [];
+        data.items.forEach(function (it) {
+          if (!it || typeof it.name !== "string" || !it.name.trim()) return;
+          var market = idMap[it.market];
+          if (!market) return;
+          var qty = Number(it.qty);
+          var unitPrice = Number(it.unitPrice);
+          if (!isFinite(qty) || qty <= 0) qty = 1;
+          if (!isFinite(unitPrice) || unitPrice < 0) unitPrice = 0;
+          itemsOut.push({
+            market: market,
+            name: it.name.trim().slice(0, 120),
+            qty: Math.min(qty, 99999),
+            unit: IMPORT_UNITS.indexOf(it.unit) >= 0 ? it.unit : "un",
+            unitPrice: Math.min(unitPrice, 999999)
+          });
+        });
+        if (!itemsOut.length) return null;
+        return { markets: markets, items: itemsOut };
+      }
+      function pdfPayloadDecode(encoded) {
+        var binary = atob(encoded);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var json;
+        if (typeof TextDecoder !== "undefined") {
+          json = new TextDecoder("utf-8").decode(bytes);
+        } else {
+          json = decodeURIComponent(escape(binary));
+        }
+        return JSON.parse(json);
+      }
+      // Procura os dados embutidos (CPM1:...) nos bytes do PDF.
+      function extractEmbeddedPdfData(text) {
+        var re = /CPM1:([A-Za-z0-9+/=]{20,})/g;
+        var match;
+        while ((match = re.exec(text)) !== null) {
+          try {
+            var data = pdfPayloadDecode(match[1]);
+            if (data && data.app === "compras-por-mercado") {
+              var clean = sanitizeImported(data);
+              if (clean) return clean;
+            }
+          } catch (e) { /* tenta a próxima cópia */ }
+        }
+        return null;
+      }
+      function parsePdfMoney(s) {
+        var value = parseFloat(String(s).replace(/[^\d,.-]/g, "")
+          .replace(/\./g, "").replace(",", "."));
+        return isFinite(value) ? value : 0;
+      }
+      function parsePdfQty(s) {
+        var raw = String(s).trim();
+        if (raw.indexOf(",") >= 0) raw = raw.replace(/\./g, "").replace(",", ".");
+        var value = parseFloat(raw);
+        return isFinite(value) && value > 0 ? value : 1;
+      }
+      function pdfUnescapeText(s) {
+        return String(s).replace(/\\(.)/g, "$1")
+          .replace(/\u0097/g, "—").replace(/\u0096/g, "–").replace(/\u0095/g, "•");
+      }
+      // Reserva para PDFs antigos do aplicativo, sem dados embutidos: lê o
+      // texto visível das tabelas (mercado, item, quantidade, valor unit.).
+      function extractVisiblePdfData(text) {
+        var re = /BT \/(F[12]) ([\d.]+) Tf [-\d. ]+ rg (-?[\d.]+) (-?[\d.]+) Td \(((?:\\.|[^\\()])*)\) Tj ET/g;
+        var foundTitle = false;
+        var markets = [], marketByName = {}, itemsOut = [];
+        var current = null, pendingNames = [], awaiting = null;
+        var match;
+        while ((match = re.exec(text)) !== null) {
+          var size = parseFloat(match[2]);
+          var x = parseFloat(match[3]);
+          var str = pdfUnescapeText(match[5]);
+          if (size === 20 && str === "Compras por Mercado") { foundTitle = true; continue; }
+          // Cabeçalho colorido do mercado: nome à esquerda, fonte 12.5.
+          if (size === 12.5 && x === 60 && str !== "Total geral") {
+            var key = norm(str);
+            if (!marketByName[key]) {
+              // Os três mercados de sempre voltam com o id e a palavra
+              // curta originais, mesmo num PDF antigo sem dados embutidos.
+              var known = {
+                "macro atacado krolow": { id: "krolow", say: "Krolow" },
+                "macro atacadao do povao": { id: "povao", say: "Aldo ou atacadão" },
+                "super heling": { id: "heling", say: "Heling" }
+              }[key];
+              var id = known ? known.id : importSlug(str), base = id, suffix = 2;
+              while (markets.some(function (m) { return m.id === id; })) {
+                id = base + "-" + suffix; suffix++;
+              }
+              marketByName[key] = { id: id, name: str, say: known ? known.say : str,
+                                    builtin: !!known };
+              markets.push(marketByName[key]);
+            }
+            current = marketByName[key];
+            pendingNames = []; awaiting = null;
+            continue;
+          }
+          if (!current || size !== 10.5) continue;
+          if (x === 68) { pendingNames.push(str); continue; }
+          if (str.indexOf("Subtotal ") === 0) { pendingNames = []; awaiting = null; continue; }
+          var qtyMatch = str.match(/^([\d.,]+)\s+(un|kg|g|L|ml|pct|cx|dz|lata|garrafa|bandeja|saco)$/);
+          if (qtyMatch && pendingNames.length && !awaiting) {
+            awaiting = { market: current.id, name: pendingNames.join(" "),
+                         qty: parsePdfQty(qtyMatch[1]), unit: qtyMatch[2],
+                         unitPrice: null };
+            pendingNames = [];
+            continue;
+          }
+          if (awaiting && (/^R\$\s*[\d.]+,\d{2}$/.test(str) || str === "sem preço" || str === "—")) {
+            if (awaiting.unitPrice === null) {
+              awaiting.unitPrice = str === "sem preço" ? 0 : parsePdfMoney(str);
+            } else {
+              itemsOut.push(awaiting);
+              awaiting = null;
+            }
+          }
+        }
+        if (!foundTitle) return null;
+        return sanitizeImported({ markets: markets, items: itemsOut });
+      }
+      // Bytes do arquivo como texto latin1, para procurar os dados embutidos
+      // e o texto visível sem biblioteca externa.
+      function pdfBytesToText(buffer) {
+        var bytes = new Uint8Array(buffer);
+        var parts = [];
+        for (var i = 0; i < bytes.length; i += 32768) {
+          parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)));
+        }
+        return parts.join("");
+      }
+      function parseImportedPdf(buffer) {
+        var text = pdfBytesToText(buffer);
+        if (text.slice(0, 5) !== "%PDF-") return null;
+        return extractEmbeddedPdfData(text) || extractVisiblePdfData(text);
+      }
+      // PDF IMPORT END
 
       // ---- Pagamento Pix para exportar o PDF ----
       // Exportar custa R$ 1,00 via Pix e cada pagamento libera um PDF só.
@@ -2684,6 +2924,126 @@
         openPixPayment();
       });
 
+      // ---- Importar PDF: botão, confirmação e remontagem das listas ----
+      var importPdfBtn = document.getElementById("importPdfBtn");
+      var importPdfInput = document.getElementById("importPdfInput");
+      var importStatusEl = document.getElementById("importStatus");
+      var importPanel = document.getElementById("importPanel");
+      var importPanelText = document.getElementById("importPanelText");
+      var importConfirmBtn = document.getElementById("importConfirmBtn");
+      var importCancelBtn = document.getElementById("importCancelBtn");
+      var pendingImport = null;
+
+      function setImportStatus(msg, kind) {
+        importStatusEl.textContent = msg || "";
+        importStatusEl.className = kind || "";
+      }
+      function importedTotal(data) {
+        return data.items.reduce(function (sum, it) { return sum + itemTotal(it); }, 0);
+      }
+      function applyImport(data) {
+        // Mercado do PDF que já existe aqui (mesmo nome) é reaproveitado;
+        // mercado que não existe é recriado com o nome do PDF.
+        var remap = {};
+        data.markets.forEach(function (m) {
+          var byId = marketById(m.id);
+          if (byId) { remap[m.id] = byId.id; return; }
+          var byName = MARKETS.filter(function (x) {
+            return norm(x.name) === norm(m.name);
+          })[0];
+          if (byName) { remap[m.id] = byName.id; return; }
+          remap[m.id] = ensureMarket(m).id;
+        });
+        items = data.items.map(function (it) {
+          return {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            market: remap[it.market] || it.market, name: it.name, qty: it.qty,
+            unit: it.unit, unitPrice: it.unitPrice, done: false
+          };
+        });
+        persist(); render();
+        var msg = "PDF importado: " + items.length +
+          (items.length === 1 ? " item de volta às listas" : " itens de volta às listas") +
+          " · total " + money.format(importedTotal(data)) +
+          ". Marque cada item no carrinho conforme for comprando.";
+        setImportStatus(msg, "ok");
+        setStatus(msg, "ok");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function readFileBuffer(file) {
+        if (file.arrayBuffer) return file.arrayBuffer();
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () { resolve(reader.result); };
+          reader.onerror = function () { reject(reader.error); };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+      importPdfBtn.addEventListener("click", function () {
+        importPdfInput.click();
+      });
+      importPdfInput.addEventListener("change", function () {
+        var file = importPdfInput.files && importPdfInput.files[0];
+        importPdfInput.value = "";
+        if (!file) return;
+        pendingImport = null;
+        importPanel.hidden = true;
+        var looksPdf = /\.pdf$/i.test(file.name || "") ||
+          file.type === "application/pdf" || !file.type;
+        if (!looksPdf) {
+          setImportStatus("Esse arquivo não é um PDF. Escolha um PDF salvo pelo " +
+            "próprio aplicativo Compras por Mercado.", "err");
+          return;
+        }
+        setImportStatus("Lendo o PDF…", "");
+        readFileBuffer(file).then(function (buffer) {
+          var data = null;
+          try { data = parseImportedPdf(buffer); } catch (e) { data = null; }
+          if (!data) {
+            setImportStatus("Não consegui ler esse PDF. A importação funciona apenas " +
+              "com PDFs salvos pelo próprio aplicativo Compras por Mercado; " +
+              "PDFs de outros lugares não são importados.", "err");
+            return;
+          }
+          if (items.length &&
+              purchaseSignature(items) !== purchaseSignature(data.items)) {
+            pendingImport = data;
+            importPanelText.textContent = "Este PDF tem " + data.items.length +
+              (data.items.length === 1 ? " item" : " itens") + " · total " +
+              money.format(importedTotal(data)) + ". Você já tem " + items.length +
+              (items.length === 1 ? " item" : " itens") +
+              " nas listas. Substituir as listas atuais pelos itens do PDF?";
+            setImportStatus("", "");
+            importPanel.hidden = false;
+            importPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+            try { importConfirmBtn.focus({ preventScroll: true }); }
+            catch (e) { importConfirmBtn.focus(); }
+            return;
+          }
+          if (items.length) {
+            setImportStatus("Esse PDF já é a compra que está nas listas: " +
+              items.length + (items.length === 1 ? " item" : " itens") +
+              " · total " + money.format(importedTotal(data)) + ".", "ok");
+            return;
+          }
+          applyImport(data);
+        }).catch(function () {
+          setImportStatus("Não consegui abrir esse arquivo. Tente escolher o PDF de novo.", "err");
+        });
+      });
+      importConfirmBtn.addEventListener("click", function () {
+        if (!pendingImport) { importPanel.hidden = true; return; }
+        var data = pendingImport;
+        pendingImport = null;
+        importPanel.hidden = true;
+        applyImport(data);
+      });
+      importCancelBtn.addEventListener("click", function () {
+        pendingImport = null;
+        importPanel.hidden = true;
+        setImportStatus("Importação cancelada. Suas listas continuam como estavam.", "");
+      });
+
       // ---- Instalação como aplicativo (PWA) ----
       // No GitHub Pages, manifest.webmanifest, sw.js e os ícones ficam ao lado
       // deste arquivo e o Chrome oferece "Instalar aplicativo". Onde esses
@@ -2759,6 +3119,15 @@
       // versão vista neste aparelho e o pop-up não volta para ela. O botão
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
+        {
+          version: "2026-12-17.10",
+          date: "17/12/2026",
+          title: "Importar PDF da compra",
+          topics: [
+            { title: "Botão Importar PDF", text: "no final da página, junto de “Exportar PDF” e “Histórico de compras”, o novo botão “Importar PDF” lê um PDF salvo pelo próprio aplicativo Compras por Mercado e monta as listas de novo, com mercados, itens, quantidades e preços, prontos para marcar e desmarcar no carrinho. Serve para reaproveitar uma compra antiga, abrir uma lista recebida de outra pessoa ou recuperar a lista ao trocar de celular." },
+            { title: "Só PDFs do aplicativo", text: "a importação funciona apenas com PDFs salvos pelo próprio aplicativo Compras por Mercado, e isso vem descrito no PDF exportado. PDF de outro lugar não é importado e o aplicativo avisa. Se já houver itens nas listas, ele pede confirmação antes de substituir." }
+          ]
+        },
         {
           version: "2026-12-17.9",
           date: "17/12/2026",
@@ -2942,7 +3311,7 @@
       // desatualizado, o aviso volta. Sem internet, com a consulta
       // falhando ou já atualizado, não mostra nada.
       // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "1.7";
+      var APP_VERSION = "1.8";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
       var upgradeText = document.getElementById("upgradeText");

@@ -20,6 +20,7 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - Correção do botão "Atualizar agora" do aviso de atualização: agora ele baixa o APK novo para a pasta Downloads e abre a instalação do Android.
 - Dentro do aplicativo já instalado no celular, o botão "Instalar APK" não aparece mais; ele continua visível só na página do navegador, para quem ainda não instalou.
 - Voz entende o preço falado no final da frase sem "a" nem "por": "um quilo de farinha quinze reais" entra já com R$ 15,00, e o valor é o total daquela quantidade.
+- Botão **Importar PDF**: lê um PDF exportado pelo próprio aplicativo e remonta as listas por mercado, com itens prontos para marcar e desmarcar. No PDF exportado fica escrito que a importação é apenas de PDFs salvos pelo próprio aplicativo Compras por Mercado.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 
