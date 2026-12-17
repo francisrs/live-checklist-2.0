@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 2.4: logo e ícone novos
+
+- Logo do pote com checklist ao lado do nome DESPENSA e novo ícone do aplicativo.
+- Pop-up de Perguntas Frequentes menor, com X bem visível.
+- Rodapé "Criado por Francis Helbig · 2026".
+
 ## 17/12/2026 - Versão 2.3: atualização pelo próprio aplicativo
 
 - Verificação de versão nova reforçada: ao abrir, ao voltar para o aplicativo e ao recuperar a internet, com novas tentativas automáticas.
