@@ -493,7 +493,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       .upgrade-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
       .upgrade-text { margin: 14px 0 0; line-height: 1.5; }
-      #upgradeNowBtn {
+      #upgradeNowBtn, #upgradeRetryBtn {
         margin-top: 18px; width: 100%; min-height: 54px;
         display: flex; align-items: center; justify-content: center; gap: 9px;
         background: var(--red); color: var(--red-ink);
@@ -501,7 +501,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         font-size: 1.05rem; font-weight: 800; padding: 12px 24px;
         text-decoration: none; text-align: center;
       }
-      #upgradeNowBtn:active { transform: scale(.99); }
+      #upgradeNowBtn:active, #upgradeRetryBtn:active { transform: scale(.99); }
+      #upgradeNowBtn[hidden], #upgradeRetryBtn[hidden], #upgradeLaterBtn[hidden] { display: none; }
       #upgradeLaterBtn {
         margin-top: 10px; width: 100%; min-height: 48px;
         background: transparent; color: var(--ink);
@@ -898,6 +899,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         padding: 10px 14px; border-radius: 14px; width: 100%;
       }
       .app-menu button:hover, .app-menu button:focus-visible { background: var(--surface-2); }
+      .app-menu-version {
+        margin: 4px 0 0; padding: 8px 14px 4px; color: var(--muted);
+        font-size: .85rem; border-top: 1px solid var(--line);
+      }
       body.faq-open { overflow: hidden; }
       .faq-overlay {
         position: fixed; inset: 0; z-index: 57;
@@ -961,6 +966,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
               <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
               <button id="menuUpdatesBtn" type="button" role="menuitem">Ver atualizações</button>
+              <button id="menuCheckUpdateBtn" type="button" role="menuitem">Verificar atualização</button>
+              <p class="app-menu-version" id="menuVersion"></p>
             </div>
           </div>
         </div>
@@ -1000,7 +1007,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.2.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.3.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1112,6 +1119,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       <p class="updates-link-wrap">
         <button id="updatesBtn" type="button">Ver atualizações</button>
         <span id="updatesVersion"></span>
+        <span id="appVersionLabel"></span>
       </p>
     </main>
 
@@ -1217,10 +1225,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.2.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-2.3.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
+        <button id="upgradeRetryBtn" type="button" hidden>Tentar de novo</button>
         <button id="upgradeLaterBtn" type="button">Depois</button>
       </div>
     </div>
@@ -3134,7 +3143,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Na página do aplicativo, toque em “Instalar APK” para baixar o aplicativo Android, ou em “Instalar aplicativo” para instalar pelo Chrome. Ao instalar fora da Play Store, o Android pode mostrar um aviso de segurança do Play Protect: toque em instalar mesmo assim. Quem já tem uma versão anterior pode instalar por cima, sem perder as listas. Dentro do aplicativo já instalado, o botão de instalar não aparece.",
           keys: "instalar apk android chrome play protect baixar" },
         { q: "Como atualizo o aplicativo?",
-          a: "Quando houver versão nova, ao abrir aparece o aviso “Atualização disponível”. Toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se tocar em “Depois”, o aviso volta na próxima abertura. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu de três pontinhos ou no final da página.",
+          a: "Quando houver versão nova, ao abrir ou ao voltar para o aplicativo aparece o aviso “Atualização disponível”. Toque em “Atualizar agora” para baixar pelo próprio aplicativo e instalar por cima do atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se tocar em “Depois”, o aviso volta na próxima abertura. Também dá para conferir na hora em “Verificar atualização”, no menu de três pontinhos: ele mostra se há versão nova, se você já está na versão mais nova ou se a consulta falhou, com opção de tentar de novo. A versão atual aparece no menu e no final da página. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu ou no final da página.",
           keys: "atualizar atualizacao versao nova novidades" },
         { q: "O microfone fica ligado sem eu usar?",
           a: "Não. O microfone só ativa quando você toca em “Falar” e concede a permissão, e para quando você diz “parar” ou toca de novo. Ninguém acessa o seu microfone pelo aplicativo. O Android mostra um indicador enquanto ele está em uso, e a permissão pode ser revogada a qualquer momento nas configurações do celular. A transcrição da voz usa o serviço de voz do aparelho durante o ditado iniciado por você.",
@@ -3190,6 +3199,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       document.getElementById("menuUpdatesBtn").addEventListener("click", function () {
         closeAppMenu();
         openUpdates(true, appMenuBtn);
+      });
+      document.getElementById("menuCheckUpdateBtn").addEventListener("click", function () {
+        closeAppMenu();
+        verifyUpdateManually();
       });
 
       function openFaq(topicIndex, returnFocus) {
@@ -4495,6 +4508,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-17.14",
+          date: "17/12/2026",
+          title: "DESPENSA 2.3: atualização pelo próprio aplicativo",
+          topics: [
+            { title: "Atualização pelo próprio aplicativo", text: "a versão nova baixa pelo próprio aplicativo, sem precisar de link de fora: o botão “Atualizar agora” baixa o arquivo da versão nova publicada e a instalação abre por cima do aplicativo atual, sem perder as listas e o histórico." },
+            { title: "Verificação reforçada", text: "o aplicativo confere se saiu versão nova ao abrir, ao voltar para ele e, se a consulta falhar, tenta de novo sozinho após alguns segundos. O aviso de atualização aparece logo depois de fechar as novidades, sem ficar preso atrás delas." },
+            { title: "Verificar atualização no menu", text: "no menu de três pontinhos, “Verificar atualização” consulta na hora e mostra o resultado: versão nova com o botão “Atualizar agora”, aviso de que você já está na versão mais nova ou erro de conexão com opção de tentar de novo." },
+            { title: "Versão atual visível", text: "a versão instalada aparece no menu de três pontinhos e no final da página, para conferir de relance em qual versão você está." }
+          ]
+        },
+        {
           version: "2026-12-17.13",
           date: "17/12/2026",
           title: "DESPENSA 2.2: perguntas frequentes completas, menu e fundo oliva",
@@ -4715,23 +4739,39 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         : "";
 
       // ---- Aviso de atualização do aplicativo ----
-      // Ao abrir, consulta a versão mais recente publicada no GitHub e, se
-      // for maior que a deste aplicativo, mostra o pop-up "Atualização
-      // disponível" com o botão "Atualizar agora" (baixa o APK novo).
-      // "Depois" fecha só nesta abertura: na próxima, se continuar
-      // desatualizado, o aviso volta. Sem internet, com a consulta
-      // falhando ou já atualizado, não mostra nada.
-      // A cada versão nova publicada, suba o APP_VERSION junto.
-      var APP_VERSION = "2.2";
+      // A atualização baixa pelo próprio aplicativo, sem link de fora: ao
+      // abrir, ao voltar para o aplicativo e pelo botão "Verificar
+      // atualização" do menu de três pontinhos, consulta a versão mais
+      // recente publicada no GitHub. Se for maior que a deste aplicativo,
+      // mostra o pop-up "Atualização disponível"; "Atualizar agora" aponta
+      // para o arquivo DESPENSA-<versão>.apk daquela release, que o
+      // aplicativo baixa e instala por cima, sem perder listas e
+      // histórico. Se a consulta falhar, tenta de novo sozinho após alguns
+      // segundos. "Depois" fecha só nesta abertura: na próxima, se
+      // continuar desatualizado, o aviso volta. A cada versão nova
+      // publicada, suba o APP_VERSION junto.
+      var APP_VERSION = "2.3";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       var upgradeOverlay = document.getElementById("upgradeOverlay");
+      var upgradeTitle = document.getElementById("upgradeTitle");
       var upgradeText = document.getElementById("upgradeText");
       var upgradeNowBtn = document.getElementById("upgradeNowBtn");
+      var upgradeRetryBtn = document.getElementById("upgradeRetryBtn");
       var upgradeLaterBtn = document.getElementById("upgradeLaterBtn");
       var upgradeCloseBtn = document.getElementById("upgradeCloseBtn");
       var pendingUpgradeVersion = null;
+      var pendingUpgradeUrl = null;
       var upgradeDismissedThisOpen = false;
       var upgradeReturnFocus = null;
+      var upgradeDialogState = null; // checking | available | current | error
+      var upgradeCheckInFlight = false;
+      var upgradeAutoAttempts = 0;
+      var upgradeRetryTimer = null;
+      var lastUpgradeCheckAt = 0;
+
+      // Versão atual visível no menu de três pontinhos e no final da página.
+      document.getElementById("menuVersion").textContent = "Versão " + APP_VERSION;
+      document.getElementById("appVersionLabel").textContent = "· versão " + APP_VERSION;
 
       // "v1.10" -> [1, 10]; sem número na versão, null.
       function versionParts(version) {
@@ -4753,26 +4793,88 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         }
         return false;
       }
+      // Arquivo da release consultada: DESPENSA-<versão>.apk pelo
+      // browser_download_url do asset (nunca um nome fixo de versão
+      // antiga). Sem asset correspondente, monta o endereço da release
+      // pelo nome da versão consultada.
+      function pickUpgradeApkUrl(release, version) {
+        var assets = (release && release.assets) || [];
+        var wanted = ("DESPENSA-" + version + ".apk").toLowerCase();
+        var fallbackApk = null;
+        for (var i = 0; i < assets.length; i++) {
+          var asset = assets[i] || {};
+          var name = String(asset.name || "").toLowerCase();
+          if (!asset.browser_download_url || name.slice(-4) !== ".apk") continue;
+          if (name === wanted) return asset.browser_download_url;
+          if (!fallbackApk || name.indexOf("despensa-") === 0) {
+            fallbackApk = asset.browser_download_url;
+          }
+        }
+        if (fallbackApk) return fallbackApk;
+        var tag = release && release.tag_name ? String(release.tag_name) : "v" + version;
+        return "https://github.com/francisrs/live-checklist-2.0/releases/download/" +
+          tag + "/DESPENSA-" + version + ".apk";
+      }
+      function showUpgradeDialog(state) {
+        upgradeDialogState = state;
+        if (state === "checking") {
+          upgradeTitle.textContent = "Verificando atualização";
+          upgradeText.textContent = "Consultando a versão mais recente da Despensa…";
+          upgradeNowBtn.hidden = true;
+          upgradeRetryBtn.hidden = true;
+          upgradeLaterBtn.textContent = "Fechar";
+        } else if (state === "available") {
+          upgradeTitle.textContent = "Atualização disponível";
+          upgradeText.textContent =
+            "Há uma versão nova da Despensa (versão " + pendingUpgradeVersion +
+            "). Você está na versão " + APP_VERSION +
+            ". Toque em “Atualizar agora” para baixar pelo próprio aplicativo e instalar por cima do atual, sem perder suas listas e o histórico.";
+          if (pendingUpgradeUrl) upgradeNowBtn.href = pendingUpgradeUrl;
+          upgradeNowBtn.hidden = false;
+          upgradeRetryBtn.hidden = true;
+          upgradeLaterBtn.textContent = "Depois";
+        } else if (state === "current") {
+          upgradeTitle.textContent = "Versão mais nova";
+          upgradeText.textContent =
+            "Você já está na versão mais nova (" + APP_VERSION +
+            "). Não há atualização para baixar.";
+          upgradeNowBtn.hidden = true;
+          upgradeRetryBtn.hidden = true;
+          upgradeLaterBtn.textContent = "Fechar";
+        } else { // error
+          upgradeTitle.textContent = "Não consegui verificar";
+          upgradeText.textContent =
+            "A consulta da versão nova falhou. Confira a internet do aparelho e toque em “Tentar de novo”. Você está na versão " +
+            APP_VERSION + ".";
+          upgradeNowBtn.hidden = true;
+          upgradeRetryBtn.hidden = false;
+          upgradeLaterBtn.textContent = "Fechar";
+        }
+        if (upgradeOverlay.hidden) {
+          upgradeReturnFocus = document.activeElement;
+          upgradeOverlay.hidden = false;
+          document.body.classList.add("upgrade-open");
+        }
+        var focusTarget = state === "available" ? upgradeNowBtn
+          : state === "error" ? upgradeRetryBtn : upgradeLaterBtn;
+        try { focusTarget.focus({ preventScroll: true }); }
+        catch (e) { focusTarget.focus(); }
+      }
       function maybeShowUpgradePopup() {
         if (!pendingUpgradeVersion || upgradeDismissedThisOpen) return;
         if (!upgradeOverlay.hidden) return;
-        // Um pop-up de cada vez: espera fechar as novidades (ou o Pix).
-        if (!updatesOverlay.hidden || !pixOverlay.hidden || !vagueOverlay.hidden || !camOverlay.hidden) return;
-        upgradeText.textContent =
-          "Há uma versão nova da Despensa (versão " + pendingUpgradeVersion +
-          "). Você está na versão " + APP_VERSION +
-          ". Toque em “Atualizar agora” para baixar e instalar por cima do aplicativo atual, sem perder suas listas e o histórico.";
-        upgradeReturnFocus = document.activeElement;
-        upgradeOverlay.hidden = false;
-        document.body.classList.add("upgrade-open");
-        try { upgradeNowBtn.focus({ preventScroll: true }); }
-        catch (e) { upgradeNowBtn.focus(); }
+        // Um pop-up de cada vez: espera fechar as novidades (closeUpdates
+        // chama esta função de novo) ou qualquer outro pop-up aberto.
+        if (!updatesOverlay.hidden || !pixOverlay.hidden || !vagueOverlay.hidden ||
+            !camOverlay.hidden || !faqOverlay.hidden) return;
+        showUpgradeDialog("available");
       }
       function closeUpgradePopup() {
         if (upgradeOverlay.hidden) return;
-        // Não mostra de novo nesta abertura; na próxima abertura, se ainda
-        // estiver desatualizado, o aviso volta.
-        upgradeDismissedThisOpen = true;
+        // "Depois" no aviso de versão nova: não mostra de novo nesta
+        // abertura; na próxima, se ainda estiver desatualizado, volta.
+        if (upgradeDialogState === "available") upgradeDismissedThisOpen = true;
+        upgradeDialogState = null;
         upgradeOverlay.hidden = true;
         document.body.classList.remove("upgrade-open");
         if (upgradeReturnFocus && upgradeReturnFocus.focus) upgradeReturnFocus.focus();
@@ -4780,8 +4882,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       upgradeLaterBtn.addEventListener("click", closeUpgradePopup);
       upgradeCloseBtn.addEventListener("click", closeUpgradePopup);
-      // "Atualizar agora" baixa o APK e fecha o aviso nesta abertura.
+      // "Atualizar agora" baixa o APK da versão nova pelo próprio
+      // aplicativo e fecha o aviso nesta abertura.
       upgradeNowBtn.addEventListener("click", closeUpgradePopup);
+      upgradeRetryBtn.addEventListener("click", function () { checkForAppUpdate(true); });
       upgradeOverlay.addEventListener("click", function (ev) {
         if (ev.target === upgradeOverlay) closeUpgradePopup();
       });
@@ -4789,7 +4893,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (upgradeOverlay.hidden) return;
         if (ev.key === "Escape") { closeUpgradePopup(); return; }
         if (ev.key !== "Tab") return;
-        var focusables = [upgradeCloseBtn, upgradeNowBtn, upgradeLaterBtn];
+        var focusables = [upgradeCloseBtn, upgradeNowBtn, upgradeRetryBtn, upgradeLaterBtn]
+          .filter(function (btn) { return !btn.hidden; });
         var first = focusables[0], last = focusables[focusables.length - 1];
         if (ev.shiftKey && document.activeElement === first) {
           ev.preventDefault(); last.focus();
@@ -4797,26 +4902,76 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           ev.preventDefault(); first.focus();
         }
       });
-      function checkForAppUpdate() {
-        if (!window.fetch) return;
-        try {
-          fetch(APP_UPDATE_API_URL, {
-            headers: { "Accept": "application/vnd.github+json" }
-          }).then(function (response) {
-            if (!response.ok) throw new Error("GitHub respondeu " + response.status);
-            return response.json();
-          }).then(function (release) {
-            var tag = release && release.tag_name;
-            if (tag && isNewerVersion(tag, APP_VERSION)) {
-              var parts = versionParts(tag);
-              pendingUpgradeVersion = parts ? parts.join(".") : String(tag);
+      // manual=true: veio do menu; mostra o resultado na hora (versão nova,
+      // já na mais nova ou erro com "Tentar de novo"). manual=false:
+      // verificação automática; só avisa se houver versão nova e, se a
+      // consulta falhar, tenta de novo sozinho após alguns segundos.
+      function checkForAppUpdate(manual) {
+        if (!window.fetch) {
+          if (manual) showUpgradeDialog("error");
+          return;
+        }
+        if (upgradeCheckInFlight) {
+          if (manual && upgradeOverlay.hidden) showUpgradeDialog("checking");
+          return;
+        }
+        upgradeCheckInFlight = true;
+        lastUpgradeCheckAt = Date.now();
+        if (manual) showUpgradeDialog("checking");
+        fetch(APP_UPDATE_API_URL, {
+          headers: { "Accept": "application/vnd.github+json" },
+          cache: "no-store"
+        }).then(function (response) {
+          if (!response.ok) throw new Error("GitHub respondeu " + response.status);
+          return response.json();
+        }).then(function (release) {
+          upgradeCheckInFlight = false;
+          upgradeAutoAttempts = 0;
+          var tag = release && release.tag_name;
+          if (tag && isNewerVersion(tag, APP_VERSION)) {
+            var parts = versionParts(tag);
+            pendingUpgradeVersion = parts ? parts.join(".") : String(tag);
+            pendingUpgradeUrl = pickUpgradeApkUrl(release, pendingUpgradeVersion);
+            upgradeNowBtn.href = pendingUpgradeUrl;
+            if (manual) {
+              upgradeDismissedThisOpen = false;
+              showUpgradeDialog("available");
+            } else {
               maybeShowUpgradePopup();
             }
-          }).catch(function () {
-            /* sem internet ou GitHub fora do ar: não mostra nada */
-          });
-        } catch (e) { /* idem: a página funciona igual */ }
+          } else {
+            pendingUpgradeVersion = null;
+            pendingUpgradeUrl = null;
+            if (manual) showUpgradeDialog("current");
+          }
+        }).catch(function () {
+          upgradeCheckInFlight = false;
+          if (manual) {
+            showUpgradeDialog("error");
+          } else if (upgradeAutoAttempts < 3) {
+            upgradeAutoAttempts++;
+            if (upgradeRetryTimer) clearTimeout(upgradeRetryTimer);
+            upgradeRetryTimer = setTimeout(function () {
+              checkForAppUpdate(false);
+            }, upgradeAutoAttempts * 8000);
+          }
+        });
       }
+      function verifyUpdateManually() { checkForAppUpdate(true); }
+      // Ao voltar para o aplicativo, confere de novo (no máximo a cada
+      // 30 segundos); se já houver versão nova esperando atrás de outro
+      // pop-up, mostra o aviso.
+      function recheckUpdateOnReturn() {
+        if (document.visibilityState && document.visibilityState !== "visible") return;
+        if (Date.now() - lastUpgradeCheckAt < 30000) {
+          maybeShowUpgradePopup();
+          return;
+        }
+        checkForAppUpdate(false);
+      }
+      document.addEventListener("visibilitychange", recheckUpdateOnReturn);
+      window.addEventListener("focus", recheckUpdateOnReturn);
+      window.addEventListener("online", function () { checkForAppUpdate(false); });
 
       render();
       renderHistory();
@@ -4828,7 +4983,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       // E confere se saiu versão nova do aplicativo no GitHub; o aviso de
       // atualização aparece depois de fechar as novidades, se for o caso.
-      checkForAppUpdate();
+      checkForAppUpdate(false);
     </script>
   </body>
 </html>

@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 17/12/2026 - Versão 2.3: atualização pelo próprio aplicativo
+
+- Verificação de versão nova reforçada: ao abrir, ao voltar para o aplicativo e ao recuperar a internet, com novas tentativas automáticas.
+- Menu de três pontinhos com "Verificar atualização", mostrando o resultado na hora, e a versão atual visível.
+- Botão "Atualizar agora" baixando o arquivo da versão nova pelo próprio aplicativo.
+
 ## 17/12/2026 - Versão 2.2: Perguntas Frequentes e menu
 
 - Perguntas Frequentes completas, com todas as funções do aplicativo por tópico e detalhes de como usar, no arquivo `PERGUNTAS-FREQUENTES.md` e dentro do aplicativo, buscáveis pela barra do topo.
