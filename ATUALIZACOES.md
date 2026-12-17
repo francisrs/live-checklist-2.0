@@ -10,6 +10,7 @@ Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 - Preparação para instalar pelo Chrome em "Instalar aplicativo", em vez de apenas criar atalho.
 - O aplicativo passa a abrir em tela cheia e a guardar a página no aparelho para abrir sem internet.
 - Criado este arquivo de atualizações (`ATUALIZACOES.md`).
+- Pop-up de novidades ao abrir o aplicativo quando houver atualização nova, com os tópicos do que mudou e botão "Entendi"; também dá para rever as atualizações pelo botão "Ver atualizações" no final da página.
 
 ## 17/12/2026 - Histórico de compras e supermercados com check
 

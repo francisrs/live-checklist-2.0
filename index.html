@@ -323,6 +323,80 @@
       }
       .use-btn.armed { background: var(--danger); color: #fff; }
       .del-purchase.armed { border-color: var(--danger); color: var(--danger); }
+
+      /* Pop-up de novidades / atualizações */
+      .updates-link-wrap {
+        margin: 18px 0 0; text-align: center; color: var(--muted); font-size: .88rem;
+      }
+      #updatesBtn {
+        background: transparent; border: 0; padding: 8px 10px; min-height: 40px;
+        color: var(--muted); font-weight: 650; text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #updatesBtn:hover { color: var(--ink); }
+      body.updates-open { overflow: hidden; }
+      .updates-overlay {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(20, 17, 14, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px 14px max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .updates-overlay[hidden] { display: none; }
+      .updates-dialog {
+        position: relative; width: min(100%, 560px);
+        max-height: calc(100dvh - 32px); overflow: hidden;
+        display: flex; flex-direction: column;
+        background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 20px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+        padding: 20px 20px 18px;
+      }
+      .updates-close {
+        position: absolute; top: 10px; right: 10px;
+        width: 40px; height: 40px; border: 0; border-radius: 12px;
+        background: transparent; color: var(--muted);
+        font-size: 1.45rem; line-height: 1;
+      }
+      .updates-close:hover { background: var(--surface-2); color: var(--ink); }
+      .updates-head { display: flex; gap: 13px; align-items: center; padding-right: 38px; flex: none; }
+      .updates-icon {
+        flex: none; width: 48px; height: 48px; border-radius: 14px;
+        background: var(--red); color: #ffd75e;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .updates-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+      .updates-head p { margin: 3px 0 0; color: var(--muted); font-size: .9rem; }
+      .updates-body { margin-top: 16px; overflow-y: auto; min-height: 0; padding-right: 2px; }
+      .update-version + .update-version {
+        margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line);
+      }
+      .update-version-head {
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+      }
+      .update-version-head h3 { margin: 0; font-size: 1.02rem; }
+      .update-date {
+        border: 1.5px solid var(--gold); border-radius: 999px;
+        padding: 1px 9px; font-size: .8rem; font-weight: 700; color: var(--ink);
+        white-space: nowrap;
+      }
+      .update-topics { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 11px; }
+      .update-topics li {
+        position: relative; padding-left: 32px; line-height: 1.45;
+      }
+      .update-topics li::before {
+        content: "✓"; position: absolute; left: 0; top: 1px;
+        width: 21px; height: 21px; border-radius: 50%;
+        background: var(--red); color: #fff;
+        font-size: .78rem; font-weight: 800; line-height: 21px; text-align: center;
+      }
+      .update-topics b { font-weight: 750; }
+      #updatesOkBtn {
+        margin-top: 20px; width: 100%; min-height: 52px; flex: none;
+        background: var(--red); color: var(--red-ink);
+        border: 0; border-radius: 999px;
+        font-size: 1.05rem; font-weight: 750; padding: 12px 24px;
+      }
+      #updatesOkBtn:active { transform: scale(.99); }
     </style>
   </head>
   <body>
@@ -440,7 +514,29 @@
         <p id="historyStatus" role="status" aria-live="polite"></p>
         <div id="historyList"></div>
       </section>
+
+      <p class="updates-link-wrap">
+        <button id="updatesBtn" type="button">Ver atualizações</button>
+        <span id="updatesVersion"></span>
+      </p>
     </main>
+
+    <div class="updates-overlay" id="updatesOverlay" hidden>
+      <div class="updates-dialog" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
+        <button class="updates-close" id="updatesCloseBtn" type="button" aria-label="Fechar novidades">×</button>
+        <div class="updates-head">
+          <span class="updates-icon" aria-hidden="true">
+            <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="17" rx="2"/><path d="m6.5 9 1.6 1.6L11.5 7"/><path d="M13.5 9H15"/><path d="m6.5 14 1.6 1.6 3.4-3.6"/><path d="M13.5 14H15"/><path d="M19 15.5v2a2.5 2.5 0 0 1-5 0v-2"/><rect x="15.4" y="10" width="2.8" height="6" rx="1.4"/></svg>
+          </span>
+          <div>
+            <h2 id="updatesTitle">Novidades</h2>
+            <p id="updatesSubtitle"></p>
+          </div>
+        </div>
+        <div class="updates-body" id="updatesBody"></div>
+        <button id="updatesOkBtn" type="button">Entendi</button>
+      </div>
+    </div>
 
     <script>
       "use strict";
@@ -2088,8 +2184,136 @@
         }
       })();
 
+      // ---- Pop-up de novidades ----
+      // Para a próxima atualização: acrescente uma entrada nova no TOPO desta
+      // lista (com uma "version" nova), espelhando o ATUALIZACOES.md do
+      // repositório. Ao abrir, o aplicativo mostra os tópicos da entrada mais
+      // recente se a pessoa ainda não viu aquela versão; "Entendi" guarda a
+      // versão vista neste aparelho e o pop-up não volta para ela. O botão
+      // "Ver atualizações", no final da página, mostra a lista inteira.
+      var APP_UPDATES = [
+        {
+          version: "2026-12-17",
+          date: "17/12/2026",
+          title: "Histórico, mercados e instalação",
+          topics: [
+            { title: "Histórico de compras", text: "ao exportar o PDF ou limpar as listas, a compra fica guardada com data, preço de cada item, subtotal de cada mercado e total geral, com a variação de preço em relação à compra anterior para acompanhar a inflação. Dá para usar uma compra antiga de novo, inteira ou item a item." },
+            { title: "Supermercados do seu jeito", text: "dá para adicionar, editar e remover supermercado. Cada mercado tem um botão de check: marcando um, ele vira o mercado ativo e no microfone você fala só o item, a quantidade e o preço, sem dizer o nome do mercado." },
+            { title: "Exportar PDF", text: "botão no final da página que baixa as listas separadas por mercado, com preço de cada item, subtotal de cada mercado e total geral." },
+            { title: "Ícone novo e instalação pelo Chrome", text: "ícone de checklist com microfone e preparação para instalar como aplicativo pelo Chrome, abrindo em tela cheia pelo ícone na tela inicial." }
+          ]
+        },
+        {
+          version: "2026-12-16",
+          date: "16/12/2026",
+          title: "Primeira versão",
+          topics: [
+            { title: "Lista de compras por voz", text: "fale o mercado, o item, a quantidade e o preço, item após item, e diga “parar” para encerrar." },
+            { title: "Listas por supermercado", text: "Macro Atacado Krolow, Macro Atacadão do Povão e Super Heling, cada um com a sua lista e o seu subtotal, mais o total geral." },
+            { title: "Salvo no aparelho", text: "as listas ficam salvas neste navegador, neste aparelho, e continuam lá ao reabrir." }
+          ]
+        }
+      ];
+      var UPDATES_SEEN_KEY = "compras-por-mercado-novidades-vista-v1";
+      var updatesOverlay = document.getElementById("updatesOverlay");
+      var updatesTitle = document.getElementById("updatesTitle");
+      var updatesSubtitle = document.getElementById("updatesSubtitle");
+      var updatesBody = document.getElementById("updatesBody");
+      var updatesOkBtn = document.getElementById("updatesOkBtn");
+      var updatesCloseBtn = document.getElementById("updatesCloseBtn");
+      var updatesBtn = document.getElementById("updatesBtn");
+      var updatesReturnFocus = null;
+
+      function latestUpdate() { return APP_UPDATES[0] || null; }
+      function seenUpdateVersion() {
+        try { return localStorage.getItem(UPDATES_SEEN_KEY); }
+        catch (e) { return null; }
+      }
+      function markUpdatesSeen() {
+        var latest = latestUpdate();
+        if (!latest) return;
+        try { localStorage.setItem(UPDATES_SEEN_KEY, latest.version); }
+        catch (e) { /* sem armazenamento: fecha só nesta abertura */ }
+      }
+      function renderUpdateVersion(update) {
+        var section = el("section", "update-version");
+        var head = el("div", "update-version-head");
+        head.appendChild(el("h3", null, update.title));
+        head.appendChild(el("span", "update-date", update.date));
+        section.appendChild(head);
+        var list = el("ul", "update-topics");
+        update.topics.forEach(function (topic) {
+          var li = el("li");
+          if (topic.title) {
+            li.appendChild(el("b", null, topic.title + ": "));
+          }
+          li.appendChild(document.createTextNode(topic.text));
+          list.appendChild(li);
+        });
+        section.appendChild(list);
+        return section;
+      }
+      function openUpdates(showAll, returnFocus) {
+        var latest = latestUpdate();
+        if (!latest) return;
+        updatesReturnFocus = returnFocus || document.activeElement;
+        updatesBody.innerHTML = "";
+        if (showAll) {
+          updatesTitle.textContent = "Atualizações";
+          updatesSubtitle.textContent = "O que mudou no aplicativo, da mais recente para a mais antiga.";
+          APP_UPDATES.forEach(function (update) {
+            updatesBody.appendChild(renderUpdateVersion(update));
+          });
+          updatesOkBtn.textContent = "Fechar";
+        } else {
+          updatesTitle.textContent = "Novidades";
+          updatesSubtitle.textContent = "Atualização de " + latest.date + " — o que mudou desde a última vez.";
+          updatesBody.appendChild(renderUpdateVersion(latest));
+          updatesOkBtn.textContent = "Entendi";
+        }
+        updatesOverlay.hidden = false;
+        document.body.classList.add("updates-open");
+        try { updatesOkBtn.focus({ preventScroll: true }); }
+        catch (e) { updatesOkBtn.focus(); }
+      }
+      function closeUpdates() {
+        if (updatesOverlay.hidden) return;
+        markUpdatesSeen();
+        updatesOverlay.hidden = true;
+        document.body.classList.remove("updates-open");
+        if (updatesReturnFocus && updatesReturnFocus.focus) updatesReturnFocus.focus();
+        updatesReturnFocus = null;
+      }
+      updatesOkBtn.addEventListener("click", closeUpdates);
+      updatesCloseBtn.addEventListener("click", closeUpdates);
+      updatesOverlay.addEventListener("click", function (ev) {
+        if (ev.target === updatesOverlay) closeUpdates();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (updatesOverlay.hidden) return;
+        if (ev.key === "Escape") { closeUpdates(); return; }
+        if (ev.key !== "Tab") return;
+        var focusables = [updatesCloseBtn, updatesOkBtn];
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault(); last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault(); first.focus();
+        }
+      });
+      updatesBtn.addEventListener("click", function () { openUpdates(true, updatesBtn); });
+      document.getElementById("updatesVersion").textContent = latestUpdate()
+        ? "· atualizado em " + latestUpdate().date
+        : "";
+
       render();
       renderHistory();
+
+      // Ao abrir (site ou aplicativo instalado): novidades só se a versão
+      // mais recente ainda não foi vista neste aparelho.
+      if (latestUpdate() && seenUpdateVersion() !== latestUpdate().version) {
+        openUpdates(false, null);
+      }
     </script>
   </body>
 </html>
