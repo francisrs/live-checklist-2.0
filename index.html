@@ -7372,7 +7372,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o próximo plano, ainda em breve e sem preço definido: Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico. Quando abrir, ele aparece nos planos; por enquanto o botão fica desabilitado na página de apresentação.",
           keys: "super premium em breve modo corredor estoque grafico ta barato mesmo" },
         { q: "Onde vejo a página de apresentação da DesPENSA!?",
-          a: "Na página usedespensa.vercel.app/promo.html: ela mostra as funcionalidades, os planos Base, Premium e Super Premium (em breve), o botão para usar na web e o download do aplicativo Android. Os links “Entrar” e “Assinar Premium” de lá abrem o aplicativo já na tela certa.",
+          a: "Na página usedespensa.vercel.app/promo.html: ela mostra as funcionalidades, os planos Base, Premium e Super Premium (em breve), o botão para usar na web e o download do aplicativo Android. Os links “Crie sua conta grátis” e “Assinar Premium” de lá abrem o aplicativo já na tela certa.",
           keys: "landing pagina apresentacao promo planos baixar apk android web" },
         { q: "Preciso de internet para usar?",
           a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet, e entrar na conta, criar conta e conferir o plano precisam de internet; depois de entrar, a lista continua funcionando sem conexão.",
@@ -11503,20 +11503,26 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ?plano=premium e ?assinar=1 abrem a conta/assinatura com o
       // Premium selecionado (deslogado: criar conta/login e depois
       // direto o pagamento). ?entrar=1 abre login/criação de conta.
+      // ?criar-conta=1 abre direto a aba de criar conta.
       try {
         var deepParams = new URLSearchParams(window.location.search);
         var assinarParam = deepParams.get("assinar");
         var planoParam = deepParams.get("plano");
         var entrarParam = deepParams.get("entrar");
+        var criarContaParam = deepParams.get("criar-conta");
         if (planoParam === "premium" || assinarParam === "1" ||
             assinarParam === "premium") {
           accountOpen();
           accountOpenSubscribe();
+        } else if (criarContaParam === "1") {
+          accountOpen();
+          if (!accountSession()) accountSetMode("signup");
         } else if (entrarParam === "1") {
           accountOpen();
           if (!accountSession()) accountSetMode("login");
         }
-        if (planoParam || assinarParam || entrarParam) {
+        if (planoParam || assinarParam || entrarParam ||
+            criarContaParam) {
           if (window.history && history.replaceState) {
             history.replaceState(null, "", window.location.pathname +
               window.location.hash);
