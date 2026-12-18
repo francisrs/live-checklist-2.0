@@ -1,15 +1,26 @@
-const PROMPT =
-  "Extraia todos os produtos e preços deste encarte de mercado. " +
-  "Retorne um array JSON com: nome (incluindo marca e peso/volume), " +
-  "quantidade (padrão 1), unidade (un, kg, g, L, ml, pacote, caixa, " +
-  "dúzia, lata, garrafa, bandeja ou saco) e preco (número decimal). " +
-  "Corrija erros de leitura e ignore textos institucionais.";
+const PROMPT = `Analise o encarte de supermercado e retorne APENAS um array JSON válido com objetos contendo: nome, quantidade, unidade e preco.
+- O campo unidade DEVE ser estritamente um destes valores: "unidade", "quilo (kg)", "grama (g)", "litro (L)", "ml", "pacote", "caixa", "dúzia", "lata", "garrafa", "bandeja", "saco".
+- Regra de preço e quantidade: o preco deve ser o valor unitário correspondente a 1 unidade escolhida.
+- Inclua sempre a marca e o peso/volume no nome quando o produto for embalagem fechada.
+- Corrija erros de leitura e ignore textos institucionais.
+- Regra para DOIS PREÇOS (Varejo vs. Atacado/Clube):
+  1. Sempre extraia o MENOR preço anunciado (preço de atacado ou clube).
+  2. Se o menor preço exigir quantidade mínima (ex: "a partir de 3 un"), mantenha quantidade: 1, coloque o preço unitário de atacado no preco e adicione a condição no final do nome, ex: "Leite Integral 1L (mín. 6 un)".
+  3. Se o menor preço exigir aplicativo/clube da loja, adicione "(Clube)" no final do nome.
+  4. Em promoções "Leve X Pague Y", calcule o preço unitário final (valor pago dividido por X) e coloque "(Leve X Pague Y)" no nome.
+- Exemplos:
+  - "Café Pilão 500g - R$ 18,90" -> {"nome": "Café Pilão 500g", "quantidade": 1, "unidade": "pacote", "preco": 18.90}
+  - "Coxão Mole Bovino kg - R$ 36,90" -> {"nome": "Coxão Mole Bovino", "quantidade": 1, "unidade": "quilo (kg)", "preco": 36.90}
+  - "Cerveja 350ml Caixa c/ 12 - R$ 39,90" -> {"nome": "Cerveja 350ml c/ 12", "quantidade": 1, "unidade": "caixa", "preco": 39.90}
+  - "Ovos Brancos Dúzia - R$ 11,50" -> {"nome": "Ovos Brancos", "quantidade": 1, "unidade": "dúzia", "preco": 11.50}
+  - "Refrigerante Coca-Cola 2L - R$ 9,49" -> {"nome": "Refrigerante Coca-Cola 2L", "quantidade": 1, "unidade": "garrafa", "preco": 9.49}
+  - "Óleo de Soja 900ml: R$ 6,99 un | Acima de 3 un: R$ 6,29" -> {"nome": "Óleo de Soja 900ml (mín. 3 un)", "quantidade": 1, "unidade": "garrafa", "preco": 6.29}`;
 
 const UNIDADES = [
-  "un",
-  "kg",
-  "g",
-  "L",
+  "unidade",
+  "quilo (kg)",
+  "grama (g)",
+  "litro (L)",
   "ml",
   "pacote",
   "caixa",
@@ -18,6 +29,12 @@ const UNIDADES = [
   "garrafa",
   "bandeja",
   "saco",
+];
+
+const MODELOS_PADRAO = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
 ];
 
 const MAX_IMAGENS_POR_REQUISICAO = 3;
@@ -42,6 +59,7 @@ function aplicarCors(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Access-Control-Max-Age", "86400");
+  res.setHeader("Access-Control-Expose-Headers", "X-Modelo-Usado");
 }
 
 function lerCorpo(req) {
@@ -100,7 +118,7 @@ function normalizarProdutos(valor) {
       const nome = String(produto.nome || "").replace(/\s+/g, " ").trim();
       const quantidade = Number(produto.quantidade);
       const preco = Number(produto.preco);
-      const unidade = UNIDADES.includes(produto.unidade) ? produto.unidade : "un";
+      const unidade = UNIDADES.includes(produto.unidade) ? produto.unidade : "unidade";
 
       if (!nome || !Number.isFinite(preco) || preco < 0) return null;
       return {
@@ -159,106 +177,127 @@ module.exports = async function lerEncarte(req, res) {
     return;
   }
 
-  // Em 18/12/2026 o Gemini respondeu 404 para gemini-2.5-flash em
-  // projeto novo e indicou gemini-3.5-flash-lite como substituto.
-  const modelo = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const url =
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(modelo) +
-    ":generateContent";
+  const modelosConfigurados = String(process.env.GEMINI_MODELOS || "")
+    .split(",")
+    .map((modelo) => modelo.trim())
+    .filter(Boolean);
+  let modelos = modelosConfigurados.length
+    ? modelosConfigurados
+    : process.env.GEMINI_MODEL
+      ? [process.env.GEMINI_MODEL]
+      : MODELOS_PADRAO;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 55_000);
+  // Diagnóstico temporário de disponibilidade, removido após o teste.
+  const modeloTeste = new URL(req.url || "/", "http://localhost").searchParams.get("modelo");
+  if (modeloTeste && MODELOS_PADRAO.includes(modeloTeste)) modelos = [modeloTeste];
 
-  try {
-    const respostaGemini = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: PROMPT },
-              ...imagens.map((imagem) => ({
-                inlineData: {
-                  mimeType: imagem.mimeType,
-                  data: imagem.data,
-                },
-              })),
-            ],
-          },
+  const corpoGemini = JSON.stringify({
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { text: PROMPT },
+          ...imagens.map((imagem) => ({
+            inlineData: { mimeType: imagem.mimeType, data: imagem.data },
+          })),
         ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "ARRAY",
-            items: {
-              type: "OBJECT",
-              properties: {
-                nome: { type: "STRING" },
-                quantidade: { type: "NUMBER" },
-                unidade: { type: "STRING", enum: UNIDADES },
-                preco: { type: "NUMBER" },
-              },
-              required: ["nome", "quantidade", "unidade", "preco"],
-            },
+      },
+    ],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            nome: { type: "STRING" },
+            quantidade: { type: "NUMBER" },
+            unidade: { type: "STRING", enum: UNIDADES },
+            preco: { type: "NUMBER" },
           },
+          required: ["nome", "quantidade", "unidade", "preco"],
         },
-      }),
-      signal: controller.signal,
-    });
+      },
+    },
+  });
 
-    const dados = await respostaGemini.json().catch(() => null);
-
-    if (!respostaGemini.ok) {
-      console.error(
-        "Gemini recusou a leitura:",
-        respostaGemini.status,
-        dados?.error?.status || "",
-        String(dados?.error?.message || "").slice(0, 300)
-      );
-      const status = respostaGemini.status === 429 ? 429 : 502;
-      responder(res, status, {
-        erro:
-          status === 429
-            ? "A cota gratuita de leitura foi atingida por agora. Tente novamente mais tarde."
-            : "O leitor de encarte não respondeu. Tente novamente em instantes.",
-      });
-      return;
-    }
-
-    const texto = dados?.candidates?.[0]?.content?.parts
-      ?.map((parte) => parte.text || "")
-      .join("")
-      .trim();
-
-    let produtos = null;
+  let ultimoStatus = 0;
+  for (const modelo of modelos) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 55_000);
     try {
-      produtos = normalizarProdutos(JSON.parse(texto || ""));
-    } catch {
-      produtos = null;
-    }
+      const respostaGemini = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+          encodeURIComponent(modelo) +
+          ":generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: corpoGemini,
+          signal: controller.signal,
+        }
+      );
+      const dados = await respostaGemini.json().catch(() => null);
+      ultimoStatus = respostaGemini.status;
 
-    if (!produtos) {
+      if (!respostaGemini.ok) {
+        console.error(
+          "Gemini recusou a leitura:",
+          modelo,
+          respostaGemini.status,
+          dados?.error?.status || "",
+          String(dados?.error?.message || "").slice(0, 300)
+        );
+        if (respostaGemini.status === 429 || respostaGemini.status === 503) continue;
+        responder(res, 502, {
+          erro: "O leitor de encarte não respondeu. Tente novamente em instantes.",
+        });
+        return;
+      }
+
+      const texto = dados?.candidates?.[0]?.content?.parts
+        ?.map((parte) => parte.text || "")
+        .join("")
+        .trim();
+      let produtos = null;
+      try {
+        produtos = normalizarProdutos(JSON.parse(texto || ""));
+      } catch {
+        produtos = null;
+      }
+      if (!produtos) {
+        responder(res, 502, {
+          erro: "O leitor devolveu uma resposta que não consegui interpretar.",
+        });
+        return;
+      }
+      res.setHeader("X-Modelo-Usado", modelo);
+      responder(res, 200, produtos);
+      return;
+    } catch (erro) {
+      if (erro?.name === "AbortError") {
+        responder(res, 504, {
+          erro: "A leitura do encarte demorou demais. Tente com menos páginas por vez.",
+        });
+        return;
+      }
       responder(res, 502, {
-        erro: "O leitor devolveu uma resposta que não consegui interpretar.",
+        erro: "Não consegui falar com o leitor de encarte. Confira a internet e tente de novo.",
       });
       return;
+    } finally {
+      clearTimeout(timeout);
     }
-
-    responder(res, 200, produtos);
-  } catch (erro) {
-    responder(res, erro?.name === "AbortError" ? 504 : 502, {
-      erro:
-        erro?.name === "AbortError"
-          ? "A leitura do encarte demorou demais. Tente com menos páginas por vez."
-          : "Não consegui falar com o leitor de encarte. Confira a internet e tente de novo.",
-    });
-  } finally {
-    clearTimeout(timeout);
   }
+
+  if (ultimoStatus === 429) {
+    responder(res, 429, {
+      erro: "Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente",
+    });
+    return;
+  }
+  responder(res, 503, {
+    erro: "O leitor de encarte está indisponível agora. Tente novamente em instantes.",
+  });
+  return;
 };
