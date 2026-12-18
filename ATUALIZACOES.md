@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 5.4: foto do produto lida pela internet
+
+- Foto do produto com preço (ícone de câmera) enviada para leitura pelo Gemini via rota /api/ler-produto, igual na base e no Premium.
+- Devolve item, quantidade, unidade e preço de todos os produtos visíveis na foto, em revisão editável com marcar/desmarcar antes de adicionar ao mercado escolhido.
+- Preço cheio da embalagem, ignorando preço por quilo/litro; erro em português e preenchimento manual mantido.
+
 ## 18/12/2026 - Versão 5.3: assinar em qualquer lugar
 
 - "Assinar Premium" direto no menu de três pontinhos, além do submenu Preços, igual no Android, na web e no aplicativo instalado pelo Chrome (PWA).

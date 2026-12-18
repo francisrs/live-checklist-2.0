@@ -1941,39 +1941,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       <div class="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camTitle">
         <button class="pix-close" id="camCloseBtn" type="button" aria-label="Cancelar e fechar">×</button>
         <h2 id="camTitle">Produto da foto</h2>
-        <p class="camera-text">Confira o que foi lido da foto e corrija se precisar. Só entra na lista quando você tocar em <b>Adicionar à lista</b>.</p>
+        <p class="camera-text">A foto é enviada pela internet para leitura do produto, da quantidade, da unidade e do preço. Confira o que foi lido e corrija se precisar: só entra na lista quando você tocar em <b>Adicionar à lista</b>. Sem internet ou se a leitura falhar, preencha à mão aqui embaixo.</p>
         <img id="camImg" alt="Foto do produto que você tirou" hidden />
         <p id="camStatus" role="status" aria-live="polite"></p>
-        <form class="camera-form" id="camForm">
-          <label class="field wide"><span>Item</span>
-            <input id="camName" type="text" autocomplete="off" placeholder="Ex.: arroz branco" />
-          </label>
+        <div class="camera-form">
           <label class="field wide"><span>Mercado</span>
             <select id="camMarket"></select>
           </label>
-          <label class="field"><span>Quantidade</span>
-            <input id="camQty" type="text" inputmode="decimal" value="1" />
-          </label>
-          <label class="field"><span>Unidade</span>
-            <select id="camUnit">
-              <option value="un">unidade</option>
-              <option value="kg">quilo (kg)</option>
-              <option value="g">grama (g)</option>
-              <option value="L">litro (L)</option>
-              <option value="ml">ml</option>
-              <option value="pct">pacote</option>
-              <option value="cx">caixa</option>
-              <option value="dz">dúzia</option>
-              <option value="lata">lata</option>
-              <option value="garrafa">garrafa</option>
-              <option value="bandeja">bandeja</option>
-              <option value="saco">saco</option>
-            </select>
-          </label>
-          <label class="field wide"><span>Preço total dessa quantidade (R$)</span>
-            <input id="camPrice" type="text" inputmode="decimal" placeholder="Ex.: 24,99" />
-          </label>
-        </form>
+        </div>
+        <ul class="encarte-list" id="camItems"></ul>
         <div class="choice-actions">
           <button class="choice-primary" id="camAddBtn" type="button">Adicionar à lista</button>
           <button class="choice-secondary" id="camRetakeBtn" type="button">Tirar outra foto</button>
@@ -4582,19 +4558,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         });
       });
 
-      // ---- Câmera: foto do produto com o preço, lida no próprio aparelho ----
-      // A leitura (OCR em português) roda no navegador com o Tesseract.js,
-      // baixado sob demanda na primeira foto; a foto não sai do aparelho.
-      // Se a leitura falhar, a tela de conferência abre para preencher à mão.
+      // ---- Câmera: foto do produto com o preço, lida pelo Gemini ----
+      // A foto é preparada colorida no aparelho (até 1600px, qualidade
+      // 0,85, igual ao encarte) e enviada pela internet para a rota de
+      // leitura, que devolve item, quantidade, unidade e preço de
+      // todos os produtos visíveis. A revisão é editável e só entra na
+      // lista ao confirmar; se a leitura falhar, preenche à mão.
       var cameraBtn = document.getElementById("cameraBtn");
       var cameraInput = document.getElementById("cameraInput");
       var camOverlay = document.getElementById("camOverlay");
       var camImg = document.getElementById("camImg");
       var camStatus = document.getElementById("camStatus");
-      var camName = document.getElementById("camName");
-      var camQty = document.getElementById("camQty");
-      var camUnit = document.getElementById("camUnit");
-      var camPrice = document.getElementById("camPrice");
+      var camItems = document.getElementById("camItems");
       var camMarket = document.getElementById("camMarket");
       var camAddBtn = document.getElementById("camAddBtn");
       var camRetakeBtn = document.getElementById("camRetakeBtn");
@@ -4602,7 +4577,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var camCloseBtn = document.getElementById("camCloseBtn");
       var camToken = 0;
       var camObjectUrl = null;
-      var tesseractPromise = null;
+      var CAM_API_URL = "https://live-checklist-20-tv4q.vercel.app/api/ler-produto";
+      var CAM_UNIT_OPTIONS = [
+        ["un", "unidade"], ["kg", "quilo (kg)"], ["g", "grama (g)"],
+        ["L", "litro (L)"], ["ml", "ml"], ["pct", "pacote"],
+        ["cx", "caixa"], ["dz", "dúzia"], ["lata", "lata"],
+        ["garrafa", "garrafa"], ["bandeja", "bandeja"], ["saco", "saco"]
+      ];
 
       function setCamStatus(msg, kind) {
         camStatus.textContent = msg || "";
@@ -4620,206 +4601,195 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (marketById(current)) camMarket.value = current;
         else if (activeMarketId) camMarket.value = activeMarketId;
       }
-
-      // Extrai nome, quantidade/unidade e preço do texto lido da foto.
-      function extractFromOcrText(text) {
-        var raw = String(text || "");
-        var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); })
-          .filter(function (l) { return l.length >= 2; });
-        var priceRe = /(R\$\s*)?(\d{1,4}(?:\.\d{3})*,\d{2}|\d+\.\d{2})/g;
-        var candidates = [], match;
-        while ((match = priceRe.exec(raw)) !== null) {
-          var value = parseFloat(match[2].replace(/\./g, "").replace(",", "."));
-          if (match[2].indexOf(",") < 0) value = parseFloat(match[2]);
-          if (value > 0.05 && value <= 9999) {
-            candidates.push({ value: value, hasSymbol: !!match[1] });
-          }
-        }
-        if (!candidates.length) {
-          var spaced = raw.match(/R\$\s*(\d{1,3})\s+(\d{2})(?!\d)/);
-          if (spaced) candidates.push({
-            value: parseInt(spaced[1], 10) + parseInt(spaced[2], 10) / 100,
-            hasSymbol: true
-          });
-        }
-        var price = null;
-        if (candidates.length) {
-          var withSymbol = candidates.filter(function (c) { return c.hasSymbol; });
-          var pool = withSymbol.length ? withSymbol : candidates;
-          // Na etiqueta, o preço do produto costuma ser o maior valor
-          // (o menor, quando aparece, é o preço por quilo/litro).
-          price = pool.reduce(function (best, c) {
-            return c.value > best ? c.value : best;
-          }, 0);
-        }
-
-        var junkWords = { oferta: 1, promocao: 1, preco: 1, valido: 1, validade: 1,
-                          unidade: 1, cada: 1, apenas: 1, aproveite: 1, leve: 1,
-                          pague: 1, desconto: 1, imperdivel: 1 };
-        var nameLines = lines.filter(function (line) {
-          var n = norm(line);
-          if (/\d{1,4}(?:\.\d{3})*,\d{2}/.test(line)) return false;
-          if (/^[\d\s.,\/\-xX]+$/.test(line)) return false;
-          var letters = line.replace(/[^A-Za-zÀ-ÿ]/g, "").length;
-          if (letters < 3) return false;
-          var words = n.split(/[^a-z]+/).filter(Boolean);
-          if (words.length && words.every(function (w) { return junkWords[w]; })) return false;
-          return true;
+      function mapCamUnit(raw) {
+        var exact = {
+          "unidade": "un", "quilo (kg)": "kg", "grama (g)": "g",
+          "litro (l)": "L", "ml": "ml", "pacote": "pct", "caixa": "cx",
+          "dúzia": "dz", "duzia": "dz", "lata": "lata",
+          "garrafa": "garrafa", "bandeja": "bandeja", "saco": "saco"
+        };
+        var key = String(raw == null ? "" : raw).trim().toLowerCase();
+        return exact[key] || "un";
+      }
+      // Uma linha editável da revisão: marcar, nome, preço da
+      // quantidade, quantidade e unidade.
+      function addCamRow(item) {
+        item = item || {};
+        var row = el("li", "encarte-row");
+        var check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = true;
+        check.setAttribute("aria-label", "Adicionar " + (item.name || "item"));
+        var nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.className = "encarte-name cam-name";
+        nameInput.placeholder = "Ex.: arroz branco 5kg";
+        nameInput.value = item.name || "";
+        nameInput.setAttribute("aria-label", "Nome do item");
+        var priceInput = document.createElement("input");
+        priceInput.type = "text";
+        priceInput.className = "encarte-price cam-price";
+        priceInput.inputMode = "decimal";
+        priceInput.placeholder = "Preço R$";
+        priceInput.value = item.price > 0
+          ? Number(item.price).toFixed(2).replace(".", ",") : "";
+        priceInput.setAttribute("aria-label", "Preço dessa quantidade em reais");
+        var meta = el("div", "encarte-meta");
+        var qtyLabel = el("label", "encarte-qty-field");
+        qtyLabel.appendChild(document.createTextNode("Quantidade"));
+        var qtyInput = document.createElement("input");
+        qtyInput.type = "text";
+        qtyInput.className = "encarte-qty cam-qty";
+        qtyInput.inputMode = "decimal";
+        qtyInput.value = fmtQty(item.qty > 0 ? item.qty : 1);
+        qtyInput.setAttribute("aria-label", "Quantidade");
+        qtyLabel.appendChild(qtyInput);
+        var unitLabel = el("label", "encarte-unit-field");
+        unitLabel.appendChild(document.createTextNode("Unidade"));
+        var unitSelect = document.createElement("select");
+        unitSelect.className = "encarte-unit cam-unit";
+        unitSelect.setAttribute("aria-label", "Unidade");
+        CAM_UNIT_OPTIONS.forEach(function (option) {
+          var opt = document.createElement("option");
+          opt.value = option[0];
+          opt.textContent = option[1];
+          unitSelect.appendChild(opt);
         });
-
-        var qty = 1, unit = "un", qtyFound = false;
-        var qtyRe = /(\d+(?:[.,]\d+)?)\s*(kg|ml|litros?|gramas?|g|l|unidades?|un)\b/i;
-        // A quantidade pode vir numa linha só dela ("5kg", "1L"); linhas de
-        // preço ficam fora para "R$ 5,00/kg" não virar quantidade.
-        var qtyLines = lines.filter(function (line) {
-          return line.indexOf("R$") < 0 && !/\d{1,4}(?:\.\d{3})*,\d{2}/.test(line);
+        unitSelect.value = item.unit || "un";
+        unitLabel.appendChild(unitSelect);
+        meta.appendChild(qtyLabel);
+        meta.appendChild(unitLabel);
+        check.addEventListener("change", function () {
+          row.classList.toggle("off", !check.checked);
         });
-        for (var i = 0; i < qtyLines.length && !qtyFound; i++) {
-          var qm = qtyLines[i].match(qtyRe);
-          if (qm) {
-            var qv = parseFloat(qm[1].replace(",", "."));
-            var qu = qm[2].toLowerCase();
-            if (qv > 0 && qv <= 10000) {
-              qty = qv; qtyFound = true;
-              unit = qu === "kg" ? "kg" : qu === "ml" ? "ml" :
-                     (qu === "g" || qu.indexOf("grama") === 0) ? "g" :
-                     (qu === "l" || qu.indexOf("litro") === 0) ? "L" : "un";
+        row.appendChild(check);
+        row.appendChild(nameInput);
+        row.appendChild(priceInput);
+        row.appendChild(meta);
+        camItems.appendChild(row);
+        return row;
+      }
+      function renderCamItems(items) {
+        camItems.innerHTML = "";
+        if (!items.length) items = [{}];
+        items.forEach(addCamRow);
+      }
+      // Prepara a foto colorida e nítida, igual ao encarte: até
+      // 1600px no maior lado, WebP qualidade 0,85 (JPEG se o
+      // aparelho não suportar WebP), fundo branco.
+      function prepareCamPhoto(file) {
+        return new Promise(function (resolve, reject) {
+          function draw(source, width, height) {
+            var scale = Math.min(1, 1600 / Math.max(width, height));
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
+            var ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+            var dataUrl = canvas.toDataURL("image/webp", 0.85);
+            var match = /^data:([^;,]+);base64,/.exec(dataUrl);
+            if (!match || match[1].toLowerCase() !== "image/webp") {
+              dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+              match = /^data:([^;,]+);base64,/.exec(dataUrl);
             }
+            if (!match) { reject(new Error("foto não convertida")); return; }
+            resolve({
+              mimeType: match[1].toLowerCase(),
+              data: dataUrl.slice(match[0].length)
+            });
           }
-        }
-
-        var name = nameLines.slice(0, 2).join(" ")
-          .replace(qtyRe, " ")
-          .replace(/\b\d{6,}\b/g, " ")
-          .replace(/[^A-Za-zÀ-ÿ0-9\s\-]/g, " ")
-          .replace(/\s+/g, " ").trim().slice(0, 60);
-        if (name) {
-          name = name.toLowerCase().replace(/(^|\s)([a-zà-ÿ])/g, function (all, sp, ch) {
-            return sp + ch.toUpperCase();
-          });
-        }
-        return { name: name, qty: qty, unit: unit, qtyFound: qtyFound, price: price };
-      }
-
-      function loadTesseract() {
-        if (window.Tesseract) return Promise.resolve(window.Tesseract);
-        if (tesseractPromise) return tesseractPromise;
-        tesseractPromise = new Promise(function (resolve, reject) {
-          var script = document.createElement("script");
-          var timer = setTimeout(function () {
-            tesseractPromise = null;
-            reject(new Error("leitor de texto demorou demais para baixar"));
-          }, 45000);
-          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-          script.onload = function () {
-            clearTimeout(timer);
-            if (window.Tesseract) resolve(window.Tesseract);
-            else { tesseractPromise = null; reject(new Error("leitor não carregou")); }
-          };
-          script.onerror = function () {
-            clearTimeout(timer);
-            tesseractPromise = null;
-            reject(new Error("sem internet para baixar o leitor de foto"));
-          };
-          document.head.appendChild(script);
-        });
-        return tesseractPromise;
-      }
-
-      // Reduz e reforça o contraste da foto para a leitura sair melhor.
-      function preprocessPhoto(file) {
-        return new Promise(function (resolve) {
-          if (!window.createImageBitmap || !document.createElement("canvas").getContext) {
-            resolve(file);
-            return;
+          if (window.createImageBitmap) {
+            createImageBitmap(file).then(function (bitmap) {
+              try { draw(bitmap, bitmap.width, bitmap.height); }
+              catch (e) { reject(e); }
+            }).catch(reject);
+          } else {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () {
+              try { draw(img, img.naturalWidth, img.naturalHeight); }
+              catch (e) { reject(e); }
+              URL.revokeObjectURL(url);
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(url);
+              reject(new Error("foto não abriu"));
+            };
+            img.src = url;
           }
-          createImageBitmap(file).then(function (bitmap) {
-            try {
-              var scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-              var w = Math.max(1, Math.round(bitmap.width * scale));
-              var h = Math.max(1, Math.round(bitmap.height * scale));
-              var canvas = document.createElement("canvas");
-              canvas.width = w; canvas.height = h;
-              var ctx = canvas.getContext("2d");
-              ctx.drawImage(bitmap, 0, 0, w, h);
-              var img = ctx.getImageData(0, 0, w, h);
-              var data = img.data;
-              for (var i = 0; i < data.length; i += 4) {
-                var gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                var boosted = Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
-                data[i] = data[i + 1] = data[i + 2] = boosted;
-              }
-              ctx.putImageData(img, 0, 0);
-              canvas.toBlob(function (blob) { resolve(blob || file); }, "image/jpeg", 0.92);
-            } catch (e) { resolve(file); }
-          }).catch(function () { resolve(file); });
         });
       }
-
-      function readPhotoText(file, token) {
-        return preprocessPhoto(file).then(function (image) {
-          return loadTesseract().then(function (Tesseract) {
-            var recognize = Tesseract.recognize(image, "por", {
-              logger: function (info) {
-                if (token !== camToken) return;
-                if (info && info.status === "recognizing text" &&
-                    typeof info.progress === "number") {
-                  setCamStatus("Lendo a foto… " + Math.round(info.progress * 100) + "%", "");
+      function readCamPhoto(file) {
+        return prepareCamPhoto(file).then(function (imagem) {
+          var controller = window.AbortController ? new AbortController() : null;
+          var timer = controller
+            ? setTimeout(function () { controller.abort(); }, 60000) : null;
+          return fetch(CAM_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imagem: imagem }),
+            signal: controller ? controller.signal : undefined
+          }).then(function (res) {
+            return res.json().catch(function () { return null; })
+              .then(function (dados) {
+                if (!res.ok) {
+                  throw new Error(dados && dados.erro
+                    ? dados.erro
+                    : "O leitor da foto não respondeu. Tente de novo.");
                 }
-              }
-            }).then(function (result) {
-              return result && result.data ? result.data.text : "";
-            });
-            var timeout = new Promise(function (resolve, reject) {
-              setTimeout(function () { reject(new Error("leitura demorou demais")); }, 90000);
-            });
-            return Promise.race([recognize, timeout]);
-          });
+                return Array.isArray(dados) ? dados : [];
+              });
+          }).finally(function () { if (timer) clearTimeout(timer); });
         });
       }
-
       function openCameraReview(file) {
         camToken++;
         var token = camToken;
         syncCamMarkets();
-        camName.value = "";
-        camQty.value = "1";
-        camUnit.value = "un";
-        camPrice.value = "";
+        renderCamItems([]);
+        camAddBtn.disabled = true;
         if (camObjectUrl) URL.revokeObjectURL(camObjectUrl);
         camObjectUrl = URL.createObjectURL(file);
         camImg.src = camObjectUrl;
         camImg.hidden = false;
         camOverlay.hidden = false;
         document.body.classList.add("camera-open");
-        setCamStatus("Lendo a foto neste aparelho… Na primeira vez, o leitor de texto é baixado e precisa de internet.", "");
-        readPhotoText(file, token).then(function (text) {
+        setCamStatus("Lendo a foto do produto pela internet…", "");
+        readCamPhoto(file).then(function (produtos) {
           if (token !== camToken) return;
-          var found = extractFromOcrText(text);
-          if (found.name) camName.value = found.name;
-          if (found.qtyFound) {
-            camQty.value = String(found.qty).replace(".", ",");
-            camUnit.value = found.unit;
-          }
-          if (found.price !== null) {
-            camPrice.value = found.price.toFixed(2).replace(".", ",");
-          }
-          if (found.name || found.price !== null) {
-            setCamStatus("Li da foto" +
-              (found.name ? " o item “" + found.name + "”" : "") +
-              (found.price !== null ? (found.name ? " e" : "") + " o preço " + money.format(found.price) : "") +
-              ". Confira e corrija se precisar.", "ok");
+          camAddBtn.disabled = false;
+          var items = produtos.map(function (p) {
+            var qty = Number(p.quantidade) > 0 ? Number(p.quantidade) : 1;
+            var preco = Number(p.preco) > 0 ? Number(p.preco) : 0;
+            return {
+              name: String(p.nome || "").trim(),
+              qty: qty,
+              unit: mapCamUnit(p.unidade),
+              // A rota devolve o preço de 1 quantidade; a revisão
+              // mostra o preço total dessa quantidade.
+              price: Math.round(qty * preco * 100) / 100
+            };
+          }).filter(function (p) { return p.name; });
+          renderCamItems(items);
+          if (items.length) {
+            setCamStatus("Li " + items.length +
+              (items.length === 1 ? " item" : " itens") +
+              " da foto. Confira nome, quantidade, unidade e preço, desmarque o que não quiser e toque em “Adicionar à lista”.", "ok");
           } else {
-            setCamStatus("Não consegui ler nome nem preço dessa foto. Preencha à mão aqui embaixo, ou tire outra foto mais de perto e com boa luz.", "err");
+            setCamStatus("Não consegui ler produto nem preço dessa foto. Preencha à mão aqui embaixo, ou tire outra foto mais de perto, com a etiqueta aparecendo e boa luz.", "err");
           }
-          camName.focus();
-        }).catch(function () {
+        }).catch(function (erro) {
           if (token !== camToken) return;
-          setCamStatus("Não consegui ler a foto (a primeira leitura precisa de internet para baixar o leitor). Preencha à mão aqui embaixo, ou tire outra foto.", "err");
-          camName.focus();
+          camAddBtn.disabled = false;
+          renderCamItems([]);
+          setCamStatus((erro && erro.message
+            ? erro.message
+            : "Não consegui ler a foto.") +
+            " Preencha à mão aqui embaixo, ou tire outra foto.", "err");
         });
       }
-
       function closeCameraReview() {
         camToken++;
         camOverlay.hidden = true;
@@ -4829,7 +4799,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         camImg.removeAttribute("src");
         maybeShowUpgradePopup();
       }
-
       cameraBtn.addEventListener("click", function () {
         if (!MARKETS.length) {
           setStatus("Nenhum supermercado cadastrado. Adicione um em “Adicionar supermercado”, abaixo das listas.", "err");
@@ -4852,32 +4821,42 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (!camOverlay.hidden && ev.key === "Escape") closeCameraReview();
       });
       camAddBtn.addEventListener("click", function () {
-        var name = camName.value.trim();
-        if (!name) {
-          setCamStatus("Escreva o nome do item para adicionar à lista.", "err");
-          camName.focus();
-          return;
-        }
         if (!marketById(camMarket.value)) {
-          setCamStatus("Escolha um supermercado para este item.", "err");
+          setCamStatus("Escolha um supermercado para estes itens.", "err");
           return;
         }
-        var qty = parseDecimal(camQty.value) || 1;
-        var total = parseDecimal(camPrice.value);
-        var parsed = {
-          market: camMarket.value,
-          name: name.charAt(0).toUpperCase() + name.slice(1),
-          qty: qty, unit: camUnit.value,
-          unitPrice: total > 0 ? total / qty : 0,
-          hasPrice: total > 0, qtyFound: true,
-          price: total > 0 ? total : null, priceMode: "total"
-        };
-        var it = upsert(parsed);
+        var chosen = [];
+        Array.prototype.forEach.call(
+          camItems.querySelectorAll(".encarte-row"), function (row) {
+            if (!row.querySelector('input[type="checkbox"]').checked) return;
+            var name = row.querySelector(".cam-name").value.trim();
+            if (!name) return;
+            var qty = parseDecimal(row.querySelector(".cam-qty").value) || 1;
+            var total = parseDecimal(row.querySelector(".cam-price").value);
+            chosen.push({
+              market: camMarket.value,
+              name: name.charAt(0).toUpperCase() + name.slice(1),
+              qty: qty, unit: row.querySelector(".cam-unit").value,
+              unitPrice: total > 0 ? total / qty : 0,
+              hasPrice: total > 0, qtyFound: true,
+              price: total > 0 ? total : null, priceMode: "total"
+            });
+          });
+        if (!chosen.length) {
+          setCamStatus("Escreva o nome de pelo menos um item marcado para adicionar à lista.", "err");
+          return;
+        }
+        chosen.forEach(function (parsed) { upsert(parsed); });
         hideHabitualBtn();
+        var marketName = marketById(camMarket.value).name;
+        var totalGeral = chosen.reduce(function (sum, p) {
+          return sum + (p.price || 0);
+        }, 0);
         closeCameraReview();
-        setStatus(it.name + " → " + marketById(parsed.market).name + " · " +
-          fmtQty(it.qty) + " " + it.unit +
-          (it.unitPrice > 0 ? " · " + money.format(itemTotal(it)) : " · sem preço") +
+        setStatus(chosen.length +
+          (chosen.length === 1 ? " item da foto entrou" : " itens da foto entraram") +
+          " na lista do " + marketName +
+          (totalGeral > 0 ? " · " + money.format(totalGeral) : " · sem preço") +
           " (da foto)", "ok");
       });
 
@@ -7072,8 +7051,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É a sua escolha lembrada. Quando você escolhe, por exemplo, leite integral de 1 litro e deixa marcada a opção de usar da próxima vez, o aplicativo guarda. Da próxima vez que você falar só “leite”, ele já preenche sozinho, avisa na tela que foi a sua escolha habitual e oferece o botão “Trocar escolha habitual” para mudar quando quiser.",
           keys: "habitual lembrada escolha trocar preferencia" },
         { q: "Como uso a câmera para adicionar um produto?",
-          a: "Toque no botão de câmera na barra de cima e fotografe o produto junto da etiqueta de preço. O aplicativo lê o nome e o preço da foto no próprio aparelho e abre uma tela de conferência, onde você corrige item, quantidade, preço e mercado antes de tocar em “Adicionar à lista”. Se a leitura não conseguir, a mesma tela abre para preencher à mão. Na primeira leitura, o leitor de texto baixa da internet, então precisa de conexão uma vez. Etiqueta torta, borrada ou com reflexo pode ler errado: confira sempre.",
-          keys: "camera foto fotografar preco etiqueta ler ocr" },
+          a: "Toque no botão de câmera na barra de cima e fotografe o produto junto da etiqueta de preço. A foto é preparada colorida no aparelho e enviada pela internet para leitura, que devolve item, quantidade, unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco) e preço. Se houver vários produtos com preço na mesma foto, todos aparecem na tela de conferência: desmarque o que não quiser, corrija nome, quantidade, unidade ou preço, escolha o mercado e toque em “Adicionar à lista”. Em embalagem fechada vale o preço cheio da embalagem, ignorando o preço por quilo ou por litro da etiqueta. A leitura precisa de internet; sem conexão ou se ela falhar, a mesma tela abre para preencher à mão, sem travar a lista. Etiqueta torta, borrada ou com reflexo pode ler errado: confira sempre.",
+          keys: "camera foto fotografar preco etiqueta ler gemini internet quantidade unidade quilo litro pacote duzia varios produtos" },
         { q: "Como marco e desmarco itens no carrinho?",
           a: "Toque na caixinha ao lado do item para marcar que já pegou no mercado: o item fica riscado. Toque de novo para desmarcar. Marcar não muda os valores: o subtotal de cada mercado e o total geral continuam somando todos os itens da lista, marcados ou não.",
           keys: "carrinho marcar desmarcar riscado peguei comprado" },
@@ -8973,6 +8952,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.42",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.4: foto do produto lida pela internet",
+          topics: [
+            { title: "Foto do produto com preço", text: "toque na câmera, fotografe o produto junto da etiqueta e a foto é lida pela internet, devolvendo item, quantidade, unidade (kg, litro, pacote, dúzia...) e preço já preenchidos para conferir e corrigir." },
+            { title: "Vários produtos na mesma foto", text: "se a foto mostrar mais de um produto com preço, todos aparecem na revisão: desmarque o que não quiser e adicione o restante de uma vez ao mercado escolhido." },
+            { title: "Preço cheio da embalagem", text: "quando a etiqueta mostra o preço da embalagem e o preço por quilo ou litro, vale o preço cheio da embalagem. Sem internet ou se a leitura falhar, a mesma tela abre para preencher à mão." }
+          ]
+        },
+        {
           version: "2026-12-18.41",
           date: "18/12/2026",
           title: "DesPENSA! 5.3: assinar em qualquer lugar",
@@ -9517,7 +9506,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.3";
+      var APP_VERSION = "5.4";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
