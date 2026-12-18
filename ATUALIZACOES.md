@@ -1,3 +1,6 @@
+## 5.8 (18/12/2026)
+- Menu de três pontinhos sem redundância: saíram "Assinar Premium" e "Premium plano anual" soltos; fica só "Preços", onde a pessoa compara os planos e decide entre "Assinar Premium mensal" e "Assinar Premium anual · R$ 109,99", direto para a assinatura. FAQ/busca coerentes; Novidades 5.8 só após Entendi; versao.json 5.8 e cache despensa-v5.8.
+
 ## 5.7 (18/12/2026)
 - Premium: sincronização entre aparelhos pela conta (tabelas listas/historico_compras do Supabase, RLS por usuário; plano conferido no servidor despensa-api). Listas por mercado, mercados cadastrados e ativo, histórico e teto de gastos sincronizam; base só local e vê convite Premium ao tentar sincronizar; Acesso de Desenvolvedor ativa Premium para testes.
 - Offline primeiro: salva local sem internet e sincroniza ao voltar online; entrar em outro aparelho baixa as listas da conta. Conflito mesclado por item/última alteração com carimbo, mantendo o mais recente e avisando com modal próprio; exclusões e limpezas sincronizam sem ressuscitar, sem apagar login, mercados, plano nem teto. Indicador discreto sincronizado/sincronizando/pendente. Senha e pagamento não sincronizam.

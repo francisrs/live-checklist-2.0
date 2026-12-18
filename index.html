@@ -1753,8 +1753,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             </button>
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
               <button id="menuAccountBtn" type="button" role="menuitem">Entrar / criar conta</button>
-              <button id="menuSubscribeDirectBtn" type="button" role="menuitem">Assinar Premium</button>
-              <button id="menuAnnualBtn" type="button" role="menuitem">Premium plano anual · R$ 109,99</button>
               <button id="menuPricesBtn" type="button" role="menuitem" aria-expanded="false" aria-controls="menuPrices">Preços</button>
               <div class="menu-prices" id="menuPrices" hidden>
                 <div class="menu-price-card">
@@ -1786,7 +1784,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                   <h3>Super Premium</h3>
                   <p>Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico.</p>
                 </div>
-                <button class="choice-primary" id="menuSubscribeBtn" type="button">Assinar Premium</button>
+                <button class="choice-primary" id="menuSubscribeBtn" type="button">Assinar Premium mensal</button>
+                <button class="choice-primary" id="menuSubscribeAnnualBtn" type="button">Assinar Premium anual · R$ 109,99</button>
                 <button class="choice-secondary" id="menuPremiumDetailsBtn" type="button">Ver detalhes completos</button>
               </div>
               <button id="menuEncarteBtn" type="button" role="menuitem">Importar encarte</button>
@@ -7772,7 +7771,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. No Premium, suas listas ficam em todos os aparelhos: mesma conta no celular e na web, com listas, mercados e histórico sincronizados. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório simples, sem gráfico, já existe no base e no Premium, no menu de três pontinhos em “Relatório”. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
-          a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o período e o método: mensal Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99; ou anual por R$ 109,99 em qualquer método, por 12 meses, um mês praticamente grátis. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
+          a: "Abra “Preços” no menu de três pontinhos e toque em “Assinar Premium mensal” ou “Assinar Premium anual”, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o período e o método: mensal Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99; ou anual por R$ 109,99 em qualquer método, por 12 meses, um mês praticamente grátis. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
           keys: "assinar premium preco pix boleto cartao mercado pago pagar assinatura quanto custa" },
         { q: "Até quando vale o Premium? Renova sozinho?",
           a: "O Premium mensal vale até o fim do mês em que o pagamento foi liberado, às 23h59 do último dia, sem carência: venceu e não renovou, a conta volta para a base. O Premium anual custa R$ 109,99 e vale por 12 meses a partir da liberação (renovando ainda Premium, estende 12 meses a partir do vencimento atual); 12 meses de Pix mensal somam R$ 119,88, então o anual sai com um mês praticamente grátis. Não há renovação automática em nenhum período nem método, nem no cartão, que é cobrança avulsa. Atenção: quem assina o mensal no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço; a tela de assinatura mostra a data exata de validade antes de pagar.",
@@ -7787,7 +7786,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "No plano base, a leitura de encarte mostra até 5 itens por dia no total, independente de vir por PDF, imagem ou print. Se uma leitura trouxer mais itens que o restante do dia, entram só os que cabem e o aplicativo avisa quantos ficaram de fora. Ao atingir os 5, novas leituras de encarte avisam e convidam ao Premium, sem travar o resto da lista. A contagem zera na virada do dia. No Premium não tem esse teto de 5 itens. A foto de produto pela câmera não entra nessa conta.",
           keys: "base cinco 5 itens dia encarte limite teto pdf imagem print premium" },
         { q: "Paguei por Open Finance e o Premium não liberou. E agora?",
-          a: "Pagar por Open Finance com um banco ou e-mail diferente do da sua conta pode não contabilizar para o plano, e o Premium pode não liberar. O certo é pagar pelo Pix direto da tela de assinatura: toque em “Assinar Premium”, escolha Pix e pague o código gerado naquela tela, sem trocar de banco pelo Open Finance. Se você já pagou por Open Finance e o plano continua base, abra “Minha conta”, toque em “Atualizar informações do plano” e, se não liberar, envie um feedback pelo menu contando a data e o valor do pagamento.",
+          a: "Pagar por Open Finance com um banco ou e-mail diferente do da sua conta pode não contabilizar para o plano, e o Premium pode não liberar. O certo é pagar pelo Pix direto da tela de assinatura: em “Preços” no menu, toque em assinar mensal ou anual, escolha Pix e pague o código gerado naquela tela, sem trocar de banco pelo Open Finance. Se você já pagou por Open Finance e o plano continua base, abra “Minha conta”, toque em “Atualizar informações do plano” e, se não liberar, envie um feedback pelo menu contando a data e o valor do pagamento.",
           keys: "open finance banco email diferente nao liberou nao contabiliza pix direto assinatura premium pagamento" },
         { q: "Por que aparece um convite para o Premium?",
           a: "Uma vez por semana, no máximo, quem ainda não é Premium pode ver um cartão discreto convidando a conhecer o Premium. Toque em “Agora não” para dispensar: ele só volta depois de 7 dias. Toque em “Ver o Premium” para abrir as vantagens e a assinatura. O convite nunca interrompe o ditado por voz, um pagamento, um aviso de atualização nem as Novidades, e não usa notificação do Android. Quem já é Premium não recebe o convite.",
@@ -9964,6 +9963,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.46",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.8: menu mais simples",
+          topics: [
+            { title: "Assinar só em Preços", text: "o menu de três pontinhos ficou sem redundância: saíram “Assinar Premium” e “Premium plano anual” soltos. Agora é em “Preços” que você compara Base, Premium e Super Premium e decide: “Assinar Premium mensal” ou “Assinar Premium anual · R$ 109,99”, direto para a tela de assinatura." }
+          ]
+        },
+        {
           version: "2026-12-18.45",
           date: "18/12/2026",
           title: "DesPENSA! 5.7: suas listas em todos os aparelhos",
@@ -10554,7 +10561,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.7";
+      var APP_VERSION = "5.8";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -11977,18 +11984,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           closeAppMenu();
           accountOpen();
         });
-      document.getElementById("menuSubscribeDirectBtn")
-        .addEventListener("click", function () {
-          closeAppMenu();
-          accountOpen();
-          accountOpenSubscribe();
-        });
-      document.getElementById("menuAnnualBtn")
-        .addEventListener("click", function () {
-          closeAppMenu();
-          accountOpen();
-          accountOpenSubscribe("anual");
-        });
       document.getElementById("menuPricesBtn")
         .addEventListener("click", function () {
           var box = document.getElementById("menuPrices");
@@ -12000,7 +11995,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         .addEventListener("click", function () {
           closeAppMenu();
           accountOpen();
-          accountOpenSubscribe();
+          accountOpenSubscribe("mensal");
+        });
+      document.getElementById("menuSubscribeAnnualBtn")
+        .addEventListener("click", function () {
+          closeAppMenu();
+          accountOpen();
+          accountOpenSubscribe("anual");
         });
       ["menuPremiumDetailsBtn", "premiumDetailsBtn",
        "premiumSubscribeDetailsBtn"].forEach(function (id) {
