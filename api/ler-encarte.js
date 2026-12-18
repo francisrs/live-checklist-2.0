@@ -159,7 +159,9 @@ module.exports = async function lerEncarte(req, res) {
     return;
   }
 
-  const modelo = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  // Em 18/12/2026 o Gemini respondeu 404 para gemini-2.5-flash em
+  // projeto novo e indicou gemini-3.5-flash-lite como substituto.
+  const modelo = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const url =
     "https://generativelanguage.googleapis.com/v1beta/models/" +
     encodeURIComponent(modelo) +
