@@ -1027,6 +1027,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       #encarteStatus:empty { display: none; }
       #encarteStatus.ok { color: var(--ok); font-weight: 650; }
       #encarteStatus.err { color: var(--danger); font-weight: 650; }
+      #encarteRetry { margin-top: 12px; }
+      #encarteRetry[hidden] { display: none; }
       .encarte-select-head {
         display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
         justify-content: space-between; margin-top: 18px;
@@ -1158,7 +1160,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.5.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.6.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1379,6 +1381,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         </div>
 
         <p id="encarteStatus" role="status" aria-live="polite"></p>
+        <div id="encarteRetry" hidden>
+          <button class="choice-primary" id="encarteRetryBtn" type="button">Tentar novamente</button>
+        </div>
 
         <div id="encarteSelection" hidden>
           <div class="encarte-select-head">
@@ -1431,7 +1436,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.5.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.6.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -3311,6 +3316,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var encarteSummary = document.getElementById("encarteSummary");
       var encarteMarket = document.getElementById("encarteMarket");
       var encarteAddBtn = document.getElementById("encarteAddBtn");
+      var encarteRetry = document.getElementById("encarteRetry");
+      var encarteRetryBtn = document.getElementById("encarteRetryBtn");
+      var encarteLastFiles = [];
       var encarteToken = 0;
       var pdfjsPromise = null;
       // Endereço absoluto da função de leitura: esta página também roda
@@ -3321,6 +3329,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var ENCARTE_IMAGE_QUALITY = 0.75;
       var ENCARTE_BATCH_SIZE = 3;
       var encarteApiController = null;
+      var ENCARTE_CACHE_PREFIX = "encarte_cache_";
+      var ENCARTE_CACHE_INDEX_KEY = "encarte_cache_indice";
+      var ENCARTE_CACHE_MAX = 15;
+      var ENCARTE_RATE_LIMIT_MSG = "Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente";
       var ENCARTE_UNIT_OPTIONS = [
         ["un", "unidade"], ["kg", "quilo (kg)"], ["g", "grama (g)"],
         ["L", "litro (L)"], ["ml", "ml"], ["pct", "pacote"],
@@ -3338,12 +3350,141 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         }
       }
       function setEncarteBusy(busy) {
-        [encartePdfBtn, encarteLinkBtn, encarteAddBtn]
+        [encartePdfBtn, encarteLinkBtn, encarteAddBtn, encarteRetryBtn]
           .forEach(function (btn) { btn.disabled = !!busy; });
         encartePdfBtn.textContent = busy
           ? "Lendo o encarte…"
           : "Enviar PDF ou imagem do encarte";
         encartePdfBtn.setAttribute("aria-busy", busy ? "true" : "false");
+      }
+      function hideEncarteRetry() { encarteRetry.hidden = true; }
+      function showEncarteRetry() {
+        encarteRetry.hidden = false;
+        encarteRetry.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      // ---- Cache local do encarte (últimos 15 lidos neste aparelho) ----
+      // Antes de converter ou enviar, o lote de arquivos ganha um hash
+      // SHA-256 sobre nome, tamanho e conteúdo de cada arquivo, na ordem
+      // selecionada. Se esse hash já estiver salvo, os produtos voltam
+      // na hora, sem requisição ao servidor. Sem crypto.subtle (contexto
+      // inseguro ou WebView antiga), a leitura segue normal, sem cache.
+      function encarteTextBytes(text) {
+        if (window.TextEncoder) return new TextEncoder().encode(text);
+        var utf8 = unescape(encodeURIComponent(text));
+        var bytes = new Uint8Array(utf8.length);
+        for (var i = 0; i < utf8.length; i++) bytes[i] = utf8.charCodeAt(i);
+        return bytes;
+      }
+      function encarteDigestHex(buffer) {
+        return crypto.subtle.digest("SHA-256", buffer).then(function (digest) {
+          return Array.prototype.map.call(new Uint8Array(digest), function (b) {
+            return ("0" + b.toString(16)).slice(-2);
+          }).join("");
+        });
+      }
+      function readEncarteFileBuffer(file) {
+        if (file.arrayBuffer) return file.arrayBuffer();
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () { resolve(reader.result); };
+          reader.onerror = function () { reject(reader.error); };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+      function hashEncarteFiles(files) {
+        if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) {
+          return Promise.resolve(null);
+        }
+        var parts = [];
+        var chain = Promise.resolve();
+        files.forEach(function (file) {
+          chain = chain.then(function () {
+            return readEncarteFileBuffer(file);
+          }).then(function (buffer) {
+            return encarteDigestHex(buffer);
+          }).then(function (contentHash) {
+            parts.push((file.name || "") + "\u0000" + (file.size || 0) +
+              "\u0000" + contentHash);
+          });
+        });
+        return chain.then(function () {
+          return encarteDigestHex(encarteTextBytes(parts.join("\n")));
+        });
+      }
+      function encarteCacheIndex() {
+        try {
+          var parsed = JSON.parse(
+            localStorage.getItem(ENCARTE_CACHE_INDEX_KEY) || "[]");
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(function (hash) {
+            return typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash);
+          });
+        } catch (e) { return []; }
+      }
+      // Mantém no máximo os últimos 15: o índice guarda os hashes do
+      // mais recente para o mais antigo e qualquer encarte_cache_* fora
+      // dele (antigo ou órfão) é removido.
+      function pruneEncarteCache(index) {
+        var keep = {};
+        index.slice(0, ENCARTE_CACHE_MAX).forEach(function (hash) {
+          keep[ENCARTE_CACHE_PREFIX + hash] = 1;
+        });
+        try {
+          var doomed = [];
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (key && key.indexOf(ENCARTE_CACHE_PREFIX) === 0 &&
+                key !== ENCARTE_CACHE_INDEX_KEY && !keep[key]) {
+              doomed.push(key);
+            }
+          }
+          doomed.forEach(function (key) { localStorage.removeItem(key); });
+          localStorage.setItem(ENCARTE_CACHE_INDEX_KEY,
+            JSON.stringify(index.slice(0, ENCARTE_CACHE_MAX)));
+        } catch (e) { /* sem armazenamento: o cache é só um atalho */ }
+      }
+      function touchEncarteCache(hash) {
+        var index = encarteCacheIndex().filter(function (h) { return h !== hash; });
+        index.unshift(hash);
+        pruneEncarteCache(index);
+      }
+      function readEncarteCache(hash) {
+        if (!hash) return null;
+        try {
+          var parsed = JSON.parse(localStorage.getItem(
+            ENCARTE_CACHE_PREFIX + hash) || "null");
+          if (parsed && Array.isArray(parsed.produtos) &&
+              parsed.produtos.length) {
+            return parsed.produtos;
+          }
+        } catch (e) { /* cache ilegível: lê de novo normalmente */ }
+        return null;
+      }
+      // Só leitura completa, com sucesso e com produtos, entra no cache:
+      // leitura parcial ou com limite atingido nunca é salva.
+      function saveEncarteCache(hash, products) {
+        if (!hash || !products || !products.length) return;
+        var value = JSON.stringify({
+          criadoEm: new Date().toISOString(),
+          produtos: products
+        });
+        var index = encarteCacheIndex().filter(function (h) { return h !== hash; });
+        index.unshift(hash);
+        // Se faltar espaço no aparelho, descarta os mais antigos e
+        // tenta de novo, até caber ou restar só este encarte.
+        while (index.length) {
+          try {
+            localStorage.setItem(ENCARTE_CACHE_PREFIX + hash, value);
+            pruneEncarteCache(index);
+            return;
+          } catch (e) {
+            var oldest = index.pop();
+            if (!oldest || oldest === hash) return;
+            try {
+              localStorage.removeItem(ENCARTE_CACHE_PREFIX + oldest);
+            } catch (e2) { return; }
+          }
+        }
       }
       function syncEncarteMarkets() {
         var current = encarteMarket.value;
@@ -3467,16 +3608,30 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (good === 1 && longest < 4) return false;
         return true;
       }
-      // A leitura rápida devolve unidade por extenso ("pacote", "caixa",
-      // "dúzia"); aqui ela vira a unidade curta que o restante do
-      // aplicativo já usa ("pct", "cx", "dz").
+      // A rota devolve a unidade exatamente como uma destas:
+      // "unidade", "quilo (kg)", "grama (g)", "litro (L)", "ml",
+      // "pacote", "caixa", "dúzia", "lata", "garrafa", "bandeja",
+      // "saco" — e o preco corresponde a 1 quantidade dessa unidade.
+      // Aqui ela vira a unidade curta que o restante do aplicativo já
+      // usa ("un", "kg", "g", "L", "ml", "pct", "cx", "dz" e, por
+      // extenso mesmo, "lata", "garrafa", "bandeja", "saco"), sem
+      // mexer em quantidade nem preço: o total é quantidade x preço,
+      // uma vez só, sem multiplicação errada.
       function mapEncarteUnit(raw) {
+        var exact = {
+          "unidade": "un", "quilo (kg)": "kg", "grama (g)": "g",
+          "litro (l)": "L", "ml": "ml", "pacote": "pct",
+          "caixa": "cx", "dúzia": "dz", "duzia": "dz", "lata": "lata",
+          "garrafa": "garrafa", "bandeja": "bandeja", "saco": "saco"
+        };
+        var rawText = String(raw == null ? "" : raw).trim().toLowerCase();
+        if (exact[rawText]) return exact[rawText];
         var unit = norm(raw).trim().replace(/[^a-z]/g, "");
         var map = {
           un: "un", unidade: "un", unidades: "un",
-          kg: "kg", quilo: "kg", quilos: "kg",
-          g: "g", grama: "g", gramas: "g",
-          l: "L", litro: "L", litros: "L",
+          kg: "kg", quilo: "kg", quilos: "kg", quilokg: "kg",
+          g: "g", grama: "g", gramas: "g", gramag: "g",
+          l: "L", litro: "L", litros: "L", litrol: "L",
           ml: "ml", mililitro: "ml", mililitros: "ml",
           pacote: "pct", pacotes: "pct", pct: "pct",
           caixa: "cx", caixas: "cx", cx: "cx",
@@ -4573,7 +4728,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         setEncarteStatus("Lendo " + range + " pela internet (lote " +
           batchIndex + " de " + batchCount + ")…", "");
         return fetchEncarteBatch(batch, token).catch(function (err) {
-          if (token !== encarteToken || !err.retryable) throw err;
+          // Limite de leituras (429) não tenta de novo sozinho: quem
+          // decide é a pessoa, pelo botão "Tentar novamente", depois
+          // de aguardar os 30 segundos do aviso.
+          if (token !== encarteToken || !err.retryable ||
+              err.status === 429) throw err;
           setEncarteStatus("A leitura do lote " + batchIndex + " de " +
             batchCount + " falhou por um problema temporário. " +
             "Tentando de novo…", "");
@@ -4585,12 +4744,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         });
       }
       function collectEncarteApiProducts(payloads, token) {
-        var products = [], failures = [];
+        var products = [], failures = [], rateLimited = false;
         var batchCount = Math.ceil(payloads.length / ENCARTE_BATCH_SIZE);
         var batchIndex = 0;
         function nextBatch() {
-          if (token !== encarteToken || batchIndex >= batchCount) {
-            return Promise.resolve({ products: products, failures: failures });
+          if (token !== encarteToken || batchIndex >= batchCount ||
+              rateLimited) {
+            return Promise.resolve({
+              products: products, failures: failures,
+              rateLimited: rateLimited
+            });
           }
           var start = batchIndex * ENCARTE_BATCH_SIZE;
           var batch = payloads.slice(start, start + ENCARTE_BATCH_SIZE);
@@ -4602,6 +4765,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             products = products.concat(found || []);
           }).catch(function (err) {
             if (token !== encarteToken) return;
+            if (err && err.status === 429) {
+              // Para os lotes seguintes: insistir só consome o limite.
+              rateLimited = true;
+              return;
+            }
             failures.push("lote " + batchIndex + " de " + batchCount +
               ": " + (err && err.message ? err.message : "erro na leitura"));
           }).then(nextBatch);
@@ -4612,6 +4780,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // Botão único “Enviar PDF ou imagem do encarte”: aceita PDF e
       // imagem, um ou vários arquivos, prepara todas as páginas e
       // imagens e junta o JSON dos lotes na mesma lista de seleção.
+      // Antes de converter ou enviar, confere o cache local pelo hash
+      // do lote: encarte já lido volta na hora, sem requisição. Se a
+      // rota responder 429 (limite de leituras), mostra o aviso de
+      // aguardar 30 segundos com "Tentar novamente" reenviando os
+      // mesmos arquivos, sem selecionar de novo.
       function handleEncarteFiles(selectedFiles) {
         var files = Array.prototype.slice.call(selectedFiles || []);
         if (!files.length) {
@@ -4619,6 +4792,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             "“Enviar PDF ou imagem do encarte” e escolha o PDF ou a imagem do encarte.", "err");
           return;
         }
+        encarteLastFiles = files.slice();
+        hideEncarteRetry();
         var token = ++encarteToken;
         setEncarteBusy(true);
         setEncarteStatus(files.length === 1
@@ -4631,30 +4806,62 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var imageCount = files.filter(function (file) {
           return !isEncartePdfFile(file) && isEncarteImageFile(file);
         }).length;
+        var label = pdfCount && imageCount
+          ? "do PDF e das imagens do encarte"
+          : imageCount
+            ? (imageCount === 1 ? "da imagem do encarte" : "das imagens do encarte")
+            : "do PDF do encarte";
         var failures = [];
         if (ignored) failures.push(ignored + " arquivo(s) acima do limite de 10");
-        prepareEncartePayloads(files, token).then(function (prepared) {
-          failures = failures.concat(prepared.failures);
+        var cacheHash = null;
+        // Com arquivo acima do limite a leitura não é completa: não usa
+        // nem salva cache desse lote.
+        var hashStep = ignored
+          ? Promise.resolve(null)
+          : hashEncarteFiles(files).catch(function () { return null; });
+        hashStep.then(function (hash) {
           if (token !== encarteToken) return null;
-          if (!prepared.payloads.length) {
-            return { products: [], failures: failures };
+          cacheHash = hash;
+          var cached = readEncarteCache(hash);
+          if (cached) {
+            var cachedCount = renderEncarteSelection(cached, label, true);
+            if (cachedCount) {
+              touchEncarteCache(hash);
+              setEncarteBusy(false);
+              setEncarteStatus("Este encarte já foi lido: produtos " +
+                "carregados da leitura salva neste aparelho, sem nova " +
+                "leitura. Confira nome, quantidade, unidade e preço " +
+                "antes de adicionar.", "ok");
+              return { fromCache: true };
+            }
           }
-          return collectEncarteApiProducts(prepared.payloads, token)
-            .then(function (result) {
-              result.failures = failures.concat(result.failures);
-              return result;
-            });
+          return prepareEncartePayloads(files, token).then(function (prepared) {
+            failures = failures.concat(prepared.failures);
+            if (token !== encarteToken) return null;
+            if (!prepared.payloads.length) {
+              return { products: [], failures: failures, rateLimited: false };
+            }
+            return collectEncarteApiProducts(prepared.payloads, token)
+              .then(function (result) {
+                result.failures = failures.concat(result.failures);
+                return result;
+              });
+          });
         }).then(function (result) {
-          if (!result || token !== encarteToken) return;
+          if (!result || result.fromCache || token !== encarteToken) return;
           setEncarteBusy(false);
-          var label = pdfCount && imageCount
-            ? "do PDF e das imagens do encarte"
-            : imageCount
-              ? (imageCount === 1 ? "da imagem do encarte" : "das imagens do encarte")
-              : "do PDF do encarte";
           var count = renderEncarteSelection(result.products, label, true);
+          if (result.rateLimited) {
+            // Produtos de lotes anteriores, se houver, ficam na tela;
+            // o aviso do limite e o botão ficam logo abaixo deles.
+            setEncarteStatus(ENCARTE_RATE_LIMIT_MSG, "err");
+            showEncarteRetry();
+            return;
+          }
           if (count) {
-            if (result.failures.length) {
+            if (!result.failures.length) {
+              saveEncarteCache(cacheHash, result.products);
+            } else {
               setEncarteStatus("Li " + count +
                 (count === 1 ? " produto " : " produtos ") + label +
                 ". Marque os que você quer, confira nome, quantidade, unidade e preço e escolha o mercado de destino. " +
@@ -4680,6 +4887,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             "“Enviar PDF ou imagem do encarte”.", "err");
         });
       }
+      encarteRetryBtn.addEventListener("click", function () {
+        if (!encarteLastFiles.length) return;
+        handleEncarteFiles(encarteLastFiles.slice());
+      });
       encartePdfBtn.addEventListener("click", function () { encartePdfInput.click(); });
       encartePdfInput.addEventListener("change", function () {
         // Copia a lista ANTES de limpar o campo: input.files é uma
@@ -4861,8 +5072,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
           keys: "desenvolvedor senha dono acesso gratis" },
         { q: "Como importo o encarte de um supermercado?",
-          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”: na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF ou as imagens salvas, ou colar o link público da publicação do encarte ou do perfil do supermercado no Instagram. No PDF ou na imagem enviada, as páginas e imagens são reduzidas no aparelho e lidas rapidamente pela internet, em lotes; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte. O Instagram bloqueia a leitura automática com frequência: se bloquear, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Confira sempre, porque letra pequena pode ser lida com erro.",
-          keys: "encarte instagram link perfil publicacao oferta pdf imagem supermercado importar produtos precos internet" },
+          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”: na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF ou as imagens salvas, ou colar o link público da publicação do encarte ou do perfil do supermercado no Instagram. No PDF ou na imagem enviada, as páginas e imagens são reduzidas no aparelho e lidas rapidamente pela internet, em lotes; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). Enviar o mesmo arquivo de novo abre na hora os produtos da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos são reenviados, sem selecionar de novo. O Instagram bloqueia a leitura automática com frequência: se bloquear, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Confira sempre, porque letra pequena pode ser lida com erro.",
+          keys: "encarte instagram link perfil publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco" },
         { q: "Como importo um PDF de volta para as listas?",
           a: "No final da página, toque em “Importar PDF” e escolha o arquivo. A importação funciona apenas com PDFs salvos pelo próprio aplicativo DESPENSA, inclusive os antigos, de quando ele se chamava Compras por Mercado, como está escrito no PDF exportado. As listas voltam montadas por mercado, com itens, quantidades e preços, prontas para marcar e desmarcar. Se já houver itens nas listas, o aplicativo pede confirmação antes de substituir.",
           keys: "importar pdf voltar restaurar arquivo trazer" },
@@ -6321,6 +6532,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.27",
+          date: "18/12/2026",
+          title: "DESPENSA 3.6: encarte lembrado e limite avisado",
+          topics: [
+            { title: "Encarte já lido abre na hora", text: "enviar o mesmo PDF ou as mesmas imagens de novo mostra os produtos da leitura salva neste aparelho, sem nova leitura pela internet. Ficam guardados os últimos 15 encartes lidos." },
+            { title: "Limite de leituras", text: "se as leituras atingirem o limite do minuto, a tela do encarte avisa para aguardar 30 segundos e mostra o botão “Tentar novamente”, que reenvia os mesmos arquivos sem selecionar de novo." },
+            { title: "Unidades certas", text: "pacote, caixa, dúzia, lata, garrafa, bandeja e saco entram com a unidade certa e o preço de 1 quantidade, sem multiplicação errada no total." }
+          ]
+        },
+        {
           version: "2026-12-18.26",
           date: "18/12/2026",
           title: "DESPENSA 3.5: encarte mais leve para ler",
@@ -6664,7 +6885,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.5","apk":"https://.../DESPENSA-3.5.apk"}): a API do
+      // ({"versao":"3.6","apk":"https://.../DESPENSA-3.6.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -6684,7 +6905,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.5";
+      var APP_VERSION = "3.6";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais

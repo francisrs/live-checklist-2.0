@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 3.6: encarte sem repetir leitura
+
+- Encarte já lido abre direto da memória do aparelho, sem gastar outra leitura.
+- Unidades e preços do encarte conferem com a lista, incluindo dois preços e promoções.
+- Se o limite de leituras for atingido, o aplicativo avisa para aguardar e tentar de novo.
+
 ## 18/12/2026 - Versão 3.5: encarte mais leve
 
 - As imagens do encarte são enviadas em preto e branco com mais contraste e em formato mais leve, para a leitura ficar mais rápida.
