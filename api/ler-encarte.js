@@ -162,7 +162,8 @@ module.exports = async function lerEncarte(req, res) {
   }
 
   const imagensBrutas = Array.isArray(corpo.imagens) ? corpo.imagens : [];
-  if (!imagensBrutas.length || imagensBrutas.length > MAX_IMAGENS_POR_REQUISICAO) {
+  const soLegenda = !imagensBrutas.length && String(corpo.legenda || "").trim().length > 0;
+  if ((!imagensBrutas.length && !soLegenda) || imagensBrutas.length > MAX_IMAGENS_POR_REQUISICAO) {
     responder(res, 400, {
       erro: `Envie de 1 a ${MAX_IMAGENS_POR_REQUISICAO} imagens por vez.`,
     });
