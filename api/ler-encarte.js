@@ -213,6 +213,12 @@ module.exports = async function lerEncarte(req, res) {
     const dados = await respostaGemini.json().catch(() => null);
 
     if (!respostaGemini.ok) {
+      console.error(
+        "Gemini recusou a leitura:",
+        respostaGemini.status,
+        dados?.error?.status || "",
+        String(dados?.error?.message || "").slice(0, 300)
+      );
       const status = respostaGemini.status === 429 ? 429 : 502;
       responder(res, status, {
         erro:
