@@ -61,6 +61,7 @@
     html{scroll-behavior:auto}
     .card{transition:none}
     .card:hover,.card:focus-within,.card:active{transform:none}
+    header.top,.brand,.brand img,nav.main,header.top .btn.small{transition:none}
   }
   header.top{
     position:sticky; top:10px; z-index:10; margin-top:12px;
@@ -70,11 +71,34 @@
     background:rgba(255,255,255,.45);
     -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3);
     border:1.5px solid rgba(255,255,255,.65);
+    transition:padding .3s ease,gap .3s ease,border-radius .3s ease,box-shadow .3s ease;
   }
-  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.45rem;letter-spacing:.02em}
+  /* O cabeçalho não flutua no hover: ele é o menu fixo */
+  header.top.card:hover,header.top.card:focus-within,header.top.card:active{transform:none}
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.45rem;letter-spacing:.02em;opacity:1;transition:font-size .3s ease,gap .3s ease,max-width .3s ease,opacity .25s ease}
   .brand{flex:0 0 auto}
-  .brand img{display:block;flex:0 0 auto;width:64px;height:64px;object-fit:contain;background:#FBEBD0;border:2px solid rgba(35,68,38,.35);border-radius:18px;box-shadow:0 6px 16px rgba(58,42,33,.22)}
-  nav.main{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .brand img{display:block;flex:0 0 auto;width:64px;height:64px;object-fit:contain;background:#FBEBD0;border:2px solid rgba(35,68,38,.35);border-radius:18px;box-shadow:0 6px 16px rgba(58,42,33,.22);transition:width .3s ease,height .3s ease,border-radius .3s ease}
+  nav.main{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;max-height:60px;max-width:520px;overflow:hidden;opacity:1;transition:max-height .3s ease,max-width .3s ease,opacity .25s ease,margin .3s ease}
+  header.top .btn.small{transition:min-height .3s ease,padding .3s ease,font-size .3s ease,transform .2s ease,box-shadow .2s ease}
+  /* Menu contraído ao rolar: some com logo, nome e links e fica
+     aparecendo apenas o botão "Crie sua conta agora".
+     Volta ao tamanho cheio ao retornar ao topo. */
+  .brand{max-width:320px;overflow:hidden;white-space:nowrap}
+  header.top.compacto{padding:0;gap:0;background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:flex-end}
+  header.top.compacto .brand{max-width:0;opacity:0;pointer-events:none;font-size:1.12rem;gap:0}
+  header.top.compacto .brand img{width:0;height:0;border-width:0}
+  header.top.compacto nav.main{max-height:0;max-width:0;opacity:0;pointer-events:none;margin-left:0}
+  header.top.compacto .btn.small{min-height:44px;padding:9px 20px;font-size:.98rem;box-shadow:0 10px 24px rgba(16,185,129,.45)}
+  /* Três pontinhos no canto direito, só no estado contraído */
+  .dots{display:none;flex:0 0 auto;width:44px;height:44px;margin-left:8px;border-radius:999px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer;align-items:center;justify-content:center;gap:4px;padding:0;box-shadow:0 8px 20px rgba(58,42,33,.18)}
+  .dots span{width:5px;height:5px;border-radius:999px;background:var(--ink)}
+  header.top.compacto .dots{display:inline-flex}
+  /* Tocando nos três pontinhos, aparece o que foi contraído */
+  header.top.compacto.aberto{padding:12px 18px;gap:14px;background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.65);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);justify-content:flex-start}
+  header.top.compacto.aberto .brand{max-width:320px;opacity:1;pointer-events:auto;font-size:1.45rem;gap:12px}
+  header.top.compacto.aberto .brand img{width:64px;height:64px;border-width:2px}
+  header.top.compacto.aberto nav.main{max-height:60px;max-width:520px;opacity:1;pointer-events:auto;margin-left:auto}
+  header.top.compacto.aberto .dots{margin-left:0}
   nav.main a{
     color:var(--ink);text-decoration:none;font-weight:700;padding:9px 15px;border-radius:999px;
     background:rgba(255,255,255,.35);
@@ -145,6 +169,12 @@
     .brand{font-size:1.3rem}
     .brand img{width:60px;height:60px}
     nav.main{order:3;width:100%;margin-left:0}
+    header.top.compacto{flex-wrap:nowrap;padding:0}
+    header.top.compacto .btn.small{padding:9px 18px;font-size:.95rem;white-space:nowrap}
+    header.top.compacto.aberto{flex-wrap:wrap;padding:12px 14px}
+    header.top.compacto.aberto .brand{font-size:1.3rem}
+    header.top.compacto.aberto .brand img{width:60px;height:60px}
+    header.top.compacto.aberto nav.main{max-height:170px;max-width:100%;margin-left:0}
     .hero{padding:36px 18px 32px}
   }
 </style>
@@ -157,12 +187,13 @@
       <img src="logo-despensa.svg" alt="Logo da DesPENSA!: pote de vidro com checklist" width="64" height="64" />
       DesPENSA!
     </a>
-    <nav class="main" aria-label="Navegação principal">
+    <nav class="main" id="menu-topo" aria-label="Navegação principal">
       <a href="#inicio">Início</a>
       <a href="#funcionalidades">Funcionalidades</a>
       <a href="#planos">Planos</a>
     </nav>
     <a class="btn emerald small" href="https://usedespensa.pages.dev/?criar-conta=1">Crie sua conta agora</a>
+    <button class="dots" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-topo"><span></span><span></span><span></span></button>
   </header>
 
   <section class="hero card" aria-label="Apresentação">
@@ -289,5 +320,33 @@
   </footer>
 
 </div>
+<script>
+  // Contrai o menu do topo ao rolar e expande de volta no topo.
+  // Escuta passiva + requestAnimationFrame: não trava a rolagem.
+  (function(){
+    var topo=document.querySelector("header.top");
+    if(!topo)return;
+    var pontinhos=topo.querySelector(".dots");
+    if(pontinhos)pontinhos.addEventListener("click",function(){
+      var aberto=topo.classList.toggle("aberto");
+      pontinhos.setAttribute("aria-expanded",aberto?"true":"false");
+      pontinhos.setAttribute("aria-label",aberto?"Fechar menu":"Abrir menu");
+    });
+    var agendado=false;
+    function conferir(){
+      agendado=false;
+      var y=window.scrollY||document.documentElement.scrollTop||0;
+      if(y>48)topo.classList.add("compacto");
+      else if(y<12){
+        topo.classList.remove("compacto","aberto");
+        if(pontinhos){pontinhos.setAttribute("aria-expanded","false");pontinhos.setAttribute("aria-label","Abrir menu");}
+      }
+    }
+    window.addEventListener("scroll",function(){
+      if(!agendado){agendado=true;requestAnimationFrame(conferir);}
+    },{passive:true});
+    conferir();
+  })();
+</script>
 </body>
 </html>
