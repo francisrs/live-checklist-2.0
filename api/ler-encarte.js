@@ -192,7 +192,7 @@ module.exports = async function lerEncarte(req, res) {
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
   const legenda = String(corpo.legenda || "").slice(0, 4000);
   const reforco = "\n- Extraia ABSOLUTAMENTE TODOS os produtos e preços visíveis na imagem, do topo até o rodapé, sem pular nenhum item das linhas inferiores. Ignore elementos da interface do celular ou do Instagram (curtidas, ícones, barra de navegação).";
-  const promptBase = PROMPT + reforco;
+  const promptBase = PROMPT + reforco + "\n- Quando um produto de embalagem fechada (ex: pacote de 1,5kg, 5kg, garrafa de 2L) mostrar o preço principal da embalagem em destaque (ex: R$ 12,99) e um selo secundário informativo dizendo 'POR QUILO SAI R$ 8,66' ou 'O LITRO SAI R$ X', IGNORE o valor proporcional do selo informativo. Extraia SEMPRE o preço cheio da embalagem fechada (R$ 12,99), mantendo quantidade: 1, a unidade da embalagem (ex: 'pacote' ou 'garrafa') e o peso/volume no nome (ex: 'Sobrecoxa de Frango Friato 1,5kg').\n- Varra toda a imagem em grade (linha por linha, da esquerda para a direita, de cima para baixo) e liste TODOS os produtos e preços da página. Uma página de encarte normalmente tem entre 6 e 15 itens — nunca pare no primeiro item.";
   const prompt = incluirValidade
     ? promptBase + "\n- Hoje é " + hoje + " (America/Sao_Paulo). Além dos produtos, identifique a validade das promoções nas imagens" + (legenda ? " e na legenda abaixo" : "") + ": validadeInicio e validadeFim em AAAA-MM-DD, validade igual à data final, texto_validade com o texto original encontrado. Calcule expressões relativas como válido hoje e amanhã, somente neste fim de semana, ofertas de sexta a domingo. Período: início e fim. Sem data: vazios e null." + (legenda ? "\nLegenda do Instagram:\n" + legenda : "")
     : promptBase;
@@ -222,7 +222,7 @@ module.exports = async function lerEncarte(req, res) {
       },
     ],
     generationConfig: {
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
       responseMimeType: "application/json",
       responseSchema: incluirValidade
         ? {
