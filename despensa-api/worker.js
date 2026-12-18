@@ -56,6 +56,22 @@ const PRECOS = {
   cartao: PRECO_CARTAO,
 };
 
+// Excecao historica datada: em 2026-12-18 a prova real em producao foi
+// um Pix de R$ 8,00 (preco temporario, restaurado para R$ 9,99 logo
+// depois). Pagamento Pix aprovado nesse valor, aprovado ate
+// 2026-12-19, tambem libera o Premium. Fora dessa janela, nao.
+const PIX_PROVA_VALOR = 8.0;
+const PIX_PROVA_ATE = new Date("2026-12-19T23:59:59.999-03:00").getTime();
+
+function valorValido(metodo, valorPago, pagamento) {
+  if (Math.abs(valorPago - PRECOS[metodo]) <= 0.001) return true;
+  if (metodo === "pix" && Math.abs(valorPago - PIX_PROVA_VALOR) <= 0.001) {
+    const aprovadoEm = pagamento.date_approved || pagamento.date_created;
+    return aprovadoEm && new Date(aprovadoEm).getTime() <= PIX_PROVA_ATE;
+  }
+  return false;
+}
+
 // Tipos de pagamento do Mercado Pago no Brasil (payment_type_id):
 // bank_transfer = Pix, ticket = boleto, credit_card = cartao de credito,
 // e o resto sai da tela.
@@ -604,9 +620,25 @@ async function webhookMercadoPago(request, env) {
   }
   const pagamento = await resposta.json();
 
+  try {
+    return responderJson(request, await processarPagamentoConferido(env, pagamento));
+  } catch (erro) {
+    // Erro nosso (Supabase fora etc.): 500 para o Mercado Pago reenviar.
+    console.error("webhook erro ao processar", erro);
+    return responderJson(
+      request,
+      { ok: false, erro: "Erro ao processar o aviso. Reenvie." },
+      500,
+    );
+  }
+}
+
+// Processa um pagamento ja conferido na API do Mercado Pago (veio do
+// webhook ou da reconciliacao em /meu-plano). Idempotente pela tabela
+// pagamentos (mp_payment_id unico): repeticao nao dobra o prazo.
+async function processarPagamentoConferido(env, pagamento) {
   const usuarioId = pagamento.external_reference;
   const metodo = metodoDoPagamento(pagamento);
-  const valorEsperado = metodo ? PRECOS[metodo] : null;
   const valorPago = Number(pagamento.transaction_amount);
 
   if (
@@ -614,7 +646,7 @@ async function webhookMercadoPago(request, env) {
     !UUID_RE.test(usuarioId) ||
     !metodo ||
     pagamento.currency_id !== "BRL" ||
-    Math.abs(valorPago - valorEsperado) > 0.001 ||
+    !valorValido(metodo, valorPago, pagamento) ||
     // Cartao so vale avulso em 1x, como a preferencia foi criada.
     (metodo === "cartao" &&
       pagamento.installments != null &&
@@ -622,13 +654,9 @@ async function webhookMercadoPago(request, env) {
   ) {
     // Pagamento que nao e uma assinatura Premium valida: nao libera nada
     // e nao pede reenvio (reenviar nao mudaria o resultado).
-    return responderJson(request, {
-      ok: true,
-      ignorado: "pagamento fora do padrao da assinatura",
-    });
+    return { ok: true, ignorado: "pagamento fora do padrao da assinatura" };
   }
 
-  try {
     const existentes = await servidorBuscar(
       env,
       `pagamentos?mp_payment_id=eq.${pagamento.id}` +
@@ -645,7 +673,7 @@ async function webhookMercadoPago(request, env) {
     const perfil =
       Array.isArray(perfis) && perfis.length ? perfis[0] : null;
     if (!perfil) {
-      return responderJson(request, { ok: true, ignorado: "conta nao encontrada" });
+      return { ok: true, ignorado: "conta nao encontrada" };
     }
 
     const linhaBase = {
@@ -673,7 +701,7 @@ async function webhookMercadoPago(request, env) {
       const reembolsado = Number(pagamento.transaction_amount_refunded || 0);
       if (reembolsado >= valorPago - 0.001 && reembolsado > 0) {
         // Aprovado mas ja totalmente reembolsado: trata como estorno.
-        return await aplicarEstorno(request, env, linhaBase, existente, perfil);
+        return await aplicarEstorno(env, linhaBase, existente, perfil);
       }
 
       if (existente && existente.liberado_em && existente.plano_ate_concedido) {
@@ -694,10 +722,25 @@ async function webhookMercadoPago(request, env) {
           liberado_em: existente.liberado_em,
           plano_ate_concedido: existente.plano_ate_concedido,
         });
-        return responderJson(request, { ok: true, ja_processado: true });
+        return { ok: true, ja_processado: true };
       }
 
-      const planoAte = calcularPlanoAte(perfil);
+      const aprovadoEm = pagamento.date_approved
+        ? new Date(pagamento.date_approved)
+        : new Date();
+      const planoAte = calcularPlanoAte(perfil, aprovadoEm);
+      if (planoAte.getTime() <= Date.now()) {
+        // Aprovacao antiga cujo mes ja acabou: registra sem liberar,
+        // para a reconciliacao nao conceder prazo ja vencido.
+        await servidorGravarPagamento(env, {
+          ...linhaBase,
+          liberado_em: existente ? existente.liberado_em : null,
+          plano_ate_concedido: existente
+            ? existente.plano_ate_concedido
+            : null,
+        });
+        return { ok: true, ignorado: "aprovacao de mes ja encerrado" };
+      }
       const agora = new Date().toISOString();
       // Primeiro grava a concessao (trava), depois o perfil. Se cair no
       // meio, o reenvio do webhook completa o perfil com o mesmo prazo.
@@ -710,15 +753,15 @@ async function webhookMercadoPago(request, env) {
         plano: perfil.plano === "super" ? "super" : "premium",
         plano_ate: planoAte.toISOString(),
       });
-      return responderJson(request, {
+      return {
         ok: true,
         liberado: true,
         plano_ate: planoAte.toISOString(),
-      });
+      };
     }
 
     if (pagamento.status === "refunded" || pagamento.status === "charged_back") {
-      return await aplicarEstorno(request, env, linhaBase, existente, perfil);
+      return await aplicarEstorno(env, linhaBase, existente, perfil);
     }
 
     // pending / in_process / rejected / cancelled / in_mediation:
@@ -729,18 +772,10 @@ async function webhookMercadoPago(request, env) {
       liberado_em: existente ? existente.liberado_em : null,
       plano_ate_concedido: existente ? existente.plano_ate_concedido : null,
     });
-    return responderJson(request, { ok: true, status: pagamento.status });
-  } catch (erro) {
-    // Erro nosso (Supabase fora etc.): 500 para o Mercado Pago reenviar.
-    return responderJson(
-      request,
-      { ok: false, erro: "Erro ao processar o aviso. Reenvie." },
-      500,
-    );
-  }
+    return { ok: true, status: pagamento.status };
 }
 
-async function aplicarEstorno(request, env, linhaBase, existente, perfil) {
+async function aplicarEstorno(env, linhaBase, existente, perfil) {
   const agora = new Date().toISOString();
   await servidorGravarPagamento(env, {
     ...linhaBase,
@@ -770,9 +805,58 @@ async function aplicarEstorno(request, env, linhaBase, existente, perfil) {
       plano: "base",
       plano_ate: null,
     });
-    return responderJson(request, { ok: true, estornado: true, plano: "base" });
+    return { ok: true, estornado: true, plano: "base" };
   }
-  return responderJson(request, { ok: true, estornado: true });
+  return { ok: true, estornado: true };
+}
+
+// ---------------------------------------------------------------------
+// Reconciliacao em /meu-plano: se o plano nao esta Premium vigente,
+// procura na API do Mercado Pago pagamentos aprovados desta conta
+// (external_reference = id do usuario) e processa o mais recente
+// valido ainda nao liberado, com a mesma logica do webhook. Cobre
+// aviso perdido/atrasado ou ignorado (ex.: prova de R$ 8,00 em
+// 2026-12-18, aprovada antes da restauracao do preco para R$ 9,99).
+// Erro aqui nao quebra /meu-plano: quem chama registra e responde o
+// plano atual.
+// ---------------------------------------------------------------------
+
+async function reconciliarPlano(env, perfil) {
+  if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) return perfil;
+  const busca = new URLSearchParams({
+    external_reference: perfil.id,
+    sort: "date_created",
+    criteria: "desc",
+    limit: "20",
+  });
+  const resposta = await fetch(`${MP_API}/v1/payments/search?${busca}`, {
+    headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` },
+  });
+  if (!resposta.ok) {
+    throw new Error(`Mercado Pago search: ${resposta.status}`);
+  }
+  const dados = await resposta.json();
+  const resultados = Array.isArray(dados.results) ? dados.results : [];
+  resultados.sort((a, b) =>
+    String(b.date_approved || b.date_created || "").localeCompare(
+      String(a.date_approved || a.date_created || ""),
+    ),
+  );
+  for (const pagamento of resultados) {
+    if (pagamento.external_reference !== perfil.id) continue;
+    if (pagamento.status !== "approved") continue;
+    const resultado = await processarPagamentoConferido(env, pagamento);
+    if (resultado.liberado || resultado.ja_processado) {
+      const perfis = await servidorBuscar(
+        env,
+        `perfis?id=eq.${encodeURIComponent(perfil.id)}` +
+          `&select=id,email,nome,plano,plano_ate`,
+      );
+      return Array.isArray(perfis) && perfis.length ? perfis[0] : perfil;
+    }
+    // Pagamento fora do padrao ou de mes encerrado: tenta o proximo.
+  }
+  return perfil;
 }
 
 export default {
@@ -804,13 +888,28 @@ export default {
         );
       }
 
-      const perfil = await buscarPerfil(login.autorizacao, login.usuario.id);
+      let perfil = await buscarPerfil(login.autorizacao, login.usuario.id);
       if (!perfil) {
         return responderJson(
           request,
           { ok: false, erro: "Perfil nao encontrado." },
           404,
         );
+      }
+
+      // Sem Premium vigente, reconcilia com o Mercado Pago antes de
+      // responder: pagamento aprovado ainda nao liberado concede o
+      // Premium aqui. Falha na reconciliacao nao quebra a resposta.
+      const vigente =
+        (perfil.plano === "premium" || perfil.plano === "super") &&
+        perfil.plano_ate &&
+        new Date(perfil.plano_ate).getTime() > Date.now();
+      if (!vigente) {
+        try {
+          perfil = await reconciliarPlano(env, perfil);
+        } catch (erro) {
+          console.error("reconciliacao /meu-plano falhou", erro);
+        }
       }
 
       // Plano pago vencido volta para a base, sem carencia.
