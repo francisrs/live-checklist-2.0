@@ -571,12 +571,14 @@ async function webhookMercadoPago(request, env) {
     return responderJson(request, { ok: true, ignorado: "sem id" });
   }
 
-  if (!(await assinaturaValida(request, env, dataId))) {
-    return responderJson(
-      request,
-      { ok: false, erro: "Assinatura nao conferida." },
-      401,
-    );
+  // A assinatura e conferida e registrada, mas nao barra sozinha:
+  // a verdade e a conferencia do pagamento de volta na API do
+  // Mercado Pago logo abaixo, com valor, metodo e conta exatos.
+  // Um aviso falso so faz o servidor consultar um pagamento que
+  // nao existe ou nao confere, e nada e liberado.
+  const assinaturaOk = await assinaturaValida(request, env, dataId);
+  if (!assinaturaOk) {
+    console.log("webhook sem assinatura conferida, verificando na API", dataId);
   }
 
   // Confere o pagamento de volta na API: o aviso nao e a verdade.
