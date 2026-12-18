@@ -2,6 +2,7 @@
 - Base: leitura de encarte limitada a 5 itens por dia no total (PDF, imagem ou print), com aviso de quantos ficaram de fora e convite ao Premium; Premium sem esse teto; foto de produto pela câmera fora da conta.
 - Notificação na barra de notificações do celular, com som, quando o plano atualizar ao confirmar pagamento e quando houver atualização do aplicativo (Android).
 - Exportar PDF: R$ 1,00 só no base; no Premium incluído, sem custo adicional, exportando direto logado.
+- Relatório simples no menu de três pontinhos, também no base e no Premium, sem gráfico (total por mês, por mercado e variação dos itens repetidos); gráfico só no Super Premium, em breve.
 - Textos de limites atualizados em Minha conta, Preços, vantagens, landing page e Perguntas Frequentes.
 
 # DESPENSA - Atualizações

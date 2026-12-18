@@ -1706,6 +1706,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Leitura de encarte: até 5 itens por dia no total (PDF, imagem ou print)</li>
                     <li>45 páginas de leitura por mês</li>
                     <li>Exportar PDF: R$ 1,00 por PDF</li>
+                    <li>Relatório simples, sem gráfico</li>
                   </ul>
                 </div>
                 <div class="menu-price-card">
@@ -1715,13 +1716,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia</li>
                     <li>300 páginas de leitura por mês</li>
                     <li>Exportar PDF incluído, sem custo adicional</li>
-                    <li>Relatório de preços com gráfico: <em>em breve</em></li>
+                    <li>Relatório simples incluído; gráfico é do Super Premium, <em>em breve</em></li>
                   </ul>
                 </div>
                 <button class="choice-primary" id="menuSubscribeBtn" type="button">Assinar Premium</button>
                 <button class="choice-secondary" id="menuPremiumDetailsBtn" type="button">Ver detalhes completos</button>
               </div>
               <button id="menuEncarteBtn" type="button" role="menuitem">Importar encarte</button>
+              <button id="menuReportBtn" type="button" role="menuitem">Relatório</button>
               <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
               <button id="menuFeedbackBtn" type="button" role="menuitem">Enviar feedback</button>
               <button id="menuUpdatesBtn" type="button" role="menuitem">Ver atualizações</button>
@@ -1896,6 +1898,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <p class="history-intro">Compras exportadas ou limpas ficam guardadas aqui. Toque numa compra para ver os itens.</p>
         <p id="historyStatus" role="status" aria-live="polite"></p>
         <div id="historyList"></div>
+      </section>
+
+      <section class="history-panel" id="reportPanel" hidden aria-label="Relatório">
+        <h2>Relatório</h2>
+        <p class="history-intro">Resumo simples a partir do seu histórico de compras, igual no base e no Premium, sem gráfico. O relatório com gráfico é do Super Premium, em breve.</p>
+        <div id="reportList"></div>
       </section>
 
       <p class="updates-link-wrap">
@@ -2088,7 +2096,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong>, sem o teto de 5 itens por dia do base.</li>
             <li><strong>300 páginas</strong> de leitura por mês (base: 45). Encarte já lido antes não conta.</li>
             <li>Exportar PDF <strong>incluído</strong>, sem custo adicional (base: R$ 1,00 por PDF).</li>
-            <li>Relatório de preços com gráfico: <em>em breve</em>.</li>
+            <li>Relatório simples incluído; o relatório com gráfico é do Super Premium, <em>em breve</em>.</li>
           </ul>
           <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês, sem renovação automática.</p>
           <div class="premium-actions">
@@ -7224,7 +7232,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Abra o menu de três pontinhos, toque em “Entrar / criar conta”, escreva seu e-mail e toque em “Esqueci minha senha”. Você recebe um e-mail com um link para definir uma senha nova. Abra o link, escolha a senha nova na tela que aparece e pronto: você já entra na conta. Se o e-mail não chegar, confira a caixa de spam e se o endereço foi digitado certo.",
           keys: "esqueci senha recuperar redefinir email link conta" },
         { q: "Quais são as vantagens do Premium?",
-          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. Relatório de preços com gráfico e leitura de nota fiscal estão em breve, ainda não fazem parte do Premium. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
+          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório simples, sem gráfico, já existe no base e no Premium, no menu de três pontinhos em “Relatório”. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
           a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
@@ -7235,7 +7243,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Paguei o boleto e o Premium não liberou. E agora?",
           a: "Boleto só libera depois que o pagamento compensa no Mercado Pago, o que pode levar dias úteis depois que você paga no banco. Enquanto isso, o plano continua base, e isso é normal. Quando compensar, o servidor é avisado e libera sozinho, até o fim do mês da liberação. Ao voltar ao aplicativo, abra “Minha conta” para conferir o plano; se já passaram vários dias úteis da compensação e nada mudou, envie um feedback pelo menu contando a data do pagamento.",
           keys: "boleto compensacao aguardando nao liberou demora dias uteis premium pagamento" },
-                { q: "Quantos itens de encarte o plano base lê por dia?",
+                        { q: "Onde vejo o relatório de gastos?",
+          a: "No menu de três pontinhos, em “Relatório”. O relatório simples existe no base e no Premium, sem gráfico: total gasto por mês, total por mercado e variação de preços dos itens repetidos, a partir do histórico de compras. O relatório com gráfico é só do Super Premium, em breve.",
+          keys: "relatorio gastos mes mercado variacao preco grafico super premium historico" },
+        { q: "Quantos itens de encarte o plano base lê por dia?",
           a: "No plano base, a leitura de encarte mostra até 5 itens por dia no total, independente de vir por PDF, imagem ou print. Se uma leitura trouxer mais itens que o restante do dia, entram só os que cabem e o aplicativo avisa quantos ficaram de fora. Ao atingir os 5, novas leituras de encarte avisam e convidam ao Premium, sem travar o resto da lista. A contagem zera na virada do dia. No Premium não tem esse teto de 5 itens. A foto de produto pela câmera não entra nessa conta.",
           keys: "base cinco 5 itens dia encarte limite teto pdf imagem print premium" },
         { q: "Paguei por Open Finance e o Premium não liberou. E agora?",
@@ -8092,6 +8103,85 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         });
       }
 
+
+      // Relatorio simples (base e Premium, sem grafico; grafico e
+      // do Super Premium, em breve): total por mes, por mercado e
+      // variacao de preco dos itens repetidos, do historico.
+      function renderReport() {
+        var listEl = document.getElementById("reportList");
+        if (!listEl) return;
+        listEl.innerHTML = "";
+        if (!purchaseHistory.length) {
+          listEl.appendChild(el("p", "history-empty",
+            "Nenhuma compra guardada ainda. Ao exportar o PDF ou " +
+            "limpar as listas com itens, o relatório passa a mostrar " +
+            "total por mês, por mercado e variação de preços."));
+          return;
+        }
+        var byMonth = {}, byMarket = {}, itemPrices = {};
+        purchaseHistory.slice().reverse().forEach(function (purchase) {
+          var d = new Date(purchase.savedAt);
+          var monthKey = d.getFullYear() + "-" +
+            String(d.getMonth() + 1).padStart(2, "0");
+          byMonth[monthKey] = (byMonth[monthKey] || 0) +
+            purchaseTotal(purchase);
+          (purchase.markets || []).forEach(function (m) {
+            byMarket[m.name] = (byMarket[m.name] || 0) +
+              marketSubtotal(purchase, m.id);
+          });
+          purchase.items.forEach(function (it) {
+            var key = norm(it.name) + "|" + it.unit;
+            if (!itemPrices[key]) {
+              itemPrices[key] = { name: it.name, unit: it.unit,
+                first: it.unitPrice, last: it.unitPrice, count: 0 };
+            }
+            itemPrices[key].last = it.unitPrice;
+            itemPrices[key].count++;
+          });
+        });
+        function reportBlock(title, rows) {
+          var box = el("div", "purchase");
+          box.appendChild(el("h3", "", title));
+          var ul = el("ul", "encarte-list");
+          rows.forEach(function (row) {
+            ul.appendChild(el("li", "history-empty", row));
+          });
+          box.appendChild(ul);
+          listEl.appendChild(box);
+        }
+        reportBlock("Total gasto por mês",
+          Object.keys(byMonth).sort().reverse().map(function (k) {
+            var parts = k.split("-");
+            return parts[1] + "/" + parts[0] + ": " +
+              money.format(byMonth[k]);
+          }));
+        reportBlock("Total gasto por mercado",
+          Object.keys(byMarket).sort(function (a, b) {
+            return byMarket[b] - byMarket[a];
+          }).map(function (name) {
+            return name + ": " + money.format(byMarket[name]);
+          }));
+        var repeated = Object.keys(itemPrices)
+          .map(function (k) { return itemPrices[k]; })
+          .filter(function (it) { return it.count > 1; })
+          .sort(function (a, b) { return b.count - a.count; })
+          .slice(0, 20);
+        reportBlock("Variação de preços dos itens repetidos",
+          repeated.length ? repeated.map(function (it) {
+            var pct = pctChange(it.last, it.first);
+            return it.name + " (" + it.unit + "): " +
+              money.format(it.first) + " → " + money.format(it.last) +
+              (pct === null ? "" : " (" + fmtPct(pct) + ")");
+          }) : ["Nenhum item repetido no histórico ainda."]);
+      }
+      document.getElementById("menuReportBtn")
+        .addEventListener("click", function () {
+          try { closeAppMenu(); } catch (e) {}
+          renderReport();
+          var panel = document.getElementById("reportPanel");
+          panel.hidden = false;
+          panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
       historyBtn.addEventListener("click", function () {
         var opening = historyPanel.hidden;
         historyPanel.hidden = !opening;
@@ -9056,6 +9146,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           title: "DesPENSA! 5.5: encarte no base e avisos no celular",
           topics: [
             { title: "Base: 5 itens de encarte por dia", text: "no plano base, a leitura de encarte mostra até 5 itens por dia no total, venham de PDF, imagem ou print. Se a leitura trouxer mais, entram os que cabem no dia e o aplicativo avisa quantos ficaram de fora. No Premium não tem esse teto de 5. A foto de produto pela câmera não entra nessa conta." },
+            { title: "Relatório também no base", text: "o menu de três pontinhos ganhou “Relatório”: total gasto por mês, por mercado e variação de preços dos itens repetidos, a partir do histórico. Base e Premium têm o relatório sem gráfico; o gráfico é só do Super Premium, em breve." },
             { title: "PDF incluído no Premium", text: "exportar PDF custa R$ 1,00 só no plano base. No Premium está incluído, sem custo adicional: logado no Premium, o PDF sai direto, sem tela de pagamento." },
             { title: "Aviso na barra de notificações", text: "no aplicativo Android, quando o plano atualizar ao confirmar o pagamento e quando houver atualização do aplicativo, chega notificação na barra de notificações do celular, com som, se você permitiu notificações." }
           ]
