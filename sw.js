@@ -30,3 +30,20 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request).then((r) => r || caches.match("./index.html")))
   );
 });
+
+self.addEventListener('fetch', function (event) {
+  const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.pathname.endsWith('/compartilhar')) {
+    event.respondWith((async function () {
+      const form = await event.request.formData();
+      const cache = await caches.open('despensa-compartilhado');
+      const files = form.getAll('imagens').filter(function (f) { return f && f.size; });
+      for (let i = 0; i < files.length; i++) {
+        await cache.put('/compartilhado/' + i, new Response(files[i], { headers: { 'Content-Type': files[i].type || 'image/jpeg' } }));
+      }
+      const meta = { title: form.get('title') || '', text: form.get('text') || '', url: form.get('url') || '', quantidade: files.length };
+      await cache.put('/compartilhado/meta', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
+      return Response.redirect('./?compartilhado=1', 303);
+    })());
+  }
+});
