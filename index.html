@@ -1483,6 +1483,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .premium-benefits p { margin: 10px 0 0; line-height: 1.5; }
       .premium-actions { display: grid; gap: 8px; margin-top: 12px; }
       .premium-methods { display: grid; gap: 10px; margin-top: 16px; }
+      .premium-periods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+      .premium-period { border: 1.5px solid var(--line); border-radius: 16px;
+        padding: 12px; font: inherit; text-align: left; cursor: pointer;
+        background: rgba(250,250,247,.7); color: var(--ink); }
+      .premium-period[aria-pressed="true"] { border-color: #10B981;
+        background: rgba(16,185,129,.14); box-shadow: 0 0 0 1px #10B981 inset; }
+      .premium-period strong { display: block; font-size: 1.02rem; }
+      .premium-period span { color: var(--muted); }
       .premium-method {
         text-align: left; width: 100%; padding: 14px 16px; border-radius: 18px;
         border: 1.5px solid rgba(96,84,70,.35);
@@ -1746,6 +1754,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
               <button id="menuAccountBtn" type="button" role="menuitem">Entrar / criar conta</button>
               <button id="menuSubscribeDirectBtn" type="button" role="menuitem">Assinar Premium</button>
+              <button id="menuAnnualBtn" type="button" role="menuitem">Premium plano anual · R$ 109,99</button>
               <button id="menuPricesBtn" type="button" role="menuitem" aria-expanded="false" aria-controls="menuPrices">Preços</button>
               <div class="menu-prices" id="menuPrices" hidden>
                 <div class="menu-price-card">
@@ -1760,7 +1769,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                 </div>
                 <div class="menu-price-card">
                   <h3>Premium</h3>
-                  <p><strong>Pix R$ 9,99</strong> · boleto ou cartão <strong>R$ 12,99</strong>, até o fim do mês.</p>
+                  <p><strong>Pix R$ 9,99</strong> · boleto ou cartão <strong>R$ 12,99</strong>, até o fim do mês. <strong>Anual R$ 109,99</strong> por 12 meses, um mês praticamente grátis.</p>
                   <ul>
                     <li>Leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia</li>
                     <li>300 páginas de leitura por mês</li>
@@ -2189,7 +2198,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <h3>Super Premium</h3>
             <p>Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico.</p>
           </div>
-          <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês, sem renovação automática.</p>
+          <p>Mensal: <strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, até o fim do mês. Anual: <strong>R$ 109,99</strong> por 12 meses a partir da liberação, um mês praticamente grátis. Sem renovação automática.</p>
           <div class="premium-actions">
             <button class="choice-primary" id="premiumBenefitsSubscribeBtn" type="button">Assinar Premium</button>
             <button class="choice-secondary" id="premiumDetailsBtn" type="button">Ver detalhes completos</button>
@@ -2244,22 +2253,32 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <button class="account-link-btn" id="accountSubscribeBackBtn" type="button">← Voltar para minha conta</button>
           <h3 id="accountSubscribeTitle">Assinar Premium</h3>
           <p class="account-text" id="accountSubscribeValidity"></p>
-          <div class="premium-warning">
-            <strong>Atenção à validade:</strong> o Premium vale até o fim do mês, sem carência e sem renovação automática.
+          <div class="premium-periods" role="group" aria-label="Período do Premium">
+            <button class="premium-period" id="premiumPeriodMonthly" type="button" aria-pressed="true">
+              <strong>Mensal</strong>
+              <span>Pix R$ 9,99 · boleto/cartão R$ 12,99, até o fim do mês.</span>
+            </button>
+            <button class="premium-period" id="premiumPeriodAnnual" type="button" aria-pressed="false">
+              <strong>Anual · R$ 109,99</strong>
+              <span>12 meses a partir da liberação. Um mês praticamente grátis.</span>
+            </button>
+          </div>
+          <div class="premium-warning" id="premiumValidityWarning">
+            <strong>Atenção à validade:</strong> o Premium mensal vale até o fim do mês, sem carência e sem renovação automática.
             Quem assina no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço.
             Pix e cartão liberam após a aprovação; o boleto libera só depois que o pagamento compensar, o que pode levar dias úteis.
           </div>
           <div class="premium-methods">
             <button class="premium-method" type="button" data-metodo="pix">
-              <strong>Pix · R$ 9,99</strong>
+              <strong id="premiumPricePix">Pix · R$ 9,99</strong>
               <span>Libera após a aprovação, em geral na hora.</span>
             </button>
             <button class="premium-method" type="button" data-metodo="cartao">
-              <strong>Cartão de crédito · R$ 12,99</strong>
+              <strong id="premiumPriceCartao">Cartão de crédito · R$ 12,99</strong>
               <span>Cobrança avulsa em 1x, sem assinatura recorrente. Libera após a aprovação.</span>
             </button>
             <button class="premium-method" type="button" data-metodo="boleto">
-              <strong>Boleto · R$ 12,99</strong>
+              <strong id="premiumPriceBoleto">Boleto · R$ 12,99</strong>
               <span>Libera só após a compensação do boleto, que pode levar dias úteis.</span>
             </button>
           </div>
@@ -7753,11 +7772,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. No Premium, suas listas ficam em todos os aparelhos: mesma conta no celular e na web, com listas, mercados e histórico sincronizados. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório simples, sem gráfico, já existe no base e no Premium, no menu de três pontinhos em “Relatório”. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
-          a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
+          a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o período e o método: mensal Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99; ou anual por R$ 109,99 em qualquer método, por 12 meses, um mês praticamente grátis. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
           keys: "assinar premium preco pix boleto cartao mercado pago pagar assinatura quanto custa" },
         { q: "Até quando vale o Premium? Renova sozinho?",
-          a: "O Premium vale até o fim do mês em que o pagamento foi liberado, às 23h59 do último dia, sem carência: venceu e não renovou, a conta volta para a base. Não há renovação automática em nenhum método, nem no cartão, que é cobrança avulsa. Atenção: quem assina no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço; a tela de assinatura mostra a data exata de validade antes de pagar. Renovar ainda Premium estende a validade até o fim do mês seguinte.",
-          keys: "validade fim do mes carencia renovacao automatica renovar vencer premium ate quando" },
+          a: "O Premium mensal vale até o fim do mês em que o pagamento foi liberado, às 23h59 do último dia, sem carência: venceu e não renovou, a conta volta para a base. O Premium anual custa R$ 109,99 e vale por 12 meses a partir da liberação (renovando ainda Premium, estende 12 meses a partir do vencimento atual); 12 meses de Pix mensal somam R$ 119,88, então o anual sai com um mês praticamente grátis. Não há renovação automática em nenhum período nem método, nem no cartão, que é cobrança avulsa. Atenção: quem assina o mensal no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço; a tela de assinatura mostra a data exata de validade antes de pagar.",
+          keys: "validade fim do mes anual 109,99 doze meses carencia renovacao automatica renovar vencer premium ate quando desconto" },
         { q: "Paguei o boleto e o Premium não liberou. E agora?",
           a: "Boleto só libera depois que o pagamento compensa no Mercado Pago, o que pode levar dias úteis depois que você paga no banco. Enquanto isso, o plano continua base, e isso é normal. Quando compensar, o servidor é avisado e libera sozinho, até o fim do mês da liberação. Ao voltar ao aplicativo, abra “Minha conta” para conferir o plano; se já passaram vários dias úteis da compensação e nada mudou, envie um feedback pelo menu contando a data do pagamento.",
           keys: "boleto compensacao aguardando nao liberou demora dias uteis premium pagamento" },
@@ -9953,6 +9972,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             { title: "Offline primeiro", text: "sem internet no supermercado, tudo continua guardado no aparelho e sincroniza sozinho quando a conexão voltar. Entrar em outro aparelho baixa as listas da sua conta." },
             { title: "Conflito sem susto", text: "se o mesmo item for alterado em dois aparelhos antes de sincronizar, vale a alteração mais recente e o aplicativo avisa. Limpar listas ou histórico sincroniza a limpeza, sem apagar login, mercados, plano nem teto." },
             { title: "Alerta de validade das promoções (Premium)", text: "ao ler encarte com validade, o mercado ganha botão compacto de alerta: hover na web ou toque no aplicativo mostra início e fim da promoção, sem texto longo no cartão. Um dia antes de acabar, chega aviso na tela e notificação na barra do celular." },
+            { title: "Premium anual por R$ 109,99", text: "nova opção na assinatura: 12 meses de Premium a partir da liberação, sem renovação automática. Doze meses de Pix mensal somam R$ 119,88, então o anual sai com um mês praticamente grátis. O mensal continua até o fim do mês." },
             { title: "Base continua local", text: "no plano base, as listas ficam só neste aparelho, como sempre; o botão Sincronizar mostra o convite ao Premium. Senha e pagamento nunca sincronizam." }
           ]
         },
@@ -11493,19 +11513,77 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return !!(plan && (plan.plano === "premium" || plan.plano === "super") &&
           (!plan.plano_ate || new Date(plan.plano_ate).getTime() > Date.now()));
       }
+      var accountSubscribePeriod = "mensal";
+      function accountSetSubscribePeriod(periodo) {
+        accountSubscribePeriod = periodo === "anual" ? "anual" : "mensal";
+        document.getElementById("premiumPeriodMonthly")
+          .setAttribute("aria-pressed",
+            accountSubscribePeriod === "mensal" ? "true" : "false");
+        document.getElementById("premiumPeriodAnnual")
+          .setAttribute("aria-pressed",
+            accountSubscribePeriod === "anual" ? "true" : "false");
+        var anual = accountSubscribePeriod === "anual";
+        document.getElementById("premiumPricePix").textContent =
+          anual ? "Pix anual · R$ 109,99" : "Pix · R$ 9,99";
+        document.getElementById("premiumPriceCartao").textContent =
+          anual ? "Cartão anual · R$ 109,99" : "Cartão de crédito · R$ 12,99";
+        document.getElementById("premiumPriceBoleto").textContent =
+          anual ? "Boleto anual · R$ 109,99" : "Boleto · R$ 12,99";
+        accountRenderSubscribe();
+      }
+      document.getElementById("premiumPeriodMonthly")
+        .addEventListener("click", function () {
+          accountSetSubscribePeriod("mensal");
+        });
+      document.getElementById("premiumPeriodAnnual")
+        .addEventListener("click", function () {
+          accountSetSubscribePeriod("anual");
+        });
       function accountRenderSubscribe() {
         var plan = accountCachedPlan();
         var premium = accountIsPremium(plan);
         var validity = accountPremiumValidityDate(plan);
         document.getElementById("accountSubscribeTitle").textContent =
           premium ? "Renovar Premium" : "Assinar Premium";
-        document.getElementById("accountSubscribeValidity").textContent =
-          (premium && plan.plano_ate
-            ? "Seu Premium atual vale até " +
-              new Date(plan.plano_ate).toLocaleDateString("pt-BR") +
-              ". Renovar agora estende a validade até "
-            : "Assinando e pagando agora, o Premium vale até ") +
-          validity.toLocaleDateString("pt-BR") + ", às 23h59.";
+        if (accountSubscribePeriod === "anual") {
+          var annualBase = premium && plan.plano_ate &&
+            new Date(plan.plano_ate).getTime() > Date.now()
+            ? new Date(plan.plano_ate) : new Date();
+          var annualUntil = new Date(annualBase.getTime());
+          annualUntil.setMonth(annualUntil.getMonth() + 12);
+          document.getElementById("accountSubscribeValidity").textContent =
+            (premium && plan.plano_ate
+              ? "Seu Premium atual vale até " +
+                new Date(plan.plano_ate).toLocaleDateString("pt-BR") +
+                ". O anual estende por 12 meses, até "
+              : "Assinando o anual e pagando agora, o Premium vale por " +
+                "12 meses a partir da liberação, até ") +
+            annualUntil.toLocaleDateString("pt-BR") +
+            ". Sem renovação automática: 12 meses de Pix mensal " +
+            "somam R$ 119,88, então o anual sai com um mês " +
+            "praticamente grátis.";
+          document.getElementById("premiumValidityWarning").innerHTML =
+            "<strong>Anual sem renovação automática:</strong> R$ 109,99 " +
+            "uma vez, Premium por 12 meses a partir da liberação " +
+            "(renovando ainda Premium, estende a partir do vencimento " +
+            "atual). Pix e cartão liberam após a aprovação; o boleto, " +
+            "só depois que compensar.";
+        } else {
+          document.getElementById("accountSubscribeValidity").textContent =
+            (premium && plan.plano_ate
+              ? "Seu Premium atual vale até " +
+                new Date(plan.plano_ate).toLocaleDateString("pt-BR") +
+                ". Renovar agora estende a validade até "
+              : "Assinando e pagando agora, o Premium vale até ") +
+            validity.toLocaleDateString("pt-BR") + ", às 23h59.";
+          document.getElementById("premiumValidityWarning").innerHTML =
+            "<strong>Atenção à validade:</strong> o Premium mensal vale " +
+            "até o fim do mês, sem carência e sem renovação automática. " +
+            "Quem assina no fim do mês ganha só os dias que faltam " +
+            "para o mês acabar, pelo mesmo preço. Pix e cartão liberam " +
+            "após a aprovação; o boleto libera só depois que o " +
+            "pagamento compensar, o que pode levar dias úteis.";
+        }
         var btn = document.getElementById("accountSubscribeBtn");
         if (btn) btn.textContent = premium ? "Renovar Premium" : "Assinar Premium";
         var benBtn = document.getElementById("premiumBenefitsSubscribeBtn");
@@ -11514,7 +11592,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           benBtn.hidden = false;
         }
       }
-      function accountOpenSubscribe() {
+      function accountOpenSubscribe(periodo) {
+        if (periodo) accountSetSubscribePeriod(periodo);
         if (!accountSession()) {
           accountWantSubscribe = true;
           try { localStorage.setItem("despensa-quer-assinar", "1"); } catch (e) {}
@@ -11557,7 +11636,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               "Authorization": "Bearer " + session.access_token,
               "Content-Type": "application/json"
             },
-            body: JSON.stringify({ metodo: metodo })
+            body: JSON.stringify({ metodo: metodo, periodo: accountSubscribePeriod })
           }).then(function (res) {
             return res.json().catch(function () { return null; })
               .then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
@@ -11903,6 +11982,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           closeAppMenu();
           accountOpen();
           accountOpenSubscribe();
+        });
+      document.getElementById("menuAnnualBtn")
+        .addEventListener("click", function () {
+          closeAppMenu();
+          accountOpen();
+          accountOpenSubscribe("anual");
         });
       document.getElementById("menuPricesBtn")
         .addEventListener("click", function () {

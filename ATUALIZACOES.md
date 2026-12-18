@@ -2,6 +2,7 @@
 - Premium: sincronização entre aparelhos pela conta (tabelas listas/historico_compras do Supabase, RLS por usuário; plano conferido no servidor despensa-api). Listas por mercado, mercados cadastrados e ativo, histórico e teto de gastos sincronizam; base só local e vê convite Premium ao tentar sincronizar; Acesso de Desenvolvedor ativa Premium para testes.
 - Offline primeiro: salva local sem internet e sincroniza ao voltar online; entrar em outro aparelho baixa as listas da conta. Conflito mesclado por item/última alteração com carimbo, mantendo o mais recente e avisando com modal próprio; exclusões e limpezas sincronizam sem ressuscitar, sem apagar login, mercados, plano nem teto. Indicador discreto sincronizado/sincronizando/pendente. Senha e pagamento não sincronizam.
 - Premium: alerta de validade das promoções do encarte com botão compacto no mercado (hover na web, toque no APK) mostrando início e fim, sem texto longo no cartão; validade gravada/sincronizada e aviso um dia antes na tela e na barra de notificações do celular.
+- Premium anual por R$ 109,99: 12 meses a partir da liberação, sem renovação automática (12 meses de Pix somam R$ 119,88, um mês praticamente grátis); mensal continua até o fim do mês. Opção na tela de assinatura, Preços, landing e FAQ.
 - Landing Premium ganha "Suas listas em todos os aparelhos" e "Alerta de validade das promoções"; Novidades 5.7 só após Entendi; FAQ/busca atualizados; versao.json 5.7 e cache despensa-v5.7.
 
 ## 5.6 (18/12/2026)

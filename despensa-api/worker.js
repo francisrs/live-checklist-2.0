@@ -16,7 +16,10 @@
 //                                  na API e so entao libera o Premium.
 //
 // Regras fechadas por Francis em 2026-12-18:
-// - Premium ate o FIM DO MES em que o pagamento foi liberado, sem carencia.
+// - Premium mensal ate o FIM DO MES em que o pagamento foi liberado,
+//   sem carencia. Premium ANUAL R$ 109,99 (12 meses de Pix somam
+//   R$ 119,88: praticamente um mes gratis), 12 meses a partir da
+//   liberacao, sem renovacao automatica.
 // - Renovacao ainda Premium estende ate o fim do mes seguinte.
 // - Pix libera na hora (status approved); boleto so apos a compensacao
 //   (o status approved chega dias depois, pelo mesmo webhook).
@@ -55,6 +58,15 @@ const PRECOS = {
   boleto: 12.99,
   cartao: PRECO_CARTAO,
 };
+const PRECO_ANUAL = 109.99; // qualquer metodo, periodo anual
+function periodoDoPagamento(pagamento, valorPago) {
+  const periodo = pagamento && pagamento.metadata &&
+    pagamento.metadata.periodo;
+  if (periodo === "anual" || periodo === "mensal") return periodo;
+  // Sem metadados (pagamento sem vinculo): o valor anual se reconhece.
+  if (Math.abs(Number(valorPago) - PRECO_ANUAL) <= 0.001) return "anual";
+  return "mensal";
+}
 
 // Excecao historica datada: em 2026-12-18 a prova real em producao foi
 // um Pix de R$ 8,00 (preco temporario, restaurado para R$ 9,99 logo
@@ -64,6 +76,9 @@ const PIX_PROVA_VALOR = 8.0;
 const PIX_PROVA_ATE = new Date("2026-12-19T23:59:59.999-03:00").getTime();
 
 function valorValido(metodo, valorPago, pagamento) {
+  if (periodoDoPagamento(pagamento, valorPago) === "anual") {
+    return Math.abs(valorPago - PRECO_ANUAL) <= 0.001;
+  }
   if (Math.abs(valorPago - PRECOS[metodo]) <= 0.001) return true;
   if (metodo === "pix" && Math.abs(valorPago - PIX_PROVA_VALOR) <= 0.001) {
     const aprovadoEm = pagamento.date_approved || pagamento.date_created;
@@ -131,6 +146,7 @@ const METODO_PADRAO = {
 // Quem protege a rota e o login conferido, nao o CORS.
 const ORIGENS_PERMITIDAS = new Set([
   "https://usedespensa.vercel.app",
+  "https://usedespensa.pages.dev",
   "https://francisrs.github.io",
   "null",
 ]);
@@ -296,7 +312,33 @@ function fimDoMes(dataBase) {
   );
 }
 
-function calcularPlanoAte(perfil, agora = new Date()) {
+function somarMeses(data, meses) {
+  const resultado = new Date(data.getTime());
+  const dia = resultado.getUTCDate();
+  resultado.setUTCDate(1);
+  resultado.setUTCMonth(resultado.getUTCMonth() + meses);
+  const ultimoDia = new Date(Date.UTC(
+    resultado.getUTCFullYear(), resultado.getUTCMonth() + 1, 0))
+    .getUTCDate();
+  resultado.setUTCDate(Math.min(dia, ultimoDia));
+  return resultado;
+}
+
+function calcularPlanoAte(perfil, agora = new Date(), periodo = "mensal") {
+  if (periodo === "anual") {
+    // 12 meses a partir da liberacao; renovando ainda Premium,
+    // estende 12 meses a partir do vencimento atual, sem perder dias.
+    let baseAnual = agora;
+    if (
+      perfil &&
+      (perfil.plano === "premium" || perfil.plano === "super") &&
+      perfil.plano_ate &&
+      new Date(perfil.plano_ate).getTime() > agora.getTime()
+    ) {
+      baseAnual = new Date(perfil.plano_ate);
+    }
+    return somarMeses(baseAnual, 12);
+  }
   let base = agora;
   if (
     perfil &&
@@ -313,7 +355,7 @@ function calcularPlanoAte(perfil, agora = new Date()) {
 }
 
 // ---------------------------------------------------------------------
-// POST /assinar  { metodo: "pix" | "boleto" | "cartao" }
+// POST /assinar  { metodo: "pix" | "boleto" | "cartao", periodo?: "mensal" | "anual" }
 // Cria a preferencia do Checkout Pro e devolve o link de pagamento.
 // O aplicativo abre o link; quem confirma o pagamento e o webhook,
 // nunca a volta do navegador (back_urls sao so para a pessoa voltar).
@@ -347,6 +389,7 @@ async function assinar(request, env) {
     corpo = {};
   }
   const metodo = corpo.metodo;
+  const periodo = corpo.periodo === "anual" ? "anual" : "mensal";
   if (metodo !== "pix" && metodo !== "boleto" && metodo !== "cartao") {
     return responderJson(
       request,
@@ -356,7 +399,7 @@ async function assinar(request, env) {
   }
 
   const usuarioId = login.usuario.id;
-  const valor = PRECOS[metodo];
+  const valor = periodo === "anual" ? PRECO_ANUAL : PRECOS[metodo];
 
   // Pix e cartao vencem rapido; boleto precisa de dias para ser pago e
   // compensar.
@@ -366,15 +409,19 @@ async function assinar(request, env) {
   const preferencia = {
     items: [
       {
-        id: `despensa-premium-${metodo}`,
+        id: `despensa-premium-${periodo}-${metodo}`,
         title:
-          metodo === "pix"
-            ? "DesPENSA! Premium (Pix)"
+          "DesPENSA! Premium " +
+          (periodo === "anual" ? "anual" : "mensal") +
+          (metodo === "pix"
+            ? " (Pix)"
             : metodo === "boleto"
-              ? "DesPENSA! Premium (boleto)"
-              : "DesPENSA! Premium (cartao de credito)",
+              ? " (boleto)"
+              : " (cartao de credito)"),
         description:
-          "Premium ate o fim do mes em que o pagamento for liberado.",
+          periodo === "anual"
+            ? "Premium por 12 meses a partir da liberacao, sem renovacao automatica."
+            : "Premium ate o fim do mes em que o pagamento for liberado.",
         quantity: 1,
         currency_id: "BRL",
         unit_price: valor,
@@ -384,7 +431,7 @@ async function assinar(request, env) {
     // pagador faz o Mercado Pago recusar a preferencia de teste.
     // Amarra o pagamento a conta: volta no pagamento conferido no webhook.
     external_reference: usuarioId,
-    metadata: { usuario_id: usuarioId, metodo, plano: "premium" },
+    metadata: { usuario_id: usuarioId, metodo, periodo, plano: "premium" },
     payment_methods: {
       excluded_payment_types: TIPOS_EXCLUIDOS[metodo].map((id) => ({ id })),
       // Sem default_payment_method_id: o Mercado Pago recusou com
@@ -474,6 +521,7 @@ async function assinar(request, env) {
   return responderJson(request, {
     ok: true,
     metodo,
+    periodo,
     valor,
     preferencia_id: criada.id,
     link_pagamento: criada.init_point,
@@ -710,6 +758,7 @@ async function processarPagamentoConferido(env, pagamento, opcoes = {}) {
   const usuarioId = usuarioAmarrado || opcoes.usuarioReivindicante || null;
   const metodo = metodoDoPagamento(pagamento);
   const valorPago = Number(pagamento.transaction_amount);
+  const periodo = periodoDoPagamento(pagamento, valorPago);
 
   const motivos = [];
   if (
@@ -812,6 +861,7 @@ async function processarPagamentoConferido(env, pagamento, opcoes = {}) {
           pagamento.transaction_amount_refunded || 0,
         live_mode: pagamento.live_mode ?? null,
         reivindicado_sem_vinculo: !usuarioAmarrado,
+        periodo,
       },
     };
 
@@ -846,7 +896,7 @@ async function processarPagamentoConferido(env, pagamento, opcoes = {}) {
       const aprovadoEm = pagamento.date_approved
         ? new Date(pagamento.date_approved)
         : new Date();
-      const planoAte = calcularPlanoAte(perfil, aprovadoEm);
+      const planoAte = calcularPlanoAte(perfil, aprovadoEm, periodo);
       if (planoAte.getTime() <= Date.now()) {
         // Aprovacao antiga cujo mes ja acabou: registra sem liberar,
         // para a reconciliacao nao conceder prazo ja vencido.
