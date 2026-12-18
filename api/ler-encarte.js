@@ -191,9 +191,11 @@ module.exports = async function lerEncarte(req, res) {
   const incluirValidade = corpo.incluirValidade === true;
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
   const legenda = String(corpo.legenda || "").slice(0, 4000);
+  const reforco = "\n- Extraia ABSOLUTAMENTE TODOS os produtos e preços visíveis na imagem, do topo até o rodapé, sem pular nenhum item das linhas inferiores. Ignore elementos da interface do celular ou do Instagram (curtidas, ícones, barra de navegação).";
+  const promptBase = PROMPT + reforco;
   const prompt = incluirValidade
-    ? PROMPT + "\n- Hoje é " + hoje + " (America/Sao_Paulo). Além dos produtos, identifique a validade das promoções nas imagens" + (legenda ? " e na legenda abaixo" : "") + ": validadeInicio e validadeFim em AAAA-MM-DD, validade igual à data final, texto_validade com o texto original encontrado. Calcule expressões relativas como válido hoje e amanhã, somente neste fim de semana, ofertas de sexta a domingo. Período: início e fim. Sem data: vazios e null." + (legenda ? "\nLegenda do Instagram:\n" + legenda : "")
-    : PROMPT;
+    ? promptBase + "\n- Hoje é " + hoje + " (America/Sao_Paulo). Além dos produtos, identifique a validade das promoções nas imagens" + (legenda ? " e na legenda abaixo" : "") + ": validadeInicio e validadeFim em AAAA-MM-DD, validade igual à data final, texto_validade com o texto original encontrado. Calcule expressões relativas como válido hoje e amanhã, somente neste fim de semana, ofertas de sexta a domingo. Período: início e fim. Sem data: vazios e null." + (legenda ? "\nLegenda do Instagram:\n" + legenda : "")
+    : promptBase;
   const schemaProdutos = {
         type: "ARRAY",
         items: {
@@ -220,6 +222,7 @@ module.exports = async function lerEncarte(req, res) {
       },
     ],
     generationConfig: {
+      maxOutputTokens: 4096,
       responseMimeType: "application/json",
       responseSchema: incluirValidade
         ? {
