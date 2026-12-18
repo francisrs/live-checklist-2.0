@@ -1600,7 +1600,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.4.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.3.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1847,7 +1847,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
 
         <div class="encarte-way">
           <h3>2. Link do Instagram (post ou Reel)</h3>
-          <p>Cole o link público do post ou do Reel do encarte. O aplicativo busca as imagens e a legenda da publicação e lê os produtos, os preços e a validade das promoções, inclusive quando a legenda diz “válido hoje e amanhã” ou “somente neste fim de semana”. Se o Instagram bloquear a leitura, salve as imagens ou o PDF do encarte e envie pelo botão acima.</p>
+          <p>Cole o link público do post ou do Reel do encarte, mesmo com o ?igsh= do compartilhamento: ele é removido sem cortar o código da publicação. O aplicativo busca as imagens e a legenda e lê os produtos, os preços e a validade das promoções, inclusive quando a legenda diz “válido hoje e amanhã” ou “somente neste fim de semana”. Se as imagens não vierem, mas a legenda vier, a leitura continua só pela legenda. Se o Instagram bloquear tudo, salve as imagens ou o PDF do encarte e envie pelo botão acima.</p>
           <p class="stories-warning">Links de Stories não podem ser lidos. Tire um print e envie a imagem.</p>
           <div class="encarte-link-row">
             <label class="sr-only" for="encarteLink">Link do post ou Reel do Instagram</label>
@@ -1973,7 +1973,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           </div>
           <p id="upgradeProgressText" role="status" aria-live="polite" tabindex="-1"></p>
         </div>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.4.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.3.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           <span id="upgradeNowLabel">Atualizar agora</span>
         </a>
@@ -6306,6 +6306,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             // continua aceito na leitura da resposta.
             incluirValidade: true,
             legenda: String(legenda || "").slice(0, 8000),
+            // Sem imagem, mas com legenda (download das imagens da
+            // publicação falhou ou foi bloqueado): a legenda vai
+            // sozinha e produtos, preços e validade saem dela.
+            somenteLegenda: !batch.length &&
+              !!String(legenda || "").trim(),
             dataAtual: todayLocalIso(),
             imagens: batch.map(function (payload) {
               return { mimeType: payload.mimeType, data: payload.data };
@@ -6389,11 +6394,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       function sendEncarteBatch(batch, token, batchIndex, batchCount,
                                 firstImage, lastImage, totalImages, legenda) {
+        // Lote sem imagem é a legenda sozinha (as imagens da
+        // publicação não vieram): o aviso fala da legenda, não de
+        // "imagem 1 de 0".
+        var captionOnly = !batch.length;
         var range = firstImage === lastImage
           ? "imagem " + firstImage + " de " + totalImages
           : "imagens " + firstImage + "–" + lastImage + " de " + totalImages;
-        setEncarteStatus("Lendo " + range + " pela internet (lote " +
-          batchIndex + " de " + batchCount + ")…", "");
+        setEncarteStatus(captionOnly
+          ? "Lendo a legenda da publicação pela internet…"
+          : "Lendo " + range + " pela internet (lote " +
+            batchIndex + " de " + batchCount + ")…", "");
         return fetchEncarteBatch(batch, token, legenda).catch(function (err) {
           // Limite de leituras (429) não tenta de novo sozinho: quem
           // decide é a pessoa, pelo botão "Tentar novamente", depois
@@ -6404,8 +6415,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             batchCount + " falhou por um problema temporário. " +
             "Tentando de novo…", "");
           return waitEncarteRetry(token).then(function () {
-            setEncarteStatus("Lendo " + range + " pela internet (lote " +
-              batchIndex + " de " + batchCount + ", nova tentativa)…", "");
+            setEncarteStatus(captionOnly
+              ? "Lendo a legenda da publicação pela internet " +
+                "(nova tentativa)…"
+              : "Lendo " + range + " pela internet (lote " +
+                batchIndex + " de " + batchCount + ", nova tentativa)…", "");
             return fetchEncarteBatch(batch, token, legenda);
           });
         });
@@ -6414,7 +6428,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var products = [], failures = [], rateLimited = false;
         var validity = null;
         var logo = "";
-        var batchCount = Math.ceil(payloads.length / ENCARTE_BATCH_SIZE);
+        // Sem imagem nenhuma, mas com legenda: um lote só, com a
+        // legenda sozinha para /api/ler-encarte extrair produtos,
+        // preços e validade da descrição da publicação.
+        var captionOnly = !payloads.length &&
+          !!String(legenda || "").trim();
+        var batchCount = captionOnly
+          ? 1 : Math.ceil(payloads.length / ENCARTE_BATCH_SIZE);
         var batchIndex = 0;
         function nextBatch() {
           if (token !== encarteToken || batchIndex >= batchCount ||
@@ -6629,8 +6649,36 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // As imagens seguem em lotes para /api/ler-encarte junto da
       // legenda e com incluirValidade, para produtos, preços e
       // validade (da imagem ou da legenda, inclusive relativa)
-      // voltarem na mesma leitura. Link de Stories é recusado na
-      // hora, com o aviso para tirar um print e enviar a imagem.
+      // voltarem na mesma leitura. Se o download das imagens
+      // falhar ou for bloqueado, mas a legenda vier, a leitura não
+      // aborta: a legenda sozinha vai para /api/ler-encarte.
+      // Link de Stories é recusado na hora, com o aviso para tirar
+      // um print e enviar a imagem.
+      //
+      // Extração segura da URL compartilhada ou colada: a regex
+      // captura a URL completa do Instagram até a barra final,
+      // parando antes do "?" dos parâmetros de rastreamento.
+      // Assim https://www.instagram.com/p/CODIGO_COMPLETO/?igsh=…
+      // vira https://www.instagram.com/p/CODIGO_COMPLETO/ — só o
+      // ?igsh=… sai e o código do post nunca é cortado, mesmo
+      // quando o link vem no meio do texto compartilhado.
+      function cleanInstagramUrl(rawUrl) {
+        var value = String(rawUrl || "").trim()
+          .replace(/[.,;)\]]+$/, "")
+          .split(/[?#]/)[0]
+          .replace(/[.,;)\]]+$/, "");
+        if (!value) return "";
+        value = value.replace(
+          /^(?:https?:\/\/)?(?:www\.)?instagram\.com/i,
+          "https://www.instagram.com");
+        if (value.charAt(value.length - 1) !== "/") value += "/";
+        return value;
+      }
+      function extractInstagramUrl(text) {
+        var match = String(text || "").match(
+          /(?:https?:\/\/)?(?:www\.)?instagram\.com\/[^\s"'<>?#]+/i);
+        return match ? cleanInstagramUrl(match[0]) : "";
+      }
       function instagramLinkKind(raw) {
         var value = String(raw || "").trim();
         if (!value) return { kind: "empty" };
@@ -6639,8 +6687,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           return { kind: "stories" };
         }
         if (/^@?[\w.]+$/.test(value)) return { kind: "profile" };
-        var candidate = /^https?:\/\//i.test(value)
-          ? value : "https://" + value;
+        // Link colado ou compartilhado, com ou sem texto ao redor
+        // e com ou sem ?igsh=…: vale a URL completa já limpa.
+        var extracted = extractInstagramUrl(value);
+        var candidate = extracted ||
+          (/^https?:\/\//i.test(value) ? value : "https://" + value);
         try {
           var url = new URL(candidate);
           if (!/(^|\.)instagram\.com$/i.test(url.hostname)) {
@@ -6655,14 +6706,50 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             var section = parts[i].toLowerCase();
             if (section === "p" || section === "reel" ||
                 section === "reels" || section === "tv") {
-              return { kind: "post", url: url.href };
+              // URL completa até a barra final, sem ?igsh=… nem
+              // outro parâmetro de rastreamento.
+              return { kind: "post", url: cleanInstagramUrl(url.href) };
             }
             if (section === "stories") return { kind: "stories" };
           }
-          return { kind: "profile", url: url.href };
+          return { kind: "profile", url: cleanInstagramUrl(url.href) };
         } catch (e) {
           return { kind: "invalid" };
         }
+      }
+      // Legenda e imagens da resposta de /api/ler-instagram, nos
+      // nomes que a rota usa (legenda/imagens) e nas variações
+      // equivalentes (caption/description/og:description, images),
+      // inclusive aninhadas. É o que permite aproveitar a legenda
+      // mesmo quando ela vem junto de um erro de imagem.
+      function instagramCaption(data) {
+        if (!data || typeof data !== "object") return "";
+        var fields = ["legenda", "caption", "descricao",
+          "description", "ogDescription", "og_description",
+          "textoLegenda", "texto_legenda"];
+        for (var i = 0; i < fields.length; i++) {
+          var value = data[fields[i]];
+          if (typeof value === "string" && value.trim()) {
+            return value.trim().slice(0, 8000);
+          }
+        }
+        var nested = [data.post, data.publicacao, data.dados, data.data];
+        for (var j = 0; j < nested.length; j++) {
+          var found = instagramCaption(nested[j]);
+          if (found) return found;
+        }
+        return "";
+      }
+      function instagramImages(data) {
+        if (!data || typeof data !== "object") return [];
+        if (Array.isArray(data.imagens)) return data.imagens;
+        if (Array.isArray(data.images)) return data.images;
+        var nested = [data.post, data.publicacao, data.dados, data.data];
+        for (var i = 0; i < nested.length; i++) {
+          var found = instagramImages(nested[i]);
+          if (found.length) return found;
+        }
+        return [];
       }
       function fetchInstagramPost(link, token) {
         var controller = window.AbortController ? new AbortController() : null;
@@ -6684,7 +6771,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return fetch(INSTAGRAM_API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: link }),
+          // URL completa até a barra final, só sem o ?igsh=… .
+          body: JSON.stringify({ url: cleanInstagramUrl(link) }),
           credentials: "omit",
           signal: controller ? controller.signal : undefined
         }).then(function (res) {
@@ -6694,23 +6782,48 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
             var serverError = data &&
               (data.erro || data.error || data.message || data.mensagem);
-            if (!res.ok || (data && serverError && !data.imagens)) {
+            var legenda = instagramCaption(data);
+            var imagens = instagramImages(data);
+            if (!res.ok || (data && serverError && !imagens.length)) {
               var message = serverError ? String(serverError) : "";
               if (/stories/i.test(message)) {
                 throw makeEncarteApiError(STORIES_WARNING, res.status, false);
               }
+              // Não abortar se só a imagem falhar: se a legenda
+              // (og:description ou texto do embed) veio junto do
+              // erro, ela segue sozinha para /api/ler-encarte
+              // extrair produtos, preços e validade. Imagem que
+              // veio junto também é aproveitada.
+              if (legenda || imagens.length) {
+                return {
+                  imagens: imagens,
+                  legenda: legenda,
+                  somenteLegenda: !imagens.length,
+                  avisoImagens: message
+                };
+              }
               throw makeEncarteApiError(
                 message ||
-                "O Instagram não entregou as imagens dessa publicação.",
+                "Não consegui baixar as imagens dessa publicação.",
                 res.status,
                 [408, 425, 429, 500, 502, 503, 504].indexOf(res.status) >= 0);
             }
-            if (!data || !Array.isArray(data.imagens)) {
+            if (!data || (!imagens.length && !legenda)) {
+              // Resposta sem imagem e sem legenda não tem o que
+              // ler; com legenda, segue só com ela (abaixo).
+              if (data && (Array.isArray(data.imagens) ||
+                  Array.isArray(data.images))) {
+                return { imagens: [], legenda: "" };
+              }
               throw makeEncarteApiError(
                 "O serviço de leitura do Instagram devolveu uma " +
                 "resposta inesperada.", res.status, false);
             }
-            return data;
+            return {
+              imagens: imagens,
+              legenda: legenda,
+              somenteLegenda: !imagens.length
+            };
           });
         }).catch(function (err) {
           clearTimer();
@@ -6729,7 +6842,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       function instagramPayloads(data) {
         var payloads = [];
-        (data.imagens || []).forEach(function (image) {
+        instagramImages(data).forEach(function (image) {
           if (!image || typeof image !== "object") return;
           var raw = String(image.data || image.dados ||
             image.base64 || "").trim();
@@ -6795,6 +6908,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           return;
         }
         var link = parsed.url;
+        // Mostra no campo a URL já limpa: completa, até a barra
+        // final, sem o ?igsh=… do compartilhamento.
+        encarteLink.value = link;
         encarteRetryInstagramUrl = "";
         encarteLastFiles = [];
         hideEncarteRetry();
@@ -6805,24 +6921,33 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         fetchInstagramPost(link, token).then(function (data) {
           if (token !== encarteToken) return null;
           var payloads = instagramPayloads(data);
-          var legenda = String(data.legenda || data.caption || "")
-            .slice(0, 8000);
-          if (!payloads.length) {
+          var legenda = instagramCaption(data);
+          // Imagem falhou ou foi bloqueada, mas a legenda veio:
+          // não aborta. A legenda sozinha vai para
+          // /api/ler-encarte (imagens vazias + somenteLegenda) e
+          // produtos, preços e validade saem da descrição.
+          var somenteLegenda = !payloads.length && !!legenda;
+          if (!payloads.length && !legenda) {
             throw makeEncarteApiError(
-              "Não achei imagens nessa publicação do Instagram. " +
-              "Confira se o link é do post ou do Reel do encarte, " +
-              "ou salve as imagens e envie em “Enviar PDF ou " +
-              "imagem do encarte”.", 0, false);
+              "Não consegui baixar as imagens dessa publicação " +
+              "nem ler a legenda dela. Confira se o link é do " +
+              "post ou do Reel do encarte, ou salve as imagens e " +
+              "envie em “Enviar PDF ou imagem do encarte”.", 0, false);
           }
-          setEncarteStatus("Achei " + payloads.length +
-            (payloads.length === 1 ? " imagem" : " imagens") +
-            (legenda ? " e a legenda" : "") +
-            " dessa publicação. Lendo produtos, preços e a " +
-            "validade das promoções…", "");
+          setEncarteStatus(somenteLegenda
+            ? "Não consegui baixar as imagens dessa publicação, " +
+              "mas recebi a legenda. Lendo produtos, preços e a " +
+              "validade das promoções só pela legenda…"
+            : "Achei " + payloads.length +
+              (payloads.length === 1 ? " imagem" : " imagens") +
+              (legenda ? " e a legenda" : "") +
+              " dessa publicação. Lendo produtos, preços e a " +
+              "validade das promoções…", "");
           return collectEncarteApiProducts(payloads, token, legenda)
             .then(function (result) {
               result.payloads = payloads;
               result.legenda = legenda;
+              result.somenteLegenda = somenteLegenda;
               return result;
             });
         }).then(function (result) {
@@ -6845,13 +6970,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             return;
           }
           if (count) {
-            if (result.failures.length) {
+            if (result.failures.length || result.somenteLegenda) {
               setEncarteStatus("Li " + count +
                 (count === 1 ? " produto " : " produtos ") +
-                "do encarte do Instagram. Marque os que você quer, " +
-                "confira nome, quantidade, unidade e preço e " +
-                "escolha o mercado de destino. Parte da leitura " +
-                "falhou: " + result.failures.join("; ") + "." +
+                (result.somenteLegenda
+                  ? "só pela legenda dessa publicação do Instagram " +
+                    "(as imagens não vieram). "
+                  : "do encarte do Instagram. ") +
+                "Marque os que você quer, confira nome, " +
+                "quantidade, unidade e preço e escolha o mercado " +
+                "de destino." +
+                (result.failures.length
+                  ? " Parte da leitura falhou: " +
+                    result.failures.join("; ") + "."
+                  : "") +
                 (result.validity
                   ? " " + promoText(result.validity) + "."
                   : ""), "ok");
@@ -6866,11 +6998,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               "err");
             return;
           }
-          setEncarteStatus("Li as imagens dessa publicação, mas " +
-            "não encontrei produtos e preços nelas. Confira se é " +
-            "o post ou Reel do encarte, ou salve as imagens em " +
-            "tamanho maior e envie em “Enviar PDF ou imagem do " +
-            "encarte”.", "err");
+          setEncarteStatus(result.somenteLegenda
+            ? "Li só a legenda dessa publicação (as imagens não " +
+              "vieram), mas não encontrei produtos e preços nela. " +
+              "Confira se é o post ou Reel do encarte, ou salve " +
+              "as imagens e envie em “Enviar PDF ou imagem do " +
+              "encarte”."
+            : "Li as imagens dessa publicação, mas não encontrei " +
+              "produtos e preços nelas. Confira se é o post ou " +
+              "Reel do encarte, ou salve as imagens em tamanho " +
+              "maior e envie em “Enviar PDF ou imagem do " +
+              "encarte”.", "err");
         }).catch(function (err) {
           if (token !== encarteToken) return;
           setEncarteBusy(false);
@@ -6908,14 +7046,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // barra de endereços (?url=, ?text=) e o print vem guardado
       // pelo service worker em data:application/javascript;base64,Ly8gRGVzUEVOU0EhIDQuNDogcmVjZWJlIG8gcXVlIMOpIGNvbXBhcnRpbGhhZG8gZG8gY2VsdWxhciAoV2ViIFNoYXJlCi8vIFRhcmdldCkuIEVzdGUgc2VydmljZSB3b3JrZXIgZmljYSBlbSBhc3NldHMvLCBjb20gZXNjb3BvIGFzc2V0cy8sCi8vIHPDsyBwYXJhIGludGVyY2VwdGFyIG8gUE9TVCBkbyBjb21wYXJ0aWxoYW1lbnRvIGVtCi8vIGFzc2V0cy9jb21wYXJ0aWxoYWRvOiBndWFyZGEgYXMgaW1hZ2VucyBlIG8gbGluay90ZXh0byBubyBDYWNoZQovLyBTdG9yYWdlIGRlc3RlIGFwYXJlbGhvIGUgcmVkaXJlY2lvbmEgcGFyYSBhIHDDoWdpbmEgcHJpbmNpcGFsLCBxdWUKLy8gbMOqIG8gcXVlIGZvaSBjb21wYXJ0aWxoYWRvIGUgYWJyZSBhIHRlbGEgZGUgaW1wb3J0YXIgZW5jYXJ0ZS4KLy8gRWxlIG7Do28gZ3VhcmRhIGPDs3BpYSBkbyBhcGxpY2F0aXZvIG5lbSBpbnRlcmNlcHRhIG91dHJhIHJlcXVpc2nDp8Ojby4KdmFyIFNIQVJFRF9DQUNIRSA9ICJkZXNwZW5zYS1jb21wYXJ0aWxoYWRvLXYxIjsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbChzZWxmLnNraXBXYWl0aW5nKCkpOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiYWN0aXZhdGUiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC53YWl0VW50aWwoc2VsZi5jbGllbnRzLmNsYWltKCkpOwp9KTsKCmZ1bmN0aW9uIHNoYXJlZEtleShuYW1lKSB7CiAgcmV0dXJuIG5ldyBVUkwoIl9fc2hhcmVkLyIgKyBuYW1lLCBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZSkuaHJlZjsKfQoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJmZXRjaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciByZXF1ZXN0ID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxdWVzdC5tZXRob2QgIT09ICJQT1NUIikgcmV0dXJuOwogIHZhciB1cmw7CiAgdHJ5IHsgdXJsID0gbmV3IFVSTChyZXF1ZXN0LnVybCk7IH0gY2F0Y2ggKGUpIHsgcmV0dXJuOyB9CiAgaWYgKCEvXC9jb21wYXJ0aWxoYWRvJC8udGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIGV2ZW50LnJlc3BvbmRXaXRoKChhc3luYyBmdW5jdGlvbiAoKSB7CiAgICB2YXIgaG9tZSA9IG5ldyBVUkwoIi4uLz9jb21wYXJ0aWxoYWRvPTEiLCBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZSkuaHJlZjsKICAgIHRyeSB7CiAgICAgIHZhciBmb3JtID0gYXdhaXQgcmVxdWVzdC5mb3JtRGF0YSgpOwogICAgICB2YXIgdGl0bGUgPSBTdHJpbmcoZm9ybS5nZXQoInRpdGxlIikgfHwgIiIpOwogICAgICB2YXIgdGV4dCA9IFN0cmluZyhmb3JtLmdldCgidGV4dCIpIHx8ICIiKTsKICAgICAgdmFyIGxpbmsgPSBTdHJpbmcoZm9ybS5nZXQoInVybCIpIHx8ICIiKTsKICAgICAgdmFyIGZpbGVzID0gW107CiAgICAgIHZhciBlbnRyaWVzID0gZm9ybS5nZXRBbGwoImltYWdlbnMiKTsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBlbnRyaWVzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgdmFyIGVudHJ5ID0gZW50cmllc1tpXTsKICAgICAgICBpZiAoZW50cnkgJiYgdHlwZW9mIGVudHJ5ID09PSAib2JqZWN0IiAmJiBlbnRyeS5zaXplID4gMCAmJgogICAgICAgICAgICAvXmltYWdlXC8vLnRlc3QoZW50cnkudHlwZSB8fCAiIikpIHsKICAgICAgICAgIGZpbGVzLnB1c2goZW50cnkpOwogICAgICAgIH0KICAgICAgfQogICAgICBmaWxlcyA9IGZpbGVzLnNsaWNlKDAsIDEwKTsKICAgICAgdmFyIGNhY2hlID0gYXdhaXQgY2FjaGVzLm9wZW4oU0hBUkVEX0NBQ0hFKTsKICAgICAgdmFyIG1ldGEgPSB7IHRpdGxlOiB0aXRsZSwgdGV4dDogdGV4dCwgdXJsOiBsaW5rLCBmaWxlczogW10gfTsKICAgICAgZm9yICh2YXIgaiA9IDA7IGogPCBmaWxlcy5sZW5ndGg7IGorKykgewogICAgICAgIHZhciBmaWxlID0gZmlsZXNbal07CiAgICAgICAgbWV0YS5maWxlcy5wdXNoKHsKICAgICAgICAgIG5hbWU6IGZpbGUubmFtZSB8fCAoImNvbXBhcnRpbGhhZG8tIiArIChqICsgMSkgKyAiLmpwZyIpLAogICAgICAgICAgdHlwZTogZmlsZS50eXBlIHx8ICJpbWFnZS9qcGVnIiwKICAgICAgICAgIHNpemU6IGZpbGUuc2l6ZSB8fCAwCiAgICAgICAgfSk7CiAgICAgICAgYXdhaXQgY2FjaGUucHV0KHNoYXJlZEtleSgiZmlsZS0iICsgaiksIG5ldyBSZXNwb25zZShmaWxlLCB7CiAgICAgICAgICBoZWFkZXJzOiB7ICJDb250ZW50LVR5cGUiOiBmaWxlLnR5cGUgfHwgImltYWdlL2pwZWciIH0KICAgICAgICB9KSk7CiAgICAgIH0KICAgICAgYXdhaXQgY2FjaGUucHV0KHNoYXJlZEtleSgibWV0YSIpLCBuZXcgUmVzcG9uc2UoCiAgICAgICAgSlNPTi5zdHJpbmdpZnkobWV0YSksCiAgICAgICAgeyBoZWFkZXJzOiB7ICJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSB9KSk7CiAgICB9IGNhdGNoIChlKSB7CiAgICAgIC8vIFNlIGd1YXJkYXIgZmFsaGFyLCBhIHDDoWdpbmEgYWJyZSBpZ3VhbCBlIG9yaWVudGEgZW52aWFyIGEKICAgICAgLy8gaW1hZ2VtIHBlbG8gYm90w6NvIGRlIGltcG9ydGFyIGVuY2FydGUuCiAgICAgIGhvbWUgPSBuZXcgVVJMKCIuLi8/Y29tcGFydGlsaGFkbz1lcnJvIiwgc2VsZi5yZWdpc3RyYXRpb24uc2NvcGUpLmhyZWY7CiAgICB9CiAgICByZXR1cm4gUmVzcG9uc2UucmVkaXJlY3QoaG9tZSwgMzAzKTsKICB9KSgpKTsKfSk7Cg== (?compartilhado=1).
       function extractSharedInstagramUrl(text) {
-        var match = String(text || "").match(
-          /https?:\/\/(?:www\.)?instagram\.com\/[^\s"'<>]+/i);
-        return match ? match[0].replace(/[.,;)\]]+$/, "") : "";
+        // Mesma extração segura do campo de colar link: URL
+        // completa até a barra final, removendo só o ?igsh=…
+        // (e qualquer parâmetro de rastreamento), sem cortar o
+        // código do post compartilhado.
+        return extractInstagramUrl(text);
       }
       function openSharedInstagramLink(link) {
         openEncarte();
         if (encarteOverlay.hidden) return;
-        encarteLink.value = link;
+        encarteLink.value = cleanInstagramUrl(link);
         readInstagramLink();
       }
       function handleSharedTarget() {
@@ -7085,14 +7225,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. A conferência é feita no servidor, então esse acesso precisa de internet e nenhuma senha fica guardada no código do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
           keys: "desenvolvedor senha dono acesso gratis servidor internet verificar" },
         { q: "Como importo o encarte de um supermercado?",
-          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”. Na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF, as imagens salvas ou o print de um Story, ou colar o link do post ou do Reel do encarte no Instagram. As páginas, imagens e fotos da publicação são lidas rapidamente pela internet, em lotes, junto da legenda do Instagram quando houver; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). A validade das promoções é procurada na imagem do encarte e no texto da legenda, inclusive em expressões como “válido hoje e amanhã”, “somente neste fim de semana” ou “ofertas de sexta a domingo”, calculadas a partir do dia atual. Ao adicionar os produtos, o mercado de destino ganha o selo “Ofertas até” com a data final, por exemplo “Ofertas até 22/12”; passe o mouse, toque ou foque no selo para ver o período e o texto original da validade. Se a data já passou, o selo fica vermelho com “Atenção: encarte vencido em 22/12”, e antes de adicionar a tela avisa que os preços podem estar antigos e pede confirmação para continuar ou cancelar. Ao importar com validade, o aplicativo pede permissão de notificação: um dia antes de terminar, ao abrir o aplicativo, aparece um aviso na tela e, se você permitiu, uma notificação na barra de notificações do celular, uma vez por mercado e validade. A validade também fica guardada no histórico de compras, mostrando de qual encarte veio a compra de cada mercado. Se a leitura trouxer o logo do mercado, ou a imagem da primeira página ou da publicação, acima da lista de produtos aparece a oferta de usar essa imagem como ícone/logo do mercado de destino: confira a imagem, toque em “Usar como ícone” para confirmar, em “Escolher outra imagem” para trocar ou em “Não usar” para manter como está; o ícone só muda ao adicionar os produtos e já aparece no cabeçalho do mercado. Enviar o mesmo arquivo de novo abre na hora os produtos e a validade da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos ou o mesmo link são reenviados, sem selecionar nem colar de novo. Links de Stories não podem ser lidos: tire um print e envie a imagem. Se o Instagram bloquear a leitura do post ou do Reel, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Confira sempre, porque letra pequena pode ser lida com erro.",
-          keys: "encarte instagram link post reel legenda stories print publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco validade promocao promocoes ofertas ate vencido vermelho alerta datas inicio fim encerrada hoje amanha fim de semana relativa logo icone primeira pagina compartilhar" },
+          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”. Na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF, as imagens salvas ou o print de um Story, ou colar o link do post ou do Reel do encarte no Instagram. As páginas, imagens e fotos da publicação são lidas rapidamente pela internet, em lotes, junto da legenda do Instagram quando houver; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). A validade das promoções é procurada na imagem do encarte e no texto da legenda, inclusive em expressões como “válido hoje e amanhã”, “somente neste fim de semana” ou “ofertas de sexta a domingo”, calculadas a partir do dia atual. Ao adicionar os produtos, o mercado de destino ganha o selo “Ofertas até” com a data final, por exemplo “Ofertas até 22/12”; passe o mouse, toque ou foque no selo para ver o período e o texto original da validade. Se a data já passou, o selo fica vermelho com “Atenção: encarte vencido em 22/12”, e antes de adicionar a tela avisa que os preços podem estar antigos e pede confirmação para continuar ou cancelar. Ao importar com validade, o aplicativo pede permissão de notificação: um dia antes de terminar, ao abrir o aplicativo, aparece um aviso na tela e, se você permitiu, uma notificação na barra de notificações do celular, uma vez por mercado e validade. A validade também fica guardada no histórico de compras, mostrando de qual encarte veio a compra de cada mercado. Se a leitura trouxer o logo do mercado, ou a imagem da primeira página ou da publicação, acima da lista de produtos aparece a oferta de usar essa imagem como ícone/logo do mercado de destino: confira a imagem, toque em “Usar como ícone” para confirmar, em “Escolher outra imagem” para trocar ou em “Não usar” para manter como está; o ícone só muda ao adicionar os produtos e já aparece no cabeçalho do mercado. Enviar o mesmo arquivo de novo abre na hora os produtos e a validade da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos ou o mesmo link são reenviados, sem selecionar nem colar de novo. Links de Stories não podem ser lidos: tire um print e envie a imagem. Link compartilhado ou colado com ?igsh= é limpo até a barra final, removendo só o parâmetro de rastreamento e sem cortar o código da publicação. Se o download das imagens falhar ou for bloqueado, mas a legenda da publicação vier, a leitura não para: produtos, preços e validade são lidos só pela legenda. Se o Instagram bloquear também a legenda, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Confira sempre, porque letra pequena pode ser lida com erro.",
+          keys: "encarte instagram link post reel legenda stories print publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco validade promocao promocoes ofertas ate vencido vermelho alerta datas inicio fim encerrada hoje amanha fim de semana relativa logo icone primeira pagina compartilhar igsh rastreamento codigo cortado nao consegui baixar imagens legenda sozinha bloqueado" },
         { q: "Posso ler o encarte de um Story do Instagram?",
           a: "Link de Story não pode ser lido: o Instagram bloqueia esse tipo de link, e na tela de importar encarte fica o aviso “Links de Stories não podem ser lidos. Tire um print e envie a imagem.” Tire um print do Story e envie em “Enviar PDF ou imagem do encarte”, ou, com a versão web instalada no celular, compartilhe o print direto para a DesPENSA!. Post e Reel funcionam pelo link: cole o endereço da publicação, com /p/ ou /reel/, e o aplicativo lê as imagens e a legenda, incluindo a validade das promoções escrita nela, como “válido hoje e amanhã” ou “somente neste fim de semana”.",
           keys: "stories story instagram print link bloqueado reel post legenda compartilhar imagem encarte validade" },
         { q: "Como compartilho um print ou link do Instagram para a DesPENSA!?",
-          a: "Com a versão web instalada no celular, abra o Instagram, toque em compartilhar no post, no Reel ou no print e escolha a DesPENSA! na lista de aplicativos. Ela abre já na tela de importar encarte: o print é lido como imagem do encarte e o link do post ou do Reel é lido com as imagens e a legenda da publicação. Se a DesPENSA! não aparecer na lista, abra a versão web no Chrome e instale o aplicativo pela opção de instalar do navegador; enquanto isso, salve o print e envie em “Importar encarte”, no menu de três pontinhos, ou cole o link do post ou do Reel na mesma tela. Link de Story continua sem leitura: compartilhe ou envie o print.",
-          keys: "compartilhar instagram print link enviar despensa instalar web share target receber imagem reel post stories" },
+          a: "Com a versão web instalada no celular, abra o Instagram, toque em compartilhar no post, no Reel ou no print e escolha a DesPENSA! na lista de aplicativos. Ela abre já na tela de importar encarte: o print é lido como imagem do encarte e o link do post ou do Reel é lido com as imagens e a legenda da publicação, com o ?igsh= do compartilhamento removido sem cortar o código; se as imagens não vierem, mas a legenda vier, produtos, preços e validade são lidos só pela legenda. Se a DesPENSA! não aparecer na lista, abra a versão web no Chrome e instale o aplicativo pela opção de instalar do navegador; enquanto isso, salve o print e envie em “Importar encarte”, no menu de três pontinhos, ou cole o link do post ou do Reel na mesma tela. Link de Story continua sem leitura: compartilhe ou envie o print.",
+          keys: "compartilhar instagram print link enviar despensa instalar web share target receber imagem reel post stories igsh rastreamento codigo legenda sozinha nao consegui baixar imagens" },
         { q: "Como comparo preços entre mercados?",
           a: "Toque em “Comparar mercados”, logo abaixo do total geral, na tela principal. O aplicativo cruza os itens lançados com preço em todos os mercados e agrupa produtos com nomes iguais ou parecidos, ignorando acentos, maiúsculas, singular e plural e pequenas variações, como “Arroz branco” num mercado e “arroz branco tipo 1” em outro. Quilo compara com grama pelo preço do quilo, e litro compara com ml pelo preço do litro. A tela mostra o total de cada mercado só nos produtos comparados, usando a maior quantidade lançada de cada produto para a conta ser justa, e a lista de cada produto com o preço em cada mercado. O selo verde “Mais barato” marca onde cada produto está mais barato, e “Menor total” marca o mercado com o menor total quando ele tem todos os produtos comparados. Item sem preço e produto que está em um mercado só ficam fora da comparação, e a tela avisa quais são. Para limpar as listas ficando só com o melhor preço de cada produto, toque em “Ficar apenas com os mais baratos” e confirme tocando de novo: os itens mais caros dos produtos comparados são removidos das listas, os mais baratos ficam, inclusive em caso de empate, e os itens que não entraram na comparação não são mexidos.",
           keys: "comparar mercados comparacao precos mais barato selo verde menor total ficar apenas baratos cruzar mesmo produto diferenca economia" },
@@ -8882,7 +9022,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             deferredPrompt = null;
             window.__installPromptEvent = null;
             refreshInstallBtn();
-            promptEvent.prompt();
+            // Convite de instalação do Chrome (beforeinstallprompt),
+            // não é diálogo da página.
+            var showInstallPrompt =
+              promptEvent.prompt.bind(promptEvent);
+            showInstallPrompt();
             if (promptEvent.userChoice && promptEvent.userChoice.then) {
               promptEvent.userChoice.then(function (choice) {
                 if (choice && choice.outcome === "accepted") {
@@ -9376,7 +9520,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"4.3","apk":"https://.../DESPENSA-4.4.apk"}): a API do
+      // ({"versao":"4.3","apk":"https://.../DESPENSA-4.3.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -9401,7 +9545,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "4.4";
+      var APP_VERSION = "4.5";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
