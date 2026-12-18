@@ -1,19 +1,116 @@
-// DesPENSA! - Servidor na Cloudflare (passo 5)
-// Cole este codigo inteiro no Worker "despensa-api" quando o Jarvis pedir.
+// DesPENSA! - Servidor na Cloudflare (passo do pagamento Premium)
+// Codigo COMPLETO do Worker "despensa-api" com o pagamento pelo
+// Mercado Pago. Substitui o worker.js atual quando o Jarvis publicar;
+// nada aqui foi publicado ainda.
 //
-// O que esta versao faz:
-// - GET /           -> confirma que o servidor esta no ar.
-// - GET /meu-plano  -> confere o login no Supabase e devolve o plano
-//                      (base, premium ou super) e os limites desse plano.
+// Rotas:
+// - GET  /                      -> confirma que o servidor esta no ar.
+// - GET  /meu-plano             -> confere o login no Supabase e devolve
+//                                  o plano e os limites desse plano.
+// - POST /assinar               -> logado, cria a preferencia do Checkout
+//                                  Pro (Pix R$ 9,99, boleto R$ 12,99 ou
+//                                  cartao de credito avulso em 1x) e
+//                                  devolve o link de pagamento (init_point).
+// - POST /webhook-mercadopago   -> aviso do Mercado Pago. Valida a
+//                                  assinatura, confere o pagamento de volta
+//                                  na API e so entao libera o Premium.
 //
-// Nenhuma chave secreta mora aqui. A chave abaixo e a publica
-// (publishable), a mesma que vai no aplicativo, protegida pelo RLS.
-// A chave secreta do Supabase so entra mais adiante, digitada direto
-// na Cloudflare, nunca neste arquivo e nunca pelo chat.
+// Regras fechadas por Francis em 2026-12-18:
+// - Premium ate o FIM DO MES em que o pagamento foi liberado, sem carencia.
+// - Renovacao ainda Premium estende ate o fim do mes seguinte.
+// - Pix libera na hora (status approved); boleto so apos a compensacao
+//   (o status approved chega dias depois, pelo mesmo webhook).
+// - Cartao de credito e cobranca AVULSA em 1x, sem assinatura recorrente:
+//   aprovado libera igual; estorno/chargeback derruba igual.
+// - Aviso repetido nao dobra o prazo (tabela pagamentos, mp_payment_id unico).
+// - Estorno/chargeback derruba o Premium concedido por aquele pagamento.
+//
+// Segredos (somente via env, digitados por Francis direto na Cloudflare,
+// nunca neste arquivo, nunca no GitHub, nunca pelo chat):
+// - MP_ACCESS_TOKEN          Access Token da aplicacao do Mercado Pago
+//                            (teste primeiro, producao depois).
+// - MP_WEBHOOK_SECRET        assinatura secreta gerada ao configurar o
+//                            webhook na aplicacao do Mercado Pago.
+// - SUPABASE_SERVICE_ROLE_KEY chave secreta do Supabase (secret/service_role),
+//                            usada so aqui para gravar pagamentos e plano.
+//
+// A chave abaixo e a publica (publishable), a mesma do aplicativo,
+// protegida pelo RLS.
 
 const SUPABASE_URL = "https://ttximnohnupbixkeyiqk.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_jX3wsEnHOGh70__IvwhADw_SZeTSQZk";
+
+const MP_API = "https://api.mercadopago.com";
+const URL_PAGINA = "https://usedespensa.vercel.app";
+const URL_WEBHOOK =
+  "https://despensa-api.francis-raffo.workers.dev/webhook-mercadopago";
+
+// Precos fechados. O valor NUNCA vem do aplicativo: quem manda e o servidor.
+// ATENCAO: o preco do cartao ainda esta PENDENTE DE CONFIRMACAO de Francis;
+// provisoriamente igual ao Pix. Confirmar antes de publicar/cobrar.
+const PRECO_CARTAO_PENDENTE_CONFIRMACAO = 9.99;
+const PRECOS = {
+  pix: 9.99,
+  boleto: 12.99,
+  cartao: PRECO_CARTAO_PENDENTE_CONFIRMACAO,
+};
+
+// Tipos de pagamento do Mercado Pago no Brasil (payment_type_id):
+// bank_transfer = Pix, ticket = boleto, credit_card = cartao de credito,
+// e o resto sai da tela.
+// Pix apenas: exclui tudo menos bank_transfer.
+// Boleto apenas: exclui tudo menos ticket.
+// Cartao apenas: exclui tudo menos credit_card (debito, pre-pago, Pix,
+// boleto e saldo fora).
+// Ressalva da documentacao oficial: o saldo em conta (account_money) nao
+// pode ser excluido do Checkout Pro e pode continuar aparecendo na tela,
+// mesmo listado aqui. Por isso o webhook so libera Pix, boleto ou cartao
+// de credito conferidos; pagamento por saldo nao libera o Premium.
+const TIPOS_EXCLUIDOS = {
+  pix: [
+    "credit_card",
+    "debit_card",
+    "prepaid_card",
+    "ticket",
+    "account_money",
+    "digital_currency",
+    "digital_wallet",
+    "voucher_card",
+    "crypto_transfer",
+    "atm",
+  ],
+  boleto: [
+    "credit_card",
+    "debit_card",
+    "prepaid_card",
+    "bank_transfer",
+    "account_money",
+    "digital_currency",
+    "digital_wallet",
+    "voucher_card",
+    "crypto_transfer",
+    "atm",
+  ],
+  cartao: [
+    "debit_card",
+    "prepaid_card",
+    "ticket",
+    "bank_transfer",
+    "account_money",
+    "digital_currency",
+    "digital_wallet",
+    "voucher_card",
+    "crypto_transfer",
+    "atm",
+  ],
+};
+
+const METODO_PADRAO = {
+  pix: "pix",
+  boleto: "bolbradesco",
+  // Cartao nao tem bandeira padrao: a pessoa escolhe o cartao na tela.
+};
 
 // Enderecos que podem chamar este servidor a partir do navegador.
 // "null" e o aplicativo Android instalado: a pagina dele abre de
@@ -26,8 +123,7 @@ const ORIGENS_PERMITIDAS = new Set([
 ]);
 
 // Limites aprovados em 2026-12-18: vitrine diaria + orcamento mensal
-// de paginas (encarte vindo do cache nao conta; isso entra na fase
-// da leitura de encarte).
+// de paginas (encarte vindo do cache nao conta).
 const LIMITES = {
   base: { pdf_dia: 1, imagens_dia: 3, prints_dia: 3, paginas_mes: 45 },
   premium: { pdf_dia: 3, imagens_dia: 3, prints_dia: 3, paginas_mes: 300 },
@@ -89,8 +185,578 @@ async function buscarPerfil(autorizacao, usuarioId) {
   return Array.isArray(linhas) && linhas.length ? linhas[0] : null;
 }
 
+// ---------------------------------------------------------------------
+// Acesso privilegiado ao Supabase (somente servidor, chave secreta).
+// ---------------------------------------------------------------------
+
+function cabecalhosServidor(env, extras = {}) {
+  return {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...extras,
+  };
+}
+
+async function servidorBuscar(env, caminho) {
+  const resposta = await fetch(`${SUPABASE_URL}/rest/v1/${caminho}`, {
+    headers: cabecalhosServidor(env),
+  });
+  if (!resposta.ok) {
+    throw new Error(`Supabase GET ${caminho}: ${resposta.status}`);
+  }
+  return resposta.json();
+}
+
+async function servidorGravarPagamento(env, linha) {
+  // Upsert pela trava de idempotencia: mp_payment_id unico.
+  const resposta = await fetch(
+    `${SUPABASE_URL}/rest/v1/pagamentos?on_conflict=mp_payment_id`,
+    {
+      method: "POST",
+      headers: cabecalhosServidor(env, {
+        Prefer: "resolution=merge-duplicates,return=representation",
+      }),
+      body: JSON.stringify(linha),
+    },
+  );
+  if (!resposta.ok) {
+    throw new Error(`Supabase upsert pagamentos: ${resposta.status}`);
+  }
+  const linhas = await resposta.json();
+  return Array.isArray(linhas) && linhas.length ? linhas[0] : null;
+}
+
+async function servidorAtualizarPerfil(env, usuarioId, campos) {
+  const resposta = await fetch(
+    `${SUPABASE_URL}/rest/v1/perfis?id=eq.${encodeURIComponent(usuarioId)}`,
+    {
+      method: "PATCH",
+      headers: cabecalhosServidor(env, { Prefer: "return=representation" }),
+      body: JSON.stringify(campos),
+    },
+  );
+  if (!resposta.ok) {
+    throw new Error(`Supabase PATCH perfis: ${resposta.status}`);
+  }
+  const linhas = await resposta.json();
+  if (!Array.isArray(linhas) || !linhas.length) {
+    throw new Error("Perfil nao encontrado para atualizar.");
+  }
+  return linhas[0];
+}
+
+// ---------------------------------------------------------------------
+// Validade: fim do mes (America/Sao_Paulo, UTC-3 fixo, sem horario de
+// verao desde 2019). Renovacao ainda Premium: a base do calculo e o
+// vencimento atual, entao o novo fim cai no mes seguinte.
+// ---------------------------------------------------------------------
+
+function fimDoMes(dataBase) {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(dataBase);
+  const ano = Number(partes.find((p) => p.type === "year").value);
+  const mes = Number(partes.find((p) => p.type === "month").value);
+  // Ultimo dia do mes as 23:59:59.999 em Sao Paulo (-03:00).
+  // Date.UTC com dia 0 do mes seguinte = ultimo dia deste mes.
+  const ultimoDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return new Date(
+    `${ano}-${String(mes).padStart(2, "0")}-${String(ultimoDia).padStart(2, "0")}T23:59:59.999-03:00`,
+  );
+}
+
+function calcularPlanoAte(perfil, agora = new Date()) {
+  let base = agora;
+  if (
+    perfil &&
+    (perfil.plano === "premium" || perfil.plano === "super") &&
+    perfil.plano_ate &&
+    new Date(perfil.plano_ate).getTime() > agora.getTime()
+  ) {
+    // Ainda Premium: estende a partir do vencimento atual.
+    // O vencimento e o ultimo instante do mes; somando um dia a base cai
+    // no mes seguinte e o resultado e o fim dele.
+    base = new Date(new Date(perfil.plano_ate).getTime() + 24 * 60 * 60 * 1000);
+  }
+  return fimDoMes(base);
+}
+
+// ---------------------------------------------------------------------
+// POST /assinar  { metodo: "pix" | "boleto" | "cartao" }
+// Cria a preferencia do Checkout Pro e devolve o link de pagamento.
+// O aplicativo abre o link; quem confirma o pagamento e o webhook,
+// nunca a volta do navegador (back_urls sao so para a pessoa voltar).
+// ---------------------------------------------------------------------
+
+async function assinar(request, env) {
+  const login = await conferirLogin(request);
+  if (!login) {
+    return responderJson(
+      request,
+      { ok: false, erro: "Login nao conferido. Entre na sua conta." },
+      401,
+    );
+  }
+
+  if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return responderJson(
+      request,
+      {
+        ok: false,
+        erro: "Pagamento ainda nao configurado no servidor.",
+      },
+      503,
+    );
+  }
+
+  let corpo = {};
+  try {
+    corpo = await request.json();
+  } catch {
+    corpo = {};
+  }
+  const metodo = corpo.metodo;
+  if (metodo !== "pix" && metodo !== "boleto" && metodo !== "cartao") {
+    return responderJson(
+      request,
+      { ok: false, erro: "Escolha Pix, boleto ou cartao." },
+      400,
+    );
+  }
+
+  const usuarioId = login.usuario.id;
+  const valor = PRECOS[metodo];
+
+  // Pix e cartao vencem rapido; boleto precisa de dias para ser pago e
+  // compensar.
+  const diasValidade = metodo === "boleto" ? 4 : 1;
+  const expiraEm = new Date(Date.now() + diasValidade * 24 * 60 * 60 * 1000);
+
+  const preferencia = {
+    items: [
+      {
+        id: `despensa-premium-${metodo}`,
+        title:
+          metodo === "pix"
+            ? "DesPENSA! Premium (Pix)"
+            : metodo === "boleto"
+              ? "DesPENSA! Premium (boleto)"
+              : "DesPENSA! Premium (cartao de credito)",
+        description:
+          "Premium ate o fim do mes em que o pagamento for liberado.",
+        quantity: 1,
+        currency_id: "BRL",
+        unit_price: valor,
+      },
+    ],
+    payer: { email: login.usuario.email },
+    // Amarra o pagamento a conta: volta no pagamento conferido no webhook.
+    external_reference: usuarioId,
+    metadata: { usuario_id: usuarioId, metodo, plano: "premium" },
+    payment_methods: {
+      excluded_payment_types: TIPOS_EXCLUIDOS[metodo].map((id) => ({ id })),
+      ...(METODO_PADRAO[metodo]
+        ? { default_payment_method_id: METODO_PADRAO[metodo] }
+        : {}),
+      // Cobranca avulsa: no maximo 1 parcela e 1x como preferencia.
+      // Documentacao oficial: installments = numero maximo de parcelas;
+      // default_installments = parcela preferida.
+      installments: 1,
+      default_installments: 1,
+    },
+    notification_url: URL_WEBHOOK,
+    back_urls: {
+      success: `${URL_PAGINA}/?pagamento=sucesso`,
+      pending: `${URL_PAGINA}/?pagamento=pendente`,
+      failure: `${URL_PAGINA}/?pagamento=falha`,
+    },
+    auto_return: "approved",
+    statement_descriptor: "DESPENSA",
+    expires: true,
+    expiration_date_to: expiraEm.toISOString(),
+  };
+  if (metodo === "boleto") {
+    // Vencimento do boleto em si (a compensacao leva mais 1 a 3 dias uteis
+    // depois do pagamento; o Premium libera quando o status aprovar).
+    preferencia.date_of_expiration = expiraEm.toISOString();
+  }
+
+  const resposta = await fetch(`${MP_API}/checkout/preferences`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(preferencia),
+  });
+  if (!resposta.ok) {
+    return responderJson(
+      request,
+      {
+        ok: false,
+        erro: "Nao consegui criar o pagamento no Mercado Pago. Tente de novo.",
+      },
+      502,
+    );
+  }
+  const criada = await resposta.json();
+
+  // Registro da preferencia para auditoria. Se falhar, o webhook ainda
+  // cria a linha pelo mp_payment_id; nao bloqueia o pagamento.
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/pagamentos`, {
+      method: "POST",
+      headers: cabecalhosServidor(env, { Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        usuario_id: usuarioId,
+        mp_preference_id: criada.id,
+        metodo,
+        valor,
+        moeda: "BRL",
+        status: "preferencia_criada",
+        external_reference: usuarioId,
+      }),
+    });
+  } catch {
+    // Segue: a fonte da verdade e o pagamento conferido no webhook.
+  }
+
+  return responderJson(request, {
+    ok: true,
+    metodo,
+    valor,
+    preferencia_id: criada.id,
+    link_pagamento: criada.init_point,
+    // Em teste com conta vendedora de teste, o init_point ja e o de teste;
+    // sandbox_init_point vem quando a credencial e de teste.
+    link_pagamento_sandbox: criada.sandbox_init_point || null,
+    expira_em: expiraEm.toISOString(),
+  });
+}
+
+// ---------------------------------------------------------------------
+// POST /webhook-mercadopago
+// 1) Valida a assinatura x-signature (HMAC-SHA256 do manifesto
+//    "id:{data.id};request-id:{x-request-id};ts:{ts};", omitindo a parte
+//    que faltar, data.id em minusculas).
+// 2) Busca o pagamento na API do Mercado Pago (o aviso so traz o id).
+// 3) Confere external_reference (conta), valor, moeda e metodo.
+// 4) Aplica o status de forma idempotente na tabela pagamentos e no perfil.
+// Responde 200/201 rapido; erro nosso responde 5xx para o Mercado Pago
+// tentar de novo (15 min, 30 min, 6 h, 48 h, 96 h...).
+// ---------------------------------------------------------------------
+
+function hexParaBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+  }
+  return bytes;
+}
+
+async function assinaturaValida(request, env, dataId) {
+  const cabecalho = request.headers.get("x-signature") || "";
+  const partes = {};
+  for (const trecho of cabecalho.split(",")) {
+    const [chave, ...resto] = trecho.split("=");
+    if (chave && resto.length) partes[chave.trim()] = resto.join("=").trim();
+  }
+  const ts = partes.ts;
+  const v1 = partes.v1;
+  if (!ts || !v1) return false;
+
+  let manifesto = "";
+  if (dataId) manifesto += `id:${String(dataId).toLowerCase()};`;
+  const requestId = request.headers.get("x-request-id");
+  if (requestId) manifesto += `request-id:${requestId};`;
+  manifesto += `ts:${ts};`;
+
+  const chave = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(env.MP_WEBHOOK_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const assinatura = await crypto.subtle.sign(
+    "HMAC",
+    chave,
+    new TextEncoder().encode(manifesto),
+  );
+  const esperado = new Uint8Array(assinatura);
+  let recebido;
+  try {
+    recebido = hexParaBytes(v1);
+  } catch {
+    return false;
+  }
+  if (recebido.length !== esperado.length) return false;
+  // Comparacao em tempo constante.
+  let diferenca = 0;
+  for (let i = 0; i < esperado.length; i++) {
+    diferenca |= esperado[i] ^ recebido[i];
+  }
+  return diferenca === 0;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function metodoDoPagamento(pagamento) {
+  if (
+    pagamento.payment_method_id === "pix" ||
+    pagamento.payment_type_id === "bank_transfer"
+  ) {
+    return "pix";
+  }
+  if (
+    pagamento.payment_method_id === "bolbradesco" ||
+    pagamento.payment_type_id === "ticket"
+  ) {
+    return "boleto";
+  }
+  if (pagamento.payment_type_id === "credit_card") {
+    return "cartao";
+  }
+  return null;
+}
+
+async function webhookMercadoPago(request, env) {
+  if (!env.MP_ACCESS_TOKEN || !env.MP_WEBHOOK_SECRET || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    // Sem segredo configurado nao processa nada: 503 faz o Mercado Pago
+    // tentar de novo depois que a configuracao estiver pronta.
+    return responderJson(
+      request,
+      { ok: false, erro: "Webhook ainda nao configurado no servidor." },
+      503,
+    );
+  }
+
+  const url = new URL(request.url);
+  let corpo = {};
+  try {
+    corpo = await request.json();
+  } catch {
+    corpo = {};
+  }
+
+  const tipo = url.searchParams.get("type") || corpo.type || corpo.topic;
+  const dataId =
+    url.searchParams.get("data.id") ||
+    (corpo.data && corpo.data.id) ||
+    url.searchParams.get("id");
+
+  // So pagamento interessa. Outro topico: confirma e ignora.
+  if (tipo && tipo !== "payment") {
+    return responderJson(request, { ok: true, ignorado: tipo });
+  }
+  if (!dataId) {
+    return responderJson(request, { ok: true, ignorado: "sem id" });
+  }
+
+  if (!(await assinaturaValida(request, env, dataId))) {
+    return responderJson(
+      request,
+      { ok: false, erro: "Assinatura nao conferida." },
+      401,
+    );
+  }
+
+  // Confere o pagamento de volta na API: o aviso nao e a verdade.
+  const resposta = await fetch(
+    `${MP_API}/v1/payments/${encodeURIComponent(dataId)}`,
+    { headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` } },
+  );
+  if (resposta.status === 404) {
+    // Id que nao existe (ex.: simulacao do painel): confirma e ignora.
+    return responderJson(request, { ok: true, ignorado: "pagamento nao encontrado" });
+  }
+  if (!resposta.ok) {
+    return responderJson(
+      request,
+      { ok: false, erro: "Nao consegui conferir o pagamento." },
+      502,
+    );
+  }
+  const pagamento = await resposta.json();
+
+  const usuarioId = pagamento.external_reference;
+  const metodo = metodoDoPagamento(pagamento);
+  const valorEsperado = metodo ? PRECOS[metodo] : null;
+  const valorPago = Number(pagamento.transaction_amount);
+
+  if (
+    !usuarioId ||
+    !UUID_RE.test(usuarioId) ||
+    !metodo ||
+    pagamento.currency_id !== "BRL" ||
+    Math.abs(valorPago - valorEsperado) > 0.001 ||
+    // Cartao so vale avulso em 1x, como a preferencia foi criada.
+    (metodo === "cartao" &&
+      pagamento.installments != null &&
+      Number(pagamento.installments) !== 1)
+  ) {
+    // Pagamento que nao e uma assinatura Premium valida: nao libera nada
+    // e nao pede reenvio (reenviar nao mudaria o resultado).
+    return responderJson(request, {
+      ok: true,
+      ignorado: "pagamento fora do padrao da assinatura",
+    });
+  }
+
+  try {
+    const existentes = await servidorBuscar(
+      env,
+      `pagamentos?mp_payment_id=eq.${pagamento.id}` +
+        `&select=id,usuario_id,status,liberado_em,plano_ate_concedido,estornado_em`,
+    );
+    const existente =
+      Array.isArray(existentes) && existentes.length ? existentes[0] : null;
+
+    const perfis = await servidorBuscar(
+      env,
+      `perfis?id=eq.${encodeURIComponent(usuarioId)}` +
+        `&select=id,email,nome,plano,plano_ate`,
+    );
+    const perfil =
+      Array.isArray(perfis) && perfis.length ? perfis[0] : null;
+    if (!perfil) {
+      return responderJson(request, { ok: true, ignorado: "conta nao encontrada" });
+    }
+
+    const linhaBase = {
+      usuario_id: usuarioId,
+      mp_payment_id: pagamento.id,
+      metodo,
+      valor: valorPago,
+      moeda: pagamento.currency_id,
+      status: pagamento.status,
+      status_detail: pagamento.status_detail || null,
+      external_reference: usuarioId,
+      dados: {
+        payment_method_id: pagamento.payment_method_id || null,
+        payment_type_id: pagamento.payment_type_id || null,
+        date_created: pagamento.date_created || null,
+        date_approved: pagamento.date_approved || null,
+        installments: pagamento.installments ?? null,
+        transaction_amount_refunded:
+          pagamento.transaction_amount_refunded || 0,
+        live_mode: pagamento.live_mode ?? null,
+      },
+    };
+
+    if (pagamento.status === "approved") {
+      const reembolsado = Number(pagamento.transaction_amount_refunded || 0);
+      if (reembolsado >= valorPago - 0.001 && reembolsado > 0) {
+        // Aprovado mas ja totalmente reembolsado: trata como estorno.
+        return await aplicarEstorno(request, env, linhaBase, existente, perfil);
+      }
+
+      if (existente && existente.liberado_em && existente.plano_ate_concedido) {
+        // Aviso repetido: garante o perfil com o prazo ja concedido,
+        // sem estender de novo.
+        const concedido = new Date(existente.plano_ate_concedido);
+        if (
+          !perfil.plano_ate ||
+          new Date(perfil.plano_ate).getTime() < concedido.getTime()
+        ) {
+          await servidorAtualizarPerfil(env, usuarioId, {
+            plano: perfil.plano === "super" ? "super" : "premium",
+            plano_ate: concedido.toISOString(),
+          });
+        }
+        await servidorGravarPagamento(env, {
+          ...linhaBase,
+          liberado_em: existente.liberado_em,
+          plano_ate_concedido: existente.plano_ate_concedido,
+        });
+        return responderJson(request, { ok: true, ja_processado: true });
+      }
+
+      const planoAte = calcularPlanoAte(perfil);
+      const agora = new Date().toISOString();
+      // Primeiro grava a concessao (trava), depois o perfil. Se cair no
+      // meio, o reenvio do webhook completa o perfil com o mesmo prazo.
+      await servidorGravarPagamento(env, {
+        ...linhaBase,
+        liberado_em: agora,
+        plano_ate_concedido: planoAte.toISOString(),
+      });
+      await servidorAtualizarPerfil(env, usuarioId, {
+        plano: perfil.plano === "super" ? "super" : "premium",
+        plano_ate: planoAte.toISOString(),
+      });
+      return responderJson(request, {
+        ok: true,
+        liberado: true,
+        plano_ate: planoAte.toISOString(),
+      });
+    }
+
+    if (pagamento.status === "refunded" || pagamento.status === "charged_back") {
+      return await aplicarEstorno(request, env, linhaBase, existente, perfil);
+    }
+
+    // pending / in_process / rejected / cancelled / in_mediation:
+    // registra o estado, nao libera nem derruba nada.
+    // Boleto gerado fica pending ate compensar; Pix aguardando idem.
+    await servidorGravarPagamento(env, {
+      ...linhaBase,
+      liberado_em: existente ? existente.liberado_em : null,
+      plano_ate_concedido: existente ? existente.plano_ate_concedido : null,
+    });
+    return responderJson(request, { ok: true, status: pagamento.status });
+  } catch (erro) {
+    // Erro nosso (Supabase fora etc.): 500 para o Mercado Pago reenviar.
+    return responderJson(
+      request,
+      { ok: false, erro: "Erro ao processar o aviso. Reenvie." },
+      500,
+    );
+  }
+}
+
+async function aplicarEstorno(request, env, linhaBase, existente, perfil) {
+  const agora = new Date().toISOString();
+  await servidorGravarPagamento(env, {
+    ...linhaBase,
+    liberado_em: existente ? existente.liberado_em : null,
+    plano_ate_concedido: existente ? existente.plano_ate_concedido : null,
+    estornado_em:
+      existente && existente.estornado_em ? existente.estornado_em : agora,
+  });
+
+  // Derruba so se o prazo atual veio deste pagamento. Se um pagamento
+  // posterior ja estendeu o plano, o estorno do antigo nao derruba.
+  const concedido =
+    existente && existente.plano_ate_concedido
+      ? new Date(existente.plano_ate_concedido).getTime()
+      : null;
+  const atual = perfil.plano_ate
+    ? new Date(perfil.plano_ate).getTime()
+    : null;
+  if (
+    existente &&
+    existente.liberado_em &&
+    perfil.plano !== "base" &&
+    concedido !== null &&
+    (atual === null || atual <= concedido)
+  ) {
+    await servidorAtualizarPerfil(env, perfil.id, {
+      plano: "base",
+      plano_ate: null,
+    });
+    return responderJson(request, { ok: true, estornado: true, plano: "base" });
+  }
+  return responderJson(request, { ok: true, estornado: true });
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
@@ -127,8 +793,7 @@ export default {
         );
       }
 
-      // Plano pago vencido volta para a base. A carencia de renovacao
-      // entra junto da cobranca, numa fase seguinte.
+      // Plano pago vencido volta para a base, sem carencia.
       let plano = perfil.plano || "base";
       if (
         plano !== "base" &&
@@ -147,6 +812,14 @@ export default {
         plano_ate: perfil.plano_ate,
         limites: LIMITES[plano],
       });
+    }
+
+    if (url.pathname === "/assinar" && request.method === "POST") {
+      return assinar(request, env);
+    }
+
+    if (url.pathname === "/webhook-mercadopago" && request.method === "POST") {
+      return webhookMercadoPago(request, env);
     }
 
     return responderJson(
