@@ -188,8 +188,10 @@ module.exports = async function lerEncarte(req, res) {
       : MODELOS_PADRAO;
 
   const incluirValidade = corpo.incluirValidade === true;
+  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  const legenda = String(corpo.legenda || "").slice(0, 4000);
   const prompt = incluirValidade
-    ? PROMPT + "\n- Além dos produtos, identifique a validade das promoções do encarte, se houver: data de início e data final no formato AAAA-MM-DD. Se só houver data final, início vazio. Se não houver validade, os dois vazios. Retorne um objeto JSON com produtos (array acima), validadeInicio e validadeFim."
+    ? PROMPT + "\n- Hoje é " + hoje + " (America/Sao_Paulo). Além dos produtos, identifique a validade das promoções nas imagens" + (legenda ? " e na legenda abaixo" : "") + ": validadeInicio e validadeFim em AAAA-MM-DD, validade igual à data final, texto_validade com o texto original encontrado. Calcule expressões relativas como válido hoje e amanhã, somente neste fim de semana, ofertas de sexta a domingo. Período: início e fim. Sem data: vazios e null." + (legenda ? "\nLegenda do Instagram:\n" + legenda : "")
     : PROMPT;
   const schemaProdutos = {
         type: "ARRAY",
@@ -224,7 +226,7 @@ module.exports = async function lerEncarte(req, res) {
             properties: {
               produtos: schemaProdutos,
               validadeInicio: { type: "STRING" },
-              validadeFim: { type: "STRING" },
+              validadeFim: { type: "STRING" }, validade: { type: "STRING" }, texto_validade: { type: "STRING" },
             },
             required: ["produtos", "validadeInicio", "validadeFim"],
           }
@@ -272,14 +274,15 @@ module.exports = async function lerEncarte(req, res) {
         .trim();
       let produtos = null;
       let validadeInicio = "";
-      let validadeFim = "";
+      let validadeFim = ""; let textoValidade = "";
       try {
         const parsed = JSON.parse(texto || "");
         if (incluirValidade && parsed && !Array.isArray(parsed)) {
           produtos = normalizarProdutos(parsed.produtos);
           const dataOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
           validadeInicio = dataOk(parsed.validadeInicio);
-          validadeFim = dataOk(parsed.validadeFim);
+          validadeFim = dataOk(parsed.validadeFim) || dataOk(parsed.validade);
+          textoValidade = String(parsed.texto_validade || "").slice(0, 200);
         } else {
           produtos = normalizarProdutos(parsed);
         }
@@ -293,7 +296,7 @@ module.exports = async function lerEncarte(req, res) {
         return;
       }
       res.setHeader("X-Modelo-Usado", modelo);
-      responder(res, 200, incluirValidade ? { produtos, validadeInicio, validadeFim } : produtos);
+      responder(res, 200, incluirValidade ? { produtos, validadeInicio, validadeFim, validade: validadeFim || null, texto_validade: textoValidade || null } : produtos);
       return;
     } catch (erro) {
       if (erro?.name === "AbortError") {
