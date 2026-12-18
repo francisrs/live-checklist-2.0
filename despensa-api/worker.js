@@ -203,13 +203,24 @@ async function buscarPerfil(autorizacao, usuarioId) {
 // ---------------------------------------------------------------------
 
 function cabecalhosServidor(env, extras = {}) {
-  return {
-    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+  // CAUSA RAIZ 2026-12-18: a chave secreta nova do Supabase
+  // (sb_secret_...) NAO e um JWT. Enviada tambem em
+  // "Authorization: Bearer", a plataforma tenta ler como JWT e rejeita
+  // a chamada inteira ("Invalid JWT"): toda gravacao do servidor
+  // (pagamentos e perfil) falhava e o Premium nunca liberava, mesmo
+  // com o pagamento aprovado. Chave nova vai SO no cabecalho apikey;
+  // Authorization so para a chave antiga service_role (JWT).
+  const chave = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const cabecalhos = {
+    apikey: chave,
     "Content-Type": "application/json",
     Accept: "application/json",
     ...extras,
   };
+  if (chave && !chave.startsWith("sb_")) {
+    cabecalhos.Authorization = `Bearer ${chave}`;
+  }
+  return cabecalhos;
 }
 
 async function servidorBuscar(env, caminho) {
@@ -217,7 +228,8 @@ async function servidorBuscar(env, caminho) {
     headers: cabecalhosServidor(env),
   });
   if (!resposta.ok) {
-    throw new Error(`Supabase GET ${caminho}: ${resposta.status}`);
+    const corpo = (await resposta.text().catch(() => "")).slice(0, 200);
+    throw new Error(`Supabase GET ${caminho.split("?")[0]}: ${resposta.status} ${corpo}`);
   }
   return resposta.json();
 }
@@ -235,7 +247,8 @@ async function servidorGravarPagamento(env, linha) {
     },
   );
   if (!resposta.ok) {
-    throw new Error(`Supabase upsert pagamentos: ${resposta.status}`);
+    const corpo = (await resposta.text().catch(() => "")).slice(0, 200);
+    throw new Error(`Supabase upsert pagamentos: ${resposta.status} ${corpo}`);
   }
   const linhas = await resposta.json();
   return Array.isArray(linhas) && linhas.length ? linhas[0] : null;
@@ -251,7 +264,8 @@ async function servidorAtualizarPerfil(env, usuarioId, campos) {
     },
   );
   if (!resposta.ok) {
-    throw new Error(`Supabase PATCH perfis: ${resposta.status}`);
+    const corpo = (await resposta.text().catch(() => "")).slice(0, 200);
+    throw new Error(`Supabase PATCH perfis: ${resposta.status} ${corpo}`);
   }
   const linhas = await resposta.json();
   if (!Array.isArray(linhas) || !linhas.length) {
@@ -715,7 +729,7 @@ async function processarPagamentoConferido(env, pagamento) {
         }),
       );
     }
-    return { ok: true, ignorado: "pagamento fora do padrao da assinatura" };
+    return { ok: true, ignorado: "pagamento fora do padrao da assinatura", motivos };
   }
 
     const existentes = await servidorBuscar(
@@ -737,7 +751,7 @@ async function processarPagamentoConferido(env, pagamento) {
       if (pagamento.status === "approved") {
         console.log("pagamento aprovado ignorado", JSON.stringify({ motivos: ["conta_nao_encontrada"] }));
       }
-      return { ok: true, ignorado: "conta nao encontrada" };
+      return { ok: true, ignorado: "conta nao encontrada", motivos: ["conta_nao_encontrada"] };
     }
 
     const linhaBase = {
@@ -807,7 +821,7 @@ async function processarPagamentoConferido(env, pagamento) {
           "pagamento aprovado ignorado",
           JSON.stringify({ motivos: ["aprovacao_de_mes_encerrado"] }),
         );
-        return { ok: true, ignorado: "aprovacao de mes ja encerrado" };
+        return { ok: true, ignorado: "aprovacao de mes ja encerrado", motivos: ["aprovacao_de_mes_encerrado"] };
       }
       const agora = new Date().toISOString();
       // Primeiro grava a concessao (trava), depois o perfil. Se cair no
@@ -902,7 +916,20 @@ async function buscarPagamentosMercadoPago(env, parametros) {
 }
 
 async function reconciliarPlano(env, perfil) {
-  if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) return perfil;
+  const diagnostico = {
+    buscou: false,
+    achados_busca_conta: 0,
+    achados_busca_geral: 0,
+    aprovados_da_conta: 0,
+    liberou: false,
+    motivos_recusa: [],
+    erro: null,
+  };
+  if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    diagnostico.erro = "servidor sem chaves configuradas";
+    return { perfil, diagnostico };
+  }
+  diagnostico.buscou = true;
   // A busca de pagamentos pode exigir intervalo de datas para devolver
   // resultados: janela ampla recente, sempre com begin/end e range.
   const agora = Date.now();
@@ -919,6 +946,7 @@ async function reconciliarPlano(env, perfil) {
     status: "approved",
     limit: "20",
   });
+  diagnostico.achados_busca_conta = resultados.length;
   console.log("reconciliacao: busca por external_reference", resultados.length);
   if (!resultados.length) {
     // Complementar: aprovados recentes em geral, filtrados depois pela
@@ -928,6 +956,7 @@ async function reconciliarPlano(env, perfil) {
       status: "approved",
       limit: "50",
     });
+    diagnostico.achados_busca_geral = resultados.length;
     console.log("reconciliacao: busca complementar de aprovados", resultados.length);
   }
   const vistos = new Set();
@@ -973,18 +1002,26 @@ async function reconciliarPlano(env, perfil) {
     // diferente nao impede nem libera sozinho.
     if (contaPagamento !== perfil.id) continue;
     if (pagamento.status !== "approved") continue;
+    diagnostico.aprovados_da_conta += 1;
     const resultado = await processarPagamentoConferido(env, pagamento);
     if (resultado.liberado || resultado.ja_processado) {
+      diagnostico.liberou = true;
       const perfis = await servidorBuscar(
         env,
         `perfis?id=eq.${encodeURIComponent(perfil.id)}` +
           `&select=id,email,nome,plano,plano_ate`,
       );
-      return Array.isArray(perfis) && perfis.length ? perfis[0] : perfil;
+      return {
+        perfil: Array.isArray(perfis) && perfis.length ? perfis[0] : perfil,
+        diagnostico,
+      };
+    }
+    if (Array.isArray(resultado.motivos)) {
+      diagnostico.motivos_recusa.push(...resultado.motivos);
     }
     // Pagamento fora do padrao ou de mes encerrado: tenta o proximo.
   }
-  return perfil;
+  return { perfil, diagnostico };
 }
 
 export default {
@@ -1032,11 +1069,19 @@ export default {
         (perfil.plano === "premium" || perfil.plano === "super") &&
         perfil.plano_ate &&
         new Date(perfil.plano_ate).getTime() > Date.now();
+      let diagnostico = null;
       if (!vigente) {
         try {
-          perfil = await reconciliarPlano(env, perfil);
+          const reconciliacao = await reconciliarPlano(env, perfil);
+          perfil = reconciliacao.perfil;
+          diagnostico = reconciliacao.diagnostico;
         } catch (erro) {
           console.error("reconciliacao /meu-plano falhou", erro);
+          diagnostico = {
+            buscou: true,
+            liberou: false,
+            erro: String(erro && erro.message ? erro.message : erro).slice(0, 300),
+          };
         }
       }
 
@@ -1058,6 +1103,10 @@ export default {
         plano,
         plano_ate: perfil.plano_ate,
         limites: LIMITES[plano],
+        // Diagnostico seguro da reconciliacao (sem dados pessoais nem
+        // chaves): quantos pagamentos a busca achou, motivos de recusa
+        // e erro, para enxergar a causa se o plano nao liberar.
+        diagnostico,
       });
     }
 
