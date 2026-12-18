@@ -1600,7 +1600,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.3.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1973,7 +1973,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           </div>
           <p id="upgradeProgressText" role="status" aria-live="polite" tabindex="-1"></p>
         </div>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.3.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/Compras-por-Mercado.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           <span id="upgradeNowLabel">Atualizar agora</span>
         </a>
@@ -7255,8 +7255,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Na página do aplicativo, toque em “Instalar APK” para baixar o aplicativo Android, ou em “Instalar aplicativo” para instalar pelo Chrome. Ao instalar fora da Play Store, o Android pode mostrar um aviso de segurança do Play Protect: toque em instalar mesmo assim. Quem já tem uma versão anterior pode instalar por cima, sem perder as listas. Dentro do aplicativo já instalado, o botão de instalar não aparece.",
           keys: "instalar apk android chrome play protect baixar" },
         { q: "Como atualizo o aplicativo?",
-          a: "Quando houver versão nova, ao abrir ou ao voltar para o aplicativo aparece o aviso “Atualização disponível”. Toque em “Atualizar agora”: o aviso mostra na tela que o download começou e o progresso, e a notificação do Android acompanha também. Quando terminar, a instalação abre para instalar por cima do atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se o download falhar ou não for confirmado, a tela avisa e oferece tentar de novo ou copiar o link da atualização para baixar pelo navegador e abrir o arquivo na pasta Downloads. Se tocar em “Depois”, o aviso volta na próxima abertura. Também dá para conferir na hora em “Verificar atualização”, no menu de três pontinhos: ele mostra se há versão nova, se você já está na versão mais nova ou se a consulta falhou, com opção de tentar de novo. No aplicativo Android, quando sair uma versão nova, chega uma notificação na barra de notificações mesmo com o aplicativo em segundo plano, se você permitiu notificações. Depois que a atualização termina e a versão nova abre pela primeira vez, o arquivo APK baixado é apagado sozinho para liberar espaço, nunca antes de a atualização terminar. A versão atual aparece no menu e no final da página. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu ou no final da página.",
-          keys: "atualizar atualizacao versao nova novidades baixando progresso notificacao segundo plano barra downloads apagar apk espaco erro nao baixou" },
+          a: "Quando houver versão nova, ao abrir ou ao voltar para o aplicativo aparece o aviso “Atualização disponível”. A verificação consulta mais de um endereço ao mesmo tempo e usa a versão mais nova encontrada, então mesmo se a página do GitHub falhar ou atrasar, a atualização aparece pelo próprio aplicativo. Toque em “Atualizar agora”: o aviso mostra na tela que o download começou e o progresso, e a notificação do Android acompanha também. Quando terminar, a instalação abre para instalar por cima do atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se o download falhar ou não for confirmado, a tela avisa e oferece tentar de novo ou copiar o link da atualização para baixar pelo navegador e abrir o arquivo na pasta Downloads. Se tocar em “Depois”, o aviso volta na próxima abertura. Também dá para conferir na hora em “Verificar atualização”, no menu de três pontinhos: ele mostra se há versão nova, se você já está na versão mais nova ou se a consulta falhou, com opção de tentar de novo. No aplicativo Android, quando sair uma versão nova, chega uma notificação na barra de notificações mesmo com o aplicativo em segundo plano, se você permitiu notificações. Depois que a atualização termina e a versão nova abre pela primeira vez, o arquivo APK baixado é apagado sozinho para liberar espaço, nunca antes de a atualização terminar. A versão atual aparece no menu e no final da página. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu ou no final da página.",
+          keys: "atualizar atualizacao versao nova novidades baixando progresso notificacao segundo plano barra downloads apagar apk espaco erro nao baixou github vercel pagina falhou nao aparece" },
         { q: "O microfone fica ligado sem eu usar?",
           a: "Não. O microfone só ativa quando você toca em “Falar” e concede a permissão, e para quando você diz “parar” ou toca de novo. Ninguém acessa o seu microfone pelo aplicativo. O Android mostra um indicador enquanto ele está em uso, e a permissão pode ser revogada a qualquer momento nas configurações do celular. A transcrição da voz usa o serviço de voz do aparelho durante o ditado iniciado por você.",
           keys: "microfone privacidade permissao ligado seguranca" },
@@ -9518,12 +9518,21 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // A atualização baixa pelo próprio aplicativo, sem link de fora: ao
       // abrir, ao voltar para o aplicativo e pelo botão "Verificar
       // atualização" do menu de três pontinhos, consulta a versão mais
-      // recente publicada. A fonte primária é o arquivo simples
-      // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"4.3","apk":"https://.../DESPENSA-4.3.apk"}): a API do
-      // GitHub pode falhar ou limitar consultas no aparelho, então ela é
-      // só a reserva, usada quando o versao.json não responde ou vem
-      // inválido. Se a versão publicada for maior que a deste aplicativo,
+      // recente publicada. Nenhuma fonte sozinha manda: a publicação da
+      // página do GitHub (Pages) já falhou mais de uma vez e deixou o
+      // versao.json dela preso numa versão antiga, escondendo a nova de
+      // quem abria o aplicativo. Por isso toda verificação consulta ao
+      // mesmo tempo o versao.json do GitHub Pages, o versao.json da
+      // Vercel, o versao.json direto do repositório (raw, sem depender
+      // da publicação da página) e a API do GitHub (release mais
+      // recente), e vale a MAIOR versão válida entre as que responderem:
+      // uma fonte velha, fora do ar ou limitada nunca esconde a versão
+      // nova das outras. Único freio: se a API responder e a release
+      // mais recente dela for menor que a versão dos versao.json, o APK
+      // daquela versão ainda não foi publicado (versao.json subiu antes
+      // da release), então oferece a release que já existe em vez de um
+      // download que daria erro; na abertura seguinte, com a release no
+      // ar, a versão nova aparece. Se a versão publicada for maior que a deste aplicativo,
       // mostra o pop-up "Atualização disponível" na hora, por cima do
       // pop-up de novidades se ele estiver aberto; "Atualizar agora"
       // chama direto a ponte nativa de download, se ela existir, e o
@@ -9535,8 +9544,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // aberto e vigia a falta de confirmação. Instala por cima, sem
       // perder listas e histórico. Cada consulta
       // tem tempo limite curto (5 segundos, com AbortController): nunca
-      // fica parado em "verificando". Se a consulta automática falhar nas
-      // duas fontes, tenta de novo sozinho após alguns segundos; se foi a
+      // fica parado em "verificando". Se a consulta automática falhar em
+      // todas as fontes, tenta de novo sozinho após alguns segundos; se foi a
       // pessoa que pediu a verificação, mostra o erro com "Tentar de
       // novo" e "Atualizar agora" direto pelo arquivo de nome fixo da
       // release mais recente. "Depois" fecha só nesta abertura: na próxima, se
@@ -9544,9 +9553,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // A cada versão nova publicada, suba o APP_VERSION junto, publique
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
-      // versao.json do GitHub Pages com a versão e o endereço do APK.
+      // versao.json do repositório com a versão e o endereço do APK: o
+      // mesmo arquivo alimenta GitHub Pages, Vercel e raw, então basta
+      // ele estar certo no repositório para qualquer usuário atualizar
+      // abrindo o aplicativo, mesmo se a página do GitHub falhar.
+      // Publique a release (com os APKs) antes ou junto do versao.json.
       var APP_VERSION = "4.5";
-      var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
+      // Espelhos do mesmo versao.json, consultados todos de uma vez:
+      // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
+      // ramo master), que não depende da publicação de nenhuma página.
+      var APP_UPDATE_JSON_URLS = [
+        "https://francisrs.github.io/live-checklist-2.0/versao.json",
+        "https://live-checklist-20-tv4q.vercel.app/versao.json",
+        "https://raw.githubusercontent.com/francisrs/live-checklist-2.0/master/versao.json"
+      ];
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
       // recente (publicado em toda release), nunca um nome de versão
@@ -9597,8 +9617,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // Contrato para o aplicativo Android (ponte nativa):
       // - AndroidNative.enableBackgroundUpdateNotifications(): liga a
       //   verificação periódica em segundo plano (mesmo com o
-      //   aplicativo fechado/em segundo plano), consultando o
-      //   versao.json; havendo versão maior que a instalada, mostra
+      //   aplicativo fechado/em segundo plano), consultando as mesmas
+      //   fontes da verificação ao abrir (versao.json do GitHub Pages,
+      //   da Vercel e do raw do repositório, mais a API do GitHub) e
+      //   usando a maior versão válida; havendo versão maior que a instalada, mostra
       //   notificação na barra de notificações avisando da nova
       //   atualização, uma vez por versão. Chamado a cada abertura.
       // - AndroidNative.notifyUpdateAvailable(versao, url): a página
@@ -10226,10 +10248,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           });
         });
       }
-      // Fonte primária: versao.json do GitHub Pages. Devolve
-      // { version, url } ou rejeita se não der para confiar nela.
-      function checkViaVersaoJson() {
-        return fetchUpdateJson(APP_UPDATE_JSON_URL).then(function (data) {
+      // Um espelho do versao.json (GitHub Pages, Vercel ou raw).
+      // Devolve { version, url } ou rejeita se não der para confiar nela.
+      function checkViaVersaoJson(url) {
+        return fetchUpdateJson(url).then(function (data) {
           var version = data && (data.versao || data.version);
           var parts = versionParts(version);
           if (!parts) throw new Error("versao.json sem versão");
@@ -10245,7 +10267,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           return { version: cleanVersion, url: url };
         });
       }
-      // Fonte de reserva: API do GitHub (release mais recente).
+      // API do GitHub (release mais recente): confirma qual versão já
+      // tem APK publicado para baixar.
       function checkViaGithubApi() {
         return fetchUpdateJson(APP_UPDATE_API_URL,
           { "Accept": "application/vnd.github+json" }).then(function (release) {
@@ -10323,11 +10346,39 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             if (showResult) showUpgradeDialog("current");
           }
         }
-        // Primária primeiro; API do GitHub só como reserva.
-        checkViaVersaoJson().then(succeedCheck, function () {
-          if (checkId !== upgradeCheckSeq) return;
-          checkViaGithubApi().then(succeedCheck, failCheck);
+        // Todas as fontes ao mesmo tempo (GitHub Pages, Vercel, raw e
+        // API do GitHub), cada uma com seu tempo limite: vale a maior
+        // versão válida entre as que responderem, então a falha ou o
+        // atraso de uma página nunca esconde a atualização das outras.
+        // Se a API responder com release menor que a maior versão dos
+        // versao.json, aquela versão ainda não tem APK publicado:
+        // oferece a release existente, sem download quebrado. Só é
+        // erro se nenhuma fonte responder.
+        function settle(promise) {
+          return promise.then(function (result) { return result; },
+            function () { return null; });
+        }
+        var jsonChecks = APP_UPDATE_JSON_URLS.map(function (url) {
+          return settle(checkViaVersaoJson(url));
         });
+        Promise.all(jsonChecks.concat([settle(checkViaGithubApi())]))
+          .then(function (results) {
+            if (checkId !== upgradeCheckSeq) return;
+            var apiResult = results[results.length - 1];
+            var best = null;
+            for (var i = 0; i < results.length; i++) {
+              var result = results[i];
+              if (!result) continue;
+              if (!best || isNewerVersion(result.version, best.version)) {
+                best = result;
+              }
+            }
+            if (!best) { failCheck(); return; }
+            if (apiResult && isNewerVersion(best.version, apiResult.version)) {
+              best = apiResult;
+            }
+            succeedCheck(best);
+          }, failCheck);
       }
       function verifyUpdateManually() { checkForAppUpdate(true); }
       // Ao voltar para o aplicativo, confere de novo (no máximo a cada
