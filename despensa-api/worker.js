@@ -49,11 +49,11 @@ const URL_WEBHOOK =
 // Precos fechados. O valor NUNCA vem do aplicativo: quem manda e o servidor.
 // ATENCAO: o preco do cartao ainda esta PENDENTE DE CONFIRMACAO de Francis;
 // provisoriamente igual ao Pix. Confirmar antes de publicar/cobrar.
-const PRECO_CARTAO_PENDENTE_CONFIRMACAO = 9.99;
+const PRECO_CARTAO = 12.99; // definido por Francis em 2026-12-18, igual ao boleto
 const PRECOS = {
   pix: 9.99,
   boleto: 12.99,
-  cartao: PRECO_CARTAO_PENDENTE_CONFIRMACAO,
+  cartao: PRECO_CARTAO,
 };
 
 // Tipos de pagamento do Mercado Pago no Brasil (payment_type_id):
