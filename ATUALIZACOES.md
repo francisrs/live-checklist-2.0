@@ -3,6 +3,21 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 5.1: minha conta e meu plano
+
+- Entrar / criar conta com nome, e-mail e senha no menu de três pontinhos; a lista continua funcionando sem conta.
+- Minha conta mostra o plano conferido no servidor (base, Premium ou Super Premium), validade e limites de leitura de encarte.
+- Base e Premium usam o mesmo aplicativo e o mesmo número de versão; o plano é da conta.
+- Esqueci minha senha envia e-mail com link para definir senha nova.
+- Perguntas Frequentes novas sobre conta, plano e senha.
+
+## 18/12/2026 - Versões 4.5 a 5.0: encarte por print
+
+- Importação por link do Instagram removida por causa dos bloqueios; encarte agora é por PDF, imagem ou print compartilhado direto para o aplicativo.
+- Leitura completa da página do encarte, imagem colorida e nítida, vários prints em lote e preço cheio da embalagem.
+- Atualização pelo aplicativo consulta mais de um endereço e usa a versão mais nova encontrada.
+- Perguntas Frequentes refeitas e completas, adaptadas para print.
+
 ## 18/12/2026 - Versão 4.4: comparar mercados e Instagram
 
 - Comparar preços entre mercados, com selo verde no mais barato.

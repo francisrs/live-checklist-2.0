@@ -1384,6 +1384,78 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       #feedbackStatus.err { color: var(--danger); font-weight: 650; }
       #feedbackStatus.ok { color: var(--ok); font-weight: 650; }
       #feedbackCopyBtn[hidden], #feedbackCopyWrap[hidden] { display: none; }
+
+      /* Minha conta: entrar/criar conta e perfil com o plano,
+         no mesmo cinza translúcido dos outros pop-ups. */
+      body.account-open { overflow: hidden; }
+      .account-overlay {
+        position: fixed; inset: 0; z-index: 59;
+        background: rgba(34, 40, 26, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: calc(36px + env(safe-area-inset-top, 0px)) 14px
+          max(20px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .account-overlay[hidden] { display: none; }
+      .account-dialog {
+        position: relative; width: min(100%, 560px);
+        max-height: min(85dvh, calc(100dvh - 64px)); overflow-y: auto;
+        background: rgba(242, 242, 239, .88);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        color: var(--ink);
+        border: 1px solid rgba(255, 255, 255, .72); border-radius: 26px;
+        box-shadow: var(--shadow);
+        padding: 22px 20px 18px;
+      }
+      .account-dialog h2 { margin: 0 52px 0 0; font-size: 1.3rem; line-height: 1.25; }
+      .account-text { margin: 8px 0 0; color: var(--muted); line-height: 1.5; }
+      .account-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+      .account-tab {
+        border: 1.5px solid rgba(96, 84, 70, .35); border-radius: 999px;
+        background: rgba(250, 250, 247, .68); color: var(--ink);
+        padding: 10px 12px; font-weight: 700;
+      }
+      .account-tab[aria-pressed="true"] {
+        background: var(--red); color: var(--red-ink); border-color: var(--red);
+      }
+      .account-form { display: grid; gap: 12px; margin-top: 16px; }
+      .account-field { display: grid; gap: 5px; }
+      .account-field span { font-size: .9rem; font-weight: 700; }
+      .account-field input {
+        width: 100%; padding: 11px 13px; font: inherit; line-height: 1.45;
+        border: 1px solid rgba(255, 255, 255, .75); border-radius: 16px;
+        background: rgba(250, 250, 247, .68); color: var(--ink);
+      }
+      .account-field input:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+      .account-hint { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.45; }
+      #accountStatus, #accountProfileStatus, #accountRecoveryStatus {
+        margin: 4px 0 0; font-size: .95rem; line-height: 1.5;
+      }
+      #accountStatus:empty, #accountProfileStatus:empty,
+      #accountRecoveryStatus:empty { display: none; }
+      #accountStatus.err, #accountProfileStatus.err,
+      #accountRecoveryStatus.err { color: var(--danger); font-weight: 650; }
+      #accountStatus.ok, #accountProfileStatus.ok,
+      #accountRecoveryStatus.ok { color: var(--ok); font-weight: 650; }
+      .account-link-btn {
+        background: none; border: 0; padding: 6px 0; color: var(--red);
+        font-weight: 700; text-align: left; min-height: 40px;
+      }
+      .account-plan-card {
+        margin-top: 16px; padding: 16px; border-radius: 20px;
+        background: rgba(250, 250, 247, .68);
+        border: 1px solid rgba(255, 255, 255, .75);
+      }
+      .account-plan-label {
+        margin: 0; font-size: .82rem; font-weight: 800;
+        letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+      }
+      .account-plan-name { margin: 4px 0 0; font-size: 1.35rem; font-weight: 800; }
+      .account-plan-detail { margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
+      .account-limits { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; }
+      .account-limits:empty { display: none; }
+      #accountAuthView[hidden], #accountProfileView[hidden],
+      #accountRecoveryView[hidden], #accountNameWrap[hidden] { display: none; }
       /* ===== 4.3: compartilhar no topo, ícone/logo do mercado ===== */
       #shareAppBtn {
         flex: none; width: 46px; height: 46px; min-height: 46px;
@@ -1554,6 +1626,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
             </button>
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
+              <button id="menuAccountBtn" type="button" role="menuitem">Entrar / criar conta</button>
               <button id="menuEncarteBtn" type="button" role="menuitem">Importar encarte</button>
               <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
               <button id="menuFeedbackBtn" type="button" role="menuitem">Enviar feedback</button>
@@ -1928,6 +2001,70 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <button class="choice-primary" id="feedbackSendBtn" type="button">Enviar por e-mail</button>
           <button class="choice-secondary" id="feedbackCopyBtn" type="button" hidden>Copiar texto do feedback</button>
           <button class="choice-secondary" id="feedbackCancelBtn" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="account-overlay" id="accountOverlay" hidden>
+      <div class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <button class="pix-close" id="accountCloseBtn" type="button" aria-label="Fechar minha conta">×</button>
+        <h2 id="accountTitle">Minha conta</h2>
+        <p class="account-text" id="accountIntro">Entre ou crie sua conta para guardar seu plano. A lista continua funcionando sem conta, como hoje.</p>
+
+        <div id="accountAuthView">
+          <div class="account-tabs" role="group" aria-label="Entrar ou criar conta">
+            <button class="account-tab" id="accountTabLogin" type="button" aria-pressed="true">Entrar</button>
+            <button class="account-tab" id="accountTabSignup" type="button" aria-pressed="false">Criar conta</button>
+          </div>
+          <form class="account-form" id="accountForm" novalidate>
+            <label class="account-field" id="accountNameWrap" hidden><span>Seu nome</span>
+              <input id="accountName" type="text" autocomplete="name" placeholder="Ex.: Francis" maxlength="80" />
+            </label>
+            <label class="account-field"><span>E-mail</span>
+              <input id="accountEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com" required />
+            </label>
+            <label class="account-field"><span>Senha</span>
+              <input id="accountPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required />
+            </label>
+            <p class="account-hint" id="accountPasswordHint" hidden>Use pelo menos 6 caracteres. Não use a mesma senha do banco ou do e-mail.</p>
+            <p id="accountStatus" role="status" aria-live="polite"></p>
+            <div class="choice-actions">
+              <button class="choice-primary" id="accountSubmitBtn" type="submit">Entrar</button>
+            </div>
+            <button class="account-link-btn" id="accountForgotBtn" type="button">Esqueci minha senha</button>
+          </form>
+        </div>
+
+        <div id="accountProfileView" hidden>
+          <p class="account-text" id="accountHello"></p>
+          <div class="account-plan-card">
+            <p class="account-plan-label">Seu plano</p>
+            <p class="account-plan-name" id="accountPlanName">Conferindo…</p>
+            <p class="account-plan-detail" id="accountPlanDetail"></p>
+            <ul class="account-limits" id="accountLimits"></ul>
+          </div>
+          <p id="accountProfileStatus" role="status" aria-live="polite"></p>
+          <div class="choice-actions">
+            <button class="choice-secondary" id="accountRefreshBtn" type="button">Atualizar informações do plano</button>
+            <button class="choice-secondary" id="accountLogoutBtn" type="button">Sair da conta</button>
+          </div>
+        </div>
+
+        <div id="accountRecoveryView" hidden>
+          <p class="account-text">Defina uma senha nova para a sua conta.</p>
+          <form class="account-form" id="accountRecoveryForm" novalidate>
+            <label class="account-field"><span>Senha nova</span>
+              <input id="accountRecoveryPassword" type="password" autocomplete="new-password" placeholder="Pelo menos 6 caracteres" required />
+            </label>
+            <label class="account-field"><span>Repita a senha nova</span>
+              <input id="accountRecoveryPassword2" type="password" autocomplete="new-password" placeholder="Repita a senha" required />
+            </label>
+            <p id="accountRecoveryStatus" role="status" aria-live="polite"></p>
+            <div class="choice-actions">
+              <button class="choice-primary" id="accountRecoverySubmitBtn" type="submit">Salvar senha nova</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
@@ -6879,8 +7016,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Como coloco o ícone ou logo de um mercado?",
           a: "No cartão do mercado, toque em “Ícone/logo” (ou “Trocar ícone/logo”), escolha uma imagem do logo e salve o mercado: o ícone aparece no cabeçalho dele, ao lado do nome, guardado reduzido neste aparelho. Para tirar, no mesmo formulário toque em “Remover ícone” e salve. Ao importar um encarte, se a leitura trouxer o logo do mercado ou a imagem da primeira página, o aplicativo oferece usar como ícone do mercado de destino, com confirmação e opção de trocar por outra imagem antes de adicionar os produtos.",
           keys: "icone logo imagem mercado cabecalho foto trocar remover encarte" },
+        { q: "Preciso de conta para usar a DesPENSA!?",
+          a: "Não. A lista de compras por mercado continua funcionando sem conta, como sempre. A conta serve para guardar o seu plano (base, Premium ou Super Premium) e, nas próximas fases, sincronizar suas informações e controlar os limites de leitura de encarte pelo servidor. Para criar a conta ou entrar, toque no menu de três pontinhos e em “Entrar / criar conta”, com e-mail e senha.",
+          keys: "conta login entrar cadastrar cadastro senha email plano premium" },
+        { q: "Como vejo qual é o meu plano?",
+          a: "Entre na sua conta pelo menu de três pontinhos, em “Minha conta”. A tela mostra o plano conferido no servidor (base, Premium ou Super Premium), até quando ele vale, quando houver data, e os limites de leitura de encarte desse plano. O número da versão do aplicativo é o mesmo para todo mundo: o que muda é o plano da conta. Sem internet, o aplicativo mostra a última informação guardada e avisa que não conseguiu conferir na hora.",
+          keys: "plano base premium super minha conta limites validade servidor versao" },
+        { q: "Esqueci minha senha. E agora?",
+          a: "Abra o menu de três pontinhos, toque em “Entrar / criar conta”, escreva seu e-mail e toque em “Esqueci minha senha”. Você recebe um e-mail com um link para definir uma senha nova. Abra o link, escolha a senha nova na tela que aparece e pronto: você já entra na conta. Se o e-mail não chegar, confira a caixa de spam e se o endereço foi digitado certo.",
+          keys: "esqueci senha recuperar redefinir email link conta" },
         { q: "Preciso de internet para usar?",
-          a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet.",
+          a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet, e entrar na conta, criar conta e conferir o plano precisam de internet; depois de entrar, a lista continua funcionando sem conexão.",
           keys: "internet offline conexao rede wifi dados" }
       ];
       var faqSearch = document.getElementById("faqSearch");
@@ -8679,6 +8825,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.39",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.1: minha conta e meu plano",
+          topics: [
+            { title: "Entrar / criar conta", text: "no menu de três pontinhos, agora dá para criar sua conta com nome, e-mail e senha, e entrar nela quando quiser. A lista continua funcionando sem conta, como hoje: a conta não tranca nada do que já funcionava." },
+            { title: "Seu plano na tela", text: "depois de entrar, “Minha conta” mostra o plano conferido no servidor (base, Premium ou Super Premium), até quando ele vale e os limites de leitura de encarte desse plano." },
+            { title: "Mesma versão para todo mundo", text: "base e Premium usam o mesmo aplicativo e o mesmo número de versão. O que muda é o plano da conta, não a versão instalada." },
+            { title: "Esqueci minha senha", text: "na tela de entrar, o botão “Esqueci minha senha” envia um e-mail com link para definir uma senha nova e já entrar na conta." }
+          ]
+        },
+        {
           version: "2026-12-18.38",
           date: "18/12/2026",
           title: "DesPENSA!: Instagram agora é por print",
@@ -9190,7 +9347,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.0";
+      var APP_VERSION = "5.1";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -10036,6 +10193,534 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         maybeShowUpdatesPopup();
         checkForAppUpdate(false);
       });
+
+
+      // ---- Minha conta: entrar/criar conta e plano ----
+      // Login por e-mail/senha no Supabase, direto pela API (sem
+      // biblioteca externa, para a página continuar um arquivo só).
+      // A chave abaixo é a pública (publishable), protegida pelo RLS;
+      // nenhuma chave secreta mora no aplicativo. O plano é conferido
+      // no servidor despensa-api (Cloudflare), em /meu-plano. A lista
+      // funciona sem conta, como sempre: a conta não tranca nada.
+      var ACCOUNT_SUPABASE_URL = "https://ttximnohnupbixkeyiqk.supabase.co";
+      var ACCOUNT_SUPABASE_KEY =
+        "sb_publishable_jX3wsEnHOGh70__IvwhADw_SZeTSQZk";
+      var ACCOUNT_API_URL = "https://despensa-api.francis-raffo.workers.dev";
+      var ACCOUNT_SESSION_KEY = "despensa-conta-sessao-v1";
+      var ACCOUNT_PLAN_KEY = "despensa-conta-plano-v1";
+      var accountOverlay = document.getElementById("accountOverlay");
+      var accountAuthView = document.getElementById("accountAuthView");
+      var accountProfileView = document.getElementById("accountProfileView");
+      var accountRecoveryView = document.getElementById("accountRecoveryView");
+      var accountMode = "login";
+      var accountReturnFocus = null;
+      var accountBusy = false;
+
+      function accountSession() {
+        try {
+          var raw = localStorage.getItem(ACCOUNT_SESSION_KEY);
+          var data = raw ? JSON.parse(raw) : null;
+          return data && data.access_token ? data : null;
+        } catch (e) { return null; }
+      }
+      function accountSaveSession(data) {
+        try {
+          if (data) localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(data));
+          else localStorage.removeItem(ACCOUNT_SESSION_KEY);
+        } catch (e) {}
+        accountUpdateMenuLabel();
+      }
+      function accountCachedPlan() {
+        try {
+          var raw = localStorage.getItem(ACCOUNT_PLAN_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+      function accountPlanLabel(plano) {
+        if (plano === "premium") return "Premium";
+        if (plano === "super") return "Super Premium";
+        return "Base";
+      }
+      function accountUpdateMenuLabel() {
+        var btn = document.getElementById("menuAccountBtn");
+        if (!btn) return;
+        if (!accountSession()) {
+          btn.textContent = "Entrar / criar conta";
+          return;
+        }
+        var cached = accountCachedPlan();
+        btn.textContent = cached && cached.plano
+          ? "Minha conta · " + accountPlanLabel(cached.plano)
+          : "Minha conta";
+      }
+      function accountSetStatus(id, text, kind) {
+        var elx = document.getElementById(id);
+        elx.textContent = text || "";
+        elx.className = kind || "";
+      }
+      function accountShow(view) {
+        accountAuthView.hidden = view !== "auth";
+        accountProfileView.hidden = view !== "profile";
+        accountRecoveryView.hidden = view !== "recovery";
+      }
+      function accountSetMode(mode) {
+        accountMode = mode;
+        document.getElementById("accountTabLogin")
+          .setAttribute("aria-pressed", mode === "login" ? "true" : "false");
+        document.getElementById("accountTabSignup")
+          .setAttribute("aria-pressed", mode === "signup" ? "true" : "false");
+        document.getElementById("accountNameWrap").hidden = mode !== "signup";
+        document.getElementById("accountPasswordHint").hidden = mode !== "signup";
+        document.getElementById("accountPassword").autocomplete =
+          mode === "signup" ? "new-password" : "current-password";
+        document.getElementById("accountSubmitBtn").textContent =
+          mode === "signup" ? "Criar conta" : "Entrar";
+        document.getElementById("accountForgotBtn").hidden = mode !== "login";
+        accountSetStatus("accountStatus", "", "");
+      }
+      function accountOpen() {
+        accountReturnFocus = document.activeElement;
+        accountOverlay.hidden = false;
+        document.body.classList.add("account-open");
+        if (accountSession()) {
+          accountShow("profile");
+          accountRenderProfile(accountCachedPlan(), "");
+          accountFetchPlan();
+          document.getElementById("accountRefreshBtn").focus();
+        } else {
+          accountShow("auth");
+          accountSetMode(accountMode);
+          document.getElementById("accountEmail").focus();
+        }
+      }
+      function accountClose() {
+        if (accountOverlay.hidden) return;
+        accountOverlay.hidden = true;
+        document.body.classList.remove("account-open");
+        if (accountReturnFocus && accountReturnFocus.focus) {
+          accountReturnFocus.focus();
+        }
+      }
+      function accountAuthFetch(path, options) {
+        options = options || {};
+        var headers = {
+          "apikey": ACCOUNT_SUPABASE_KEY,
+          "Content-Type": "application/json"
+        };
+        if (options.token) headers["Authorization"] = "Bearer " + options.token;
+        return fetch(ACCOUNT_SUPABASE_URL + path, {
+          method: options.method || "POST",
+          headers: headers,
+          body: options.body ? JSON.stringify(options.body) : undefined
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            try { data = text ? JSON.parse(text) : null; } catch (e) {}
+            return { ok: res.ok, status: res.status, data: data };
+          });
+        });
+      }
+      function accountFriendlyError(result, mode) {
+        var msg = "";
+        if (result && result.data) {
+          msg = String(result.data.msg || result.data.message ||
+            result.data.error_description || result.data.error || "");
+        }
+        var low = msg.toLowerCase();
+        if (low.indexOf("invalid login credentials") >= 0) {
+          return "E-mail ou senha não conferem. Confira e tente de novo.";
+        }
+        if (low.indexOf("already registered") >= 0 ||
+            low.indexOf("already exists") >= 0) {
+          return "Já existe uma conta com esse e-mail. Toque em “Entrar” " +
+            "ou use “Esqueci minha senha”.";
+        }
+        if (low.indexOf("password") >= 0 &&
+            (low.indexOf("6") >= 0 || low.indexOf("short") >= 0 ||
+             low.indexOf("weak") >= 0 || low.indexOf("least") >= 0)) {
+          return "A senha precisa ter pelo menos 6 caracteres.";
+        }
+        if (low.indexOf("invalid email") >= 0 ||
+            low.indexOf("unable to validate email") >= 0) {
+          return "Esse e-mail não parece válido. Confira o endereço.";
+        }
+        if (low.indexOf("email not confirmed") >= 0) {
+          return "Sua conta ainda não foi confirmada. Abra o link que " +
+            "chegou no seu e-mail e depois entre aqui.";
+        }
+        if (result && result.status === 429) {
+          return "Muitas tentativas neste minuto. Aguarde um pouco e " +
+            "tente novamente.";
+        }
+        if (mode === "signup") {
+          return "Não consegui criar a conta agora. Confira os dados e " +
+            "a internet e tente de novo.";
+        }
+        return "Não consegui entrar agora. Confira os dados e a " +
+          "internet e tente de novo.";
+      }
+      function accountStoreAuthData(data, emailFallback) {
+        if (!data || !data.access_token) return false;
+        var user = data.user || {};
+        accountSaveSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token || "",
+          expires_at: data.expires_at ||
+            (data.expires_in ? Math.floor(Date.now() / 1000) + data.expires_in : 0),
+          email: user.email || emailFallback || "",
+          nome: (user.user_metadata && user.user_metadata.nome) || ""
+        });
+        return true;
+      }
+      function accountEnsureFresh() {
+        var session = accountSession();
+        if (!session) return Promise.resolve(null);
+        var now = Math.floor(Date.now() / 1000);
+        if (!session.expires_at || session.expires_at - now > 60) {
+          return Promise.resolve(session);
+        }
+        if (!session.refresh_token) {
+          accountSaveSession(null);
+          return Promise.resolve(null);
+        }
+        return accountAuthFetch("/auth/v1/token?grant_type=refresh_token", {
+          body: { refresh_token: session.refresh_token }
+        }).then(function (result) {
+          if (result.ok && accountStoreAuthData(result.data, session.email)) {
+            return accountSession();
+          }
+          accountSaveSession(null);
+          try { localStorage.removeItem(ACCOUNT_PLAN_KEY); } catch (e) {}
+          accountUpdateMenuLabel();
+          return null;
+        }).catch(function () { return session; });
+      }
+      function accountRenderProfile(plan, note) {
+        var session = accountSession();
+        var hello = document.getElementById("accountHello");
+        var nome = (plan && plan.nome) || (session && session.nome) || "";
+        var email = (plan && plan.email) || (session && session.email) || "";
+        hello.textContent = nome
+          ? "Olá, " + nome + " (" + email + ")."
+          : (email ? "Você entrou como " + email + "." : "Você está na sua conta.");
+        var nameEl = document.getElementById("accountPlanName");
+        var detailEl = document.getElementById("accountPlanDetail");
+        var limitsEl = document.getElementById("accountLimits");
+        limitsEl.innerHTML = "";
+        if (!plan || !plan.plano) {
+          nameEl.textContent = "Conferindo…";
+          detailEl.textContent = note ||
+            "Buscando seu plano no servidor.";
+          return;
+        }
+        nameEl.textContent = accountPlanLabel(plan.plano);
+        var detail = "";
+        if (plan.plano !== "base" && plan.plano_ate) {
+          var ate = new Date(plan.plano_ate);
+          if (!isNaN(ate.getTime())) {
+            detail = "Válido até " + ate.toLocaleDateString("pt-BR") + ".";
+          }
+        } else if (plan.plano === "base") {
+          detail = "Plano gratuito. A lista funciona sem limites de itens; " +
+            "os limites abaixo são da leitura de encarte.";
+        }
+        detailEl.textContent = note ? note + (detail ? " " + detail : "") : detail;
+        var lim = plan.limites || {};
+        var rows = [];
+        if (lim.pdf_dia != null) {
+          rows.push("Leitura de encarte por dia: " + lim.pdf_dia +
+            (lim.pdf_dia === 1 ? " PDF" : " PDFs") + ", " +
+            lim.imagens_dia + " imagens e " + lim.prints_dia + " prints.");
+        }
+        if (lim.paginas_mes != null) {
+          rows.push("Orçamento de leitura: " + lim.paginas_mes +
+            " páginas por mês (encarte já lido antes não conta).");
+        }
+        rows.forEach(function (row) {
+          var li = document.createElement("li");
+          li.textContent = row;
+          limitsEl.appendChild(li);
+        });
+      }
+      function accountFetchPlan() {
+        return accountEnsureFresh().then(function (session) {
+          if (!session) {
+            accountShow("auth");
+            accountSetStatus("accountStatus",
+              "Sua sessão venceu. Entre de novo para continuar.", "err");
+            return null;
+          }
+          return fetch(ACCOUNT_API_URL + "/meu-plano", {
+            headers: { "Authorization": "Bearer " + session.access_token }
+          }).then(function (res) {
+            return res.json().catch(function () { return null; })
+              .then(function (data) { return { ok: res.ok, data: data }; });
+          }).then(function (result) {
+            if (result.ok && result.data && result.data.ok) {
+              try {
+                localStorage.setItem(ACCOUNT_PLAN_KEY,
+                  JSON.stringify(result.data));
+              } catch (e) {}
+              accountUpdateMenuLabel();
+              accountRenderProfile(result.data, "");
+              accountSetStatus("accountProfileStatus", "", "");
+              return result.data;
+            }
+            accountRenderProfile(accountCachedPlan(),
+              "Não consegui conferir seu plano no servidor agora; " +
+              "mostrando a última informação guardada.");
+            return null;
+          }).catch(function () {
+            accountRenderProfile(accountCachedPlan(),
+              "Sem internet para conferir seu plano agora; mostrando " +
+              "a última informação guardada.");
+            return null;
+          });
+        });
+      }
+      document.getElementById("menuAccountBtn")
+        .addEventListener("click", function () {
+          closeAppMenu();
+          accountOpen();
+        });
+      document.getElementById("accountCloseBtn")
+        .addEventListener("click", accountClose);
+      accountOverlay.addEventListener("click", function (ev) {
+        if (ev.target === accountOverlay) accountClose();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !accountOverlay.hidden) accountClose();
+      });
+      document.getElementById("accountTabLogin")
+        .addEventListener("click", function () { accountSetMode("login"); });
+      document.getElementById("accountTabSignup")
+        .addEventListener("click", function () { accountSetMode("signup"); });
+      document.getElementById("accountForm")
+        .addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          if (accountBusy) return;
+          var email = document.getElementById("accountEmail").value.trim();
+          var password = document.getElementById("accountPassword").value;
+          var nome = document.getElementById("accountName").value.trim();
+          if (!email || email.indexOf("@") < 1) {
+            accountSetStatus("accountStatus",
+              "Escreva um e-mail válido para continuar.", "err");
+            return;
+          }
+          if (!password || password.length < 6) {
+            accountSetStatus("accountStatus",
+              "A senha precisa ter pelo menos 6 caracteres.", "err");
+            return;
+          }
+          accountBusy = true;
+          var submitBtn = document.getElementById("accountSubmitBtn");
+          submitBtn.disabled = true;
+          accountSetStatus("accountStatus",
+            accountMode === "signup" ? "Criando sua conta…" : "Entrando…", "");
+          var request = accountMode === "signup"
+            ? accountAuthFetch("/auth/v1/signup", {
+                body: { email: email, password: password,
+                        data: { nome: nome } }
+              })
+            : accountAuthFetch("/auth/v1/token?grant_type=password", {
+                body: { email: email, password: password }
+              });
+          request.then(function (result) {
+            accountBusy = false;
+            submitBtn.disabled = false;
+            if (result.ok && accountStoreAuthData(result.data, email)) {
+              document.getElementById("accountPassword").value = "";
+              accountShow("profile");
+              accountRenderProfile(accountCachedPlan(), "");
+              accountSetStatus("accountProfileStatus",
+                accountMode === "signup"
+                  ? "Conta criada. Você já está dentro."
+                  : "Você entrou na sua conta.", "ok");
+              accountFetchPlan();
+              return;
+            }
+            if (result.ok && accountMode === "signup") {
+              var identities = result.data && result.data.identities;
+              if (Array.isArray(identities) && identities.length === 0) {
+                accountSetStatus("accountStatus",
+                  "Já existe uma conta com esse e-mail. Toque em " +
+                  "“Entrar” ou use “Esqueci minha senha”.", "err");
+                return;
+              }
+              accountSetMode("login");
+              accountSetStatus("accountStatus",
+                "Conta criada. Enviamos um link de confirmação para " +
+                email + ": abra o link e depois entre aqui.", "ok");
+              return;
+            }
+            accountSetStatus("accountStatus",
+              accountFriendlyError(result, accountMode), "err");
+          }).catch(function () {
+            accountBusy = false;
+            submitBtn.disabled = false;
+            accountSetStatus("accountStatus",
+              "Sem internet para " +
+              (accountMode === "signup" ? "criar a conta" : "entrar") +
+              " agora. A lista continua funcionando sem conta.", "err");
+          });
+        });
+      document.getElementById("accountForgotBtn")
+        .addEventListener("click", function () {
+          if (accountBusy) return;
+          var email = document.getElementById("accountEmail").value.trim();
+          if (!email || email.indexOf("@") < 1) {
+            accountSetStatus("accountStatus",
+              "Escreva seu e-mail no campo acima e toque de novo em " +
+              "“Esqueci minha senha”.", "err");
+            document.getElementById("accountEmail").focus();
+            return;
+          }
+          accountBusy = true;
+          accountSetStatus("accountStatus", "Enviando o e-mail…", "");
+          accountAuthFetch(
+            "/auth/v1/recover?redirect_to=" +
+              encodeURIComponent("https://usedespensa.vercel.app/"),
+            { body: { email: email } }
+          ).then(function (result) {
+            accountBusy = false;
+            if (result.ok) {
+              accountSetStatus("accountStatus",
+                "Se houver conta com esse e-mail, o link para definir " +
+                "uma senha nova chega em instantes. Confira também o spam.",
+                "ok");
+            } else {
+              accountSetStatus("accountStatus",
+                accountFriendlyError(result, "login"), "err");
+            }
+          }).catch(function () {
+            accountBusy = false;
+            accountSetStatus("accountStatus",
+              "Sem internet para enviar o e-mail agora. Tente de novo " +
+              "quando a conexão voltar.", "err");
+          });
+        });
+      document.getElementById("accountRefreshBtn")
+        .addEventListener("click", function () {
+          accountSetStatus("accountProfileStatus",
+            "Conferindo seu plano…", "");
+          accountFetchPlan().then(function (plan) {
+            if (plan) {
+              accountSetStatus("accountProfileStatus",
+                "Plano conferido no servidor.", "ok");
+            }
+          });
+        });
+      document.getElementById("accountLogoutBtn")
+        .addEventListener("click", function () {
+          var session = accountSession();
+          function finish() {
+            accountSaveSession(null);
+            try { localStorage.removeItem(ACCOUNT_PLAN_KEY); } catch (e) {}
+            accountUpdateMenuLabel();
+            accountShow("auth");
+            accountSetMode("login");
+            accountSetStatus("accountStatus",
+              "Você saiu da conta. Suas listas continuam neste aparelho.",
+              "ok");
+          }
+          if (!session) { finish(); return; }
+          accountAuthFetch("/auth/v1/logout", {
+            token: session.access_token, body: {}
+          }).then(finish).catch(finish);
+        });
+      document.getElementById("accountRecoveryForm")
+        .addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          if (accountBusy) return;
+          var p1 = document.getElementById("accountRecoveryPassword").value;
+          var p2 = document.getElementById("accountRecoveryPassword2").value;
+          if (!p1 || p1.length < 6) {
+            accountSetStatus("accountRecoveryStatus",
+              "A senha nova precisa ter pelo menos 6 caracteres.", "err");
+            return;
+          }
+          if (p1 !== p2) {
+            accountSetStatus("accountRecoveryStatus",
+              "As duas senhas não são iguais. Confira e tente de novo.",
+              "err");
+            return;
+          }
+          var session = accountSession();
+          if (!session) {
+            accountSetStatus("accountRecoveryStatus",
+              "O link venceu. Peça um novo em “Esqueci minha senha”.",
+              "err");
+            return;
+          }
+          accountBusy = true;
+          var btn = document.getElementById("accountRecoverySubmitBtn");
+          btn.disabled = true;
+          accountSetStatus("accountRecoveryStatus", "Salvando…", "");
+          accountAuthFetch("/auth/v1/user", {
+            method: "PUT", token: session.access_token,
+            body: { password: p1 }
+          }).then(function (result) {
+            accountBusy = false;
+            btn.disabled = false;
+            if (result.ok) {
+              accountShow("profile");
+              accountRenderProfile(accountCachedPlan(), "");
+              accountSetStatus("accountProfileStatus",
+                "Senha nova salva. Você já está na sua conta.", "ok");
+              accountFetchPlan();
+            } else {
+              accountSetStatus("accountRecoveryStatus",
+                accountFriendlyError(result, "login"), "err");
+            }
+          }).catch(function () {
+            accountBusy = false;
+            btn.disabled = false;
+            accountSetStatus("accountRecoveryStatus",
+              "Sem internet para salvar a senha agora. Tente de novo.",
+              "err");
+          });
+        });
+      // Volta do link do e-mail (confirmar conta ou senha nova): o
+      // Supabase entrega a sessão no endereço, depois do #. Guardamos
+      // a sessão, limpamos o endereço e abrimos a conta.
+      (function accountHandleEmailReturn() {
+        accountUpdateMenuLabel();
+        var hash = window.location.hash || "";
+        if (hash.indexOf("access_token=") < 0) return;
+        var params = {};
+        hash.replace(/^#/, "").split("&").forEach(function (pair) {
+          var idx = pair.indexOf("=");
+          if (idx > 0) {
+            params[pair.slice(0, idx)] =
+              decodeURIComponent(pair.slice(idx + 1).replace(/\+/g, " "));
+          }
+        });
+        if (!params.access_token) return;
+        accountSaveSession({
+          access_token: params.access_token,
+          refresh_token: params.refresh_token || "",
+          expires_at: params.expires_at ? Number(params.expires_at) :
+            (params.expires_in
+              ? Math.floor(Date.now() / 1000) + Number(params.expires_in) : 0),
+          email: "", nome: ""
+        });
+        try {
+          history.replaceState(null, "",
+            window.location.pathname + window.location.search);
+        } catch (e) {}
+        accountOverlay.hidden = false;
+        document.body.classList.add("account-open");
+        if (params.type === "recovery") {
+          accountShow("recovery");
+          document.getElementById("accountRecoveryPassword").focus();
+        } else {
+          accountShow("profile");
+          accountRenderProfile(accountCachedPlan(), "");
+          accountSetStatus("accountProfileStatus",
+            "Conta confirmada. Você já está dentro.", "ok");
+          accountFetchPlan();
+        }
+      })();
 
       render();
       renderHistory();

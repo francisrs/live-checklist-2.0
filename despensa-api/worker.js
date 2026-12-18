@@ -16,9 +16,13 @@ const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_jX3wsEnHOGh70__IvwhADw_SZeTSQZk";
 
 // Enderecos que podem chamar este servidor a partir do navegador.
+// "null" e o aplicativo Android instalado: a pagina dele abre de
+// dentro do APK (file://), entao o navegador manda Origin: null.
+// Quem protege a rota e o login conferido, nao o CORS.
 const ORIGENS_PERMITIDAS = new Set([
   "https://usedespensa.vercel.app",
   "https://francisrs.github.io",
+  "null",
 ]);
 
 // Limites aprovados em 2026-12-18: vitrine diaria + orcamento mensal
