@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 3.5: encarte mais leve
+
+- As imagens do encarte são enviadas em preto e branco com mais contraste e em formato mais leve, para a leitura ficar mais rápida.
+
 ## 18/12/2026 - Versão 3.4: leitura rápida do encarte
 
 - PDF e imagens do encarte são lidos pela internet em lotes, com produtos, quantidades, unidades e preços na lista de seleção.

@@ -1158,7 +1158,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.4.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.5.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1431,7 +1431,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.4.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.5.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -3290,7 +3290,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // Uma única opção no menu de três pontinhos abre esta tela.
       // (1) PDF ou imagens enviados: cada página do PDF é renderizada
       // com o pdf.js e cada imagem é redimensionada no aparelho para
-      // JPEG de no máximo 1200px de largura; depois as imagens seguem
+      // WebP em escala de cinza de no máximo 1280px de largura; depois
+      // as imagens seguem
       // em base64, em lotes de até 3, para a função de leitura rápida
       // pela internet, que devolve nome, quantidade, unidade e preço.
       // (2) Link público do Instagram (publicação ou perfil): continua
@@ -3316,8 +3317,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no GitHub Pages e embutida no APK, onde não existe rota /api
       // na mesma origem.
       var ENCARTE_API_URL = "https://live-checklist-20-tv4q.vercel.app/api/ler-encarte";
-      var ENCARTE_MAX_WIDTH = 1200;
-      var ENCARTE_JPEG_QUALITY = 0.75;
+      var ENCARTE_MAX_WIDTH = 1280;
+      var ENCARTE_IMAGE_QUALITY = 0.75;
       var ENCARTE_BATCH_SIZE = 3;
       var encarteApiController = null;
       var ENCARTE_UNIT_OPTIONS = [
@@ -4298,9 +4299,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ---- Leitura rápida do PDF/imagem enviado ----
       // O PDF é renderizado página a página com o pdf.js (baixado sob
       // demanda) e cada foto/imagem é desenhada num <canvas> de no
-      // máximo 1200px de largura, sem ampliar imagem menor e com fundo
-      // branco. Tudo vira JPEG com qualidade 0,75 e segue em base64,
-      // sem prefixo, em lotes sequenciais de até 3 imagens.
+      // máximo 1280px de largura, sem ampliar imagem menor, com fundo
+      // branco e em escala de cinza com leve contraste, para os preços
+      // ficarem nítidos. Tudo vira WebP com qualidade 0,75 (bem menor
+      // em megabytes) e segue em base64, sem prefixo, em lotes
+      // sequenciais de até 3 imagens. Se o navegador/WebView não
+      // suportar WebP e devolver outro formato, o tipo real do data
+      // URL é detectado e a imagem é exportada em JPEG 0,75, que a
+      // rota também aceita.
       function loadPdfJs() {
         if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
         if (pdfjsPromise) return pdfjsPromise;
@@ -4322,15 +4328,23 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         });
         return pdfjsPromise;
       }
-      function encarteCanvasToJpegPayload(canvas, label) {
-        var dataUrl = canvas.toDataURL("image/jpeg", ENCARTE_JPEG_QUALITY);
-        var comma = dataUrl.indexOf(",");
-        if (comma < 0 || dataUrl.slice(0, comma).indexOf("image/jpeg") < 0) {
-          throw new Error("não consegui converter " + label + " para JPEG");
+      function encarteCanvasToPayload(canvas, label) {
+        var dataUrl = canvas.toDataURL("image/webp", ENCARTE_IMAGE_QUALITY);
+        var match = /^data:([^;,]+);base64,/.exec(dataUrl);
+        var mimeType = match ? match[1].toLowerCase() : "";
+        if (mimeType !== "image/webp" && mimeType !== "image/jpeg") {
+          // Sem suporte a WebP o canvas devolve PNG: exporta em JPEG,
+          // que a rota aceita, em vez de enviar um arquivo gigante.
+          dataUrl = canvas.toDataURL("image/jpeg", ENCARTE_IMAGE_QUALITY);
+          match = /^data:([^;,]+);base64,/.exec(dataUrl);
+          mimeType = match ? match[1].toLowerCase() : "";
+        }
+        if (!match || (mimeType !== "image/webp" && mimeType !== "image/jpeg")) {
+          throw new Error("não consegui converter " + label + " para WebP");
         }
         return {
-          mimeType: "image/jpeg",
-          data: dataUrl.slice(comma + 1),
+          mimeType: mimeType,
+          data: dataUrl.slice(match[0].length),
           label: label
         };
       }
@@ -4347,16 +4361,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var ctx = canvas.getContext("2d");
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.filter = 'grayscale(1) contrast(1.15)';
         ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        ctx.filter = 'none';
         return canvas;
       }
-      function jpegPayloadFromEncarteImage(blob, label) {
+      function payloadFromEncarteImage(blob, label) {
         return canvasFromEncarteImage(blob, resizedEncarteCanvas)
           .then(function (canvas) {
-            return encarteCanvasToJpegPayload(canvas, label);
+            return encarteCanvasToPayload(canvas, label);
           });
       }
-      function jpegPayloadFromPdfPage(page, label) {
+      function payloadFromPdfPage(page, label) {
         var viewport = page.getViewport({ scale: 1 });
         if (!(viewport.width > 0) || !(viewport.height > 0)) {
           return Promise.reject(new Error("página sem tamanho legível"));
@@ -4372,9 +4388,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var ctx = canvas.getContext("2d");
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.filter = 'grayscale(1) contrast(1.15)';
         return page.render({ canvasContext: ctx, viewport: scaled }).promise
           .then(function () {
-            return encarteCanvasToJpegPayload(canvas, label);
+            ctx.filter = 'none';
+            return encarteCanvasToPayload(canvas, label);
           });
       }
       function prepareEncartePdfPayloads(file, token, payloads, failures) {
@@ -4405,7 +4423,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             setEncarteStatus("Preparando a " + label +
               " para leitura rápida…", "");
             return pdf.getPage(pageNum).then(function (page) {
-              return jpegPayloadFromPdfPage(page, label).then(function (payload) {
+              return payloadFromPdfPage(page, label).then(function (payload) {
                 payloads.push(payload);
                 if (page.cleanup) page.cleanup();
               }).catch(function (err) {
@@ -4459,7 +4477,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             : "imagem " + imageIndex + " de " + imageTotal + " do encarte";
           setEncarteStatus("Preparando a " + label +
             " para leitura rápida…", "");
-          return jpegPayloadFromEncarteImage(file, label)
+          return payloadFromEncarteImage(file, label)
             .then(function (payload) { payloads.push(payload); })
             .catch(function () {
               failures.push("não consegui abrir a " + label +
@@ -5777,8 +5795,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var pixDevPassword = document.getElementById("pixDevPassword");
       var pixDevStatus = document.getElementById("pixDevStatus");
       var pixDevSubmitBtn = document.getElementById("pixDevSubmitBtn");
-      // Só o hash SHA-256 de "usuario:senha": a senha não fica no código.
-      var DEV_ACCESS_HASH = "c6a17a6efab84c8b94f6ec4bc31ac9207021c2751db8c31a5848eb17629ef756";
+      // Verificador do acesso de desenvolvedor: SHA-256 de
+      // "usuario:senha" esticado com salt e 100 mil iterações, para
+      // uma tentativa de adivinhar a senha fora do aplicativo custar
+      // caro. A senha não fica no código.
+      var DEV_ACCESS_SALT = "despensa-dev-v1";
+      var DEV_ACCESS_ITERATIONS = 100000;
+      var DEV_ACCESS_HASH = "fe16d56f52fb8eda80f5c6d844cb7846b2271c98c9d0bc1ffe085053ff772165";
       var pixReturnFocus = null;
       var copyResetTimer = null;
       var pdfStatusEl = document.getElementById("pdfStatus");
@@ -5980,6 +6003,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         pixDevStatus.textContent = "";
         pixDevStatus.className = "";
         sha256Hex(credential).then(function (hash) {
+          for (var i = 0; i < DEV_ACCESS_ITERATIONS; i++) {
+            hash = sha256HexFallback(DEV_ACCESS_SALT + ":" + hash);
+          }
           if (hash === DEV_ACCESS_HASH) {
             try { closePixPayment(); } catch (e) { /* exportar mesmo assim */ }
             try { exportPdfNow(); }
@@ -6294,6 +6320,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // versão vista neste aparelho e o pop-up não volta para ela. O botão
       // "Ver atualizações", no final da página, mostra a lista inteira.
       var APP_UPDATES = [
+        {
+          version: "2026-12-18.26",
+          date: "18/12/2026",
+          title: "DESPENSA 3.5: encarte mais leve para ler",
+          topics: [
+            { title: "Leitura mais rápida", text: "as páginas e imagens do encarte agora são preparadas em preto e branco com mais contraste e enviadas bem menores, para a leitura voltar mais rápido e com os preços mais nítidos." }
+          ]
+        },
         {
           version: "2026-12-18.25",
           date: "18/12/2026",
@@ -6630,7 +6664,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.4","apk":"https://.../DESPENSA-3.4.apk"}): a API do
+      // ({"versao":"3.5","apk":"https://.../DESPENSA-3.5.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -6650,7 +6684,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.4";
+      var APP_VERSION = "3.5";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
