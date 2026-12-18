@@ -84,7 +84,7 @@ function normalizarImagem(imagem) {
   const prefixo = data.match(/^data:([^;]+);base64,(.*)$/s);
   if (prefixo) data = prefixo[2].replace(/\s/g, "");
 
-  if (mimeType !== "image/jpeg") return null;
+  if (mimeType !== "image/webp" && mimeType !== "image/jpeg") return null;
   if (!data || data.length > MAX_BASE64_POR_IMAGEM) return null;
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
 
@@ -154,7 +154,7 @@ module.exports = async function lerEncarte(req, res) {
   const imagens = imagensBrutas.map(normalizarImagem);
   if (imagens.some((imagem) => !imagem)) {
     responder(res, 400, {
-      erro: "Uma das imagens está inválida ou grande demais. Redimensione para JPEG de até 1200px.",
+      erro: "Uma das imagens está inválida ou grande demais. Redimensione para WebP de até 1280px.",
     });
     return;
   }
