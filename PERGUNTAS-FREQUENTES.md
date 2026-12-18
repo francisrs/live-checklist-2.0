@@ -74,11 +74,14 @@ Não. O microfone só ativa quando você toca em falar e concede a permissão. O
 ## Preciso de internet para usar?
 A lista, os mercados, o histórico e o PDF funcionam sem internet no aplicativo instalado. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet.
 
+## Como sincronizo minhas listas entre aparelhos?
+No Premium, entre com a mesma conta no celular e na web: listas por mercado, mercados cadastrados e ativo, histórico de compras e teto de gastos sincronizam pela conta. O indicador no topo mostra sincronizado, sincronizando ou aguardando. Sem internet, tudo continua guardado no aparelho e sincroniza sozinho quando a conexão voltar. Se o mesmo item for alterado em dois aparelhos antes de sincronizar, vale a alteração mais recente e o aplicativo avisa do conflito. No plano base as listas ficam só neste aparelho. Senha e pagamento nunca sincronizam.
+
 ## Como compartilho a lista no WhatsApp?
 No Premium, toque em "Compartilhar no WhatsApp" no final da página: a lista sai formatada por mercado, com quantidades, preços unitários, subtotais e total geral. No celular abre o compartilhamento ou o WhatsApp; no computador abre o WhatsApp Web. Também dá para tocar em "Copiar lista" e colar onde quiser. No plano base o botão mostra o convite para o Premium.
 
 ## Como funciona o teto de gastos?
-No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em "Salvar teto". A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo neste aparelho e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.
+No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em "Salvar teto". A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo no aparelho, sincroniza no Premium e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.
 
 ## O que é o Super Premium?
 É o próximo plano, ainda em breve e sem preço definido: Modo Corredor com voz contínua, organização por corredores, histórico "Tá barato mesmo?", controle de estoque e relatório com gráfico. Quando abrir, ele aparece nos planos; por enquanto o botão fica desabilitado na página de apresentação.
