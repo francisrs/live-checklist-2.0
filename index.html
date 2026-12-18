@@ -1536,6 +1536,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         background: color-mix(in srgb, var(--gold) 13%, var(--surface));
         color: var(--ink); font-weight: 700; line-height: 1.45; font-size: .94rem;
       }
+      /* Dica do carrossel, logo acima do campo do link: discreta,
+         sem competir com o aviso de Stories, e fácil de ler. */
+      .carousel-tip {
+        margin: 0 0 12px; padding: 11px 13px; border-radius: 14px;
+        border: 1.5px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink); font-weight: 650; line-height: 1.45; font-size: .94rem;
+      }
     </style>
   </head>
   <body>
@@ -1840,7 +1848,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
 
         <div class="encarte-way">
           <h3>1. PDF ou imagem do encarte baixado</h3>
-          <p>Envie o PDF ou a imagem do encarte que você baixou ou salvou no celular, inclusive o print de um Story. Pode selecionar mais de um arquivo. Na versão web instalada, também dá para compartilhar o print ou o link direto do Instagram para a DesPENSA!. As páginas do PDF e as imagens são reduzidas no aparelho e enviadas pela internet, em lotes, para leitura rápida dos produtos e preços.</p>
+          <p>Envie o PDF ou a imagem do encarte que você baixou ou salvou no celular, inclusive o print de um Story. Se você já tirou print de todas as páginas do carrossel, selecione vários prints de uma vez na galeria (até 10 arquivos): eles são lidos em lote, na ordem escolhida. Na versão web instalada, também dá para compartilhar vários prints de uma vez, ou o link direto do Instagram, para a DesPENSA!. As páginas do PDF e as imagens são preparadas no aparelho, coloridas e nítidas, e enviadas pela internet, em lotes, para leitura rápida dos produtos e preços.</p>
           <button class="choice-primary" id="encartePdfBtn" type="button">Enviar PDF ou imagem do encarte</button>
           <input id="encartePdfInput" type="file" accept="application/pdf,.pdf,image/*" multiple hidden />
         </div>
@@ -1849,6 +1857,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h3>2. Link do Instagram (post ou Reel)</h3>
           <p>Cole o link público do post ou do Reel do encarte, mesmo com o ?igsh= do compartilhamento: ele é removido sem cortar o código da publicação. O aplicativo busca as imagens e a legenda e lê os produtos, os preços e a validade das promoções, inclusive quando a legenda diz “válido hoje e amanhã” ou “somente neste fim de semana”. As imagens são baixadas no seu celular; se o Instagram bloquear esse download, mas a legenda vier, a leitura continua só pela legenda, sem erro. Só se nem as imagens nem a legenda vierem aparece o aviso de bloqueio, com o status no final: nesse caso, salve as imagens ou o PDF do encarte e envie pelo botão acima.</p>
           <p class="stories-warning">Links de Stories não podem ser lidos. Tire um print e envie a imagem.</p>
+          <p class="carousel-tip">💡 Encarte com várias páginas? Importe uma página por vez: adicione os itens desejados, deslize para a próxima página no Instagram e importe novamente.</p>
           <div class="encarte-link-row">
             <label class="sr-only" for="encarteLink">Link do post ou Reel do Instagram</label>
             <input id="encarteLink" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
@@ -4623,8 +4632,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // Uma única opção no menu de três pontinhos abre esta tela.
       // (1) PDF ou imagens enviados: cada página do PDF é renderizada
       // com o pdf.js e cada imagem é redimensionada no aparelho para
-      // WebP em escala de cinza de no máximo 1280px de largura; depois
-      // as imagens seguem
+      // WebP colorido de no máximo 1600px de largura, qualidade 0,85
+      // (sem escala de cinza: os selos de preço usam cor para destacar
+      // os números, e a nitidez ajuda a ler todos os produtos da
+      // página, inclusive os das linhas de baixo); depois as imagens seguem
       // em base64, em lotes de até 3, para a função de leitura rápida
       // pela internet, que devolve nome, quantidade, unidade e preço.
       // (2) Link do Instagram (post ou Reel): a rota
@@ -4700,8 +4711,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // Link do Instagram aguardando nova tentativa (limite de
       // leituras): o botão "Tentar novamente" relê o mesmo link.
       var encarteRetryInstagramUrl = "";
-      var ENCARTE_MAX_WIDTH = 1280;
-      var ENCARTE_IMAGE_QUALITY = 0.75;
+      // Imagem colorida e nítida para a leitura: até 1600px de
+      // largura, qualidade 0,85, sem filtro de escala de cinza.
+      var ENCARTE_MAX_WIDTH = 1600;
+      var ENCARTE_IMAGE_QUALITY = 0.85;
       var ENCARTE_BATCH_SIZE = 3;
       var encarteApiController = null;
       var ENCARTE_CACHE_PREFIX = "encarte_cache_";
@@ -4772,7 +4785,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) {
           return Promise.resolve(null);
         }
-        var parts = [];
+        // A versão do preparo entra no hash: leitura salva da época
+        // da imagem em escala de cinza (1280px, qualidade 0,75) não
+        // é reaproveitada; o mesmo arquivo é lido de novo, agora
+        // colorido e mais nítido, e pode trazer produtos que a
+        // leitura antiga não enxergou.
+        var parts = ["preparo-colorido-1600-qualidade-085"];
         var chain = Promise.resolve();
         files.forEach(function (file) {
           chain = chain.then(function () {
@@ -5432,6 +5450,38 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         });
         updateEncarteSummary();
       });
+      // Limpa a tela de importar encarte depois de adicionar os
+      // selecionados: produtos lidos, prévia/logo, link do Instagram
+      // e campos de arquivo somem, e a área fica pronta para importar
+      // a próxima página do carrossel sem misturar com os itens
+      // anteriores. O mercado de destino continua o mesmo, para a
+      // página seguinte cair no mesmo mercado sem escolher de novo.
+      function clearEncarteImport() {
+        // Invalida qualquer oferta de logo ainda a caminho.
+        encarteSelectionSeq++;
+        encarteList.innerHTML = "";
+        encarteSummary.innerHTML = "";
+        encarteSelection.hidden = true;
+        encarteExpired.hidden = true;
+        encarteExpiredConfirmed = false;
+        encarteValidity = null;
+        encarteLogoCandidate = "";
+        encarteLogoSource = "";
+        encarteLogoAccepted = false;
+        encarteLogoDismissed = false;
+        encarteLogoImg.removeAttribute("src");
+        encarteLogoText.textContent = "";
+        encarteLogoNote.textContent = "";
+        updateEncarteLogoPanel();
+        encarteLink.value = "";
+        encartePdfInput.value = "";
+        encarteLogoInput.value = "";
+        encarteLastFiles = [];
+        encarteRetryInstagramUrl = "";
+        hideEncarteRetry();
+        encarteFirstImageCanvas = null;
+        setEncarteBusy(false);
+      }
       function addEncarteSelected() {
         var marketId = encarteMarket.value;
         if (!marketById(marketId)) {
@@ -5488,8 +5538,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           return sum + p.qty * p.price;
         }, 0);
         var marketName = marketById(marketId).name;
-        closeEncarte();
-        setStatus(chosen.length +
+        // Guarda a validade antes de limpar a tela: a limpeza apaga
+        // encarteValidity, mas a confirmação e o pedido de permissão
+        // de notificação ainda precisam dela.
+        var addedValidity = encarteValidity;
+        var successText = chosen.length +
           (chosen.length === 1 ? " produto do encarte entrou" : " produtos do encarte entraram") +
           " na lista do " + marketName + " · " + money.format(total) +
           ", com o preço do encarte." +
@@ -5497,22 +5550,32 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               ? " O ícone/logo do " + marketName +
                 " foi atualizado e já aparece no cabeçalho dele."
               : "") +
-          (encarteValidity
-            ? " " + promoText(encarteValidity) +
+          (addedValidity
+            ? " " + promoText(addedValidity) +
               ": veja o botão de alerta no " + marketName + "." +
-              (encarteValidity.fim &&
-               encarteValidity.fim > todayLocalIso()
+              (addedValidity.fim &&
+               addedValidity.fim > todayLocalIso()
                 ? " Um dia antes de terminar, ao abrir o aplicativo," +
                   " você recebe um aviso na tela e, se permitir," +
                   " notificação na barra do celular."
                 : "")
-            : ""), "ok");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+            : "");
+        // Limpa produtos lidos, prévia e campos na hora e mantém a
+        // tela aberta, pronta para a próxima página do carrossel.
+        // A confirmação aparece aqui dentro e também na tela
+        // principal, para continuar visível ao fechar.
+        clearEncarteImport();
+        setStatus(successText, "ok");
+        setEncarteStatus(successText +
+          " A área foi limpa: importe a próxima página do encarte " +
+          "ou feche esta tela para ver a lista.", "ok");
+        try { encartePdfBtn.focus({ preventScroll: true }); }
+        catch (e) { encartePdfBtn.focus(); }
         // Com validade ainda por terminar, pede a permissão de
         // notificação agora (no toque de adicionar) para o aviso de
         // um dia antes poder ir para a barra de notificações.
-        if (encarteValidity && encarteValidity.fim &&
-            encarteValidity.fim > todayLocalIso()) {
+        if (addedValidity && addedValidity.fim &&
+            addedValidity.fim > todayLocalIso()) {
           requestPromoNotificationPermission();
         }
       }
@@ -6015,14 +6078,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ---- Leitura rápida do PDF/imagem enviado ----
       // O PDF é renderizado página a página com o pdf.js (baixado sob
       // demanda) e cada foto/imagem é desenhada num <canvas> de no
-      // máximo 1280px de largura, sem ampliar imagem menor, com fundo
-      // branco e em escala de cinza com leve contraste, para os preços
-      // ficarem nítidos. Tudo vira WebP com qualidade 0,75 (bem menor
-      // em megabytes) e segue em base64, sem prefixo, em lotes
-      // sequenciais de até 3 imagens. Se o navegador/WebView não
-      // suportar WebP e devolver outro formato, o tipo real do data
-      // URL é detectado e a imagem é exportada em JPEG 0,75, que a
-      // rota também aceita.
+      // máximo 1600px de largura, sem ampliar imagem menor, com fundo
+      // branco e colorida, sem escala de cinza: os selos de preço usam
+      // cor para destacar os números, e a imagem maior e mais nítida
+      // ajuda a ler todos os produtos da página, do topo ao rodapé.
+      // Tudo vira WebP com qualidade 0,85 e segue em base64, sem
+      // prefixo, em lotes sequenciais de até 3 imagens. Se o
+      // navegador/WebView não suportar WebP e devolver outro formato,
+      // o tipo real do data URL é detectado e a imagem é exportada em
+      // JPEG 0,85, que a rota também aceita.
       function loadPdfJs() {
         if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
         if (pdfjsPromise) return pdfjsPromise;
@@ -6074,25 +6138,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(width * scale));
         canvas.height = Math.max(1, Math.round(height * scale));
-        if (!encarteFirstImageCanvas) {
-          // Cópia em cores da primeira imagem, para oferecer o
-          // recorte do topo como logo do mercado.
-          var colorCanvas = document.createElement("canvas");
-          colorCanvas.width = canvas.width;
-          colorCanvas.height = canvas.height;
-          var colorCtx = colorCanvas.getContext("2d");
-          colorCtx.fillStyle = "#ffffff";
-          colorCtx.fillRect(0, 0, colorCanvas.width, colorCanvas.height);
-          colorCtx.drawImage(source, 0, 0,
-            colorCanvas.width, colorCanvas.height);
-          encarteFirstImageCanvas = colorCanvas;
-        }
         var ctx = canvas.getContext("2d");
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.filter = 'grayscale(1) contrast(1.15)';
+        // Colorido, sem filtro: a cor dos selos de preço ajuda a
+        // leitura a achar os números.
         ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-        ctx.filter = 'none';
+        if (!encarteFirstImageCanvas) {
+          // A primeira imagem, já colorida, serve também para
+          // oferecer o recorte do topo como logo do mercado.
+          encarteFirstImageCanvas = canvas;
+        }
         return canvas;
       }
       function payloadFromEncarteImage(blob, label) {
@@ -6117,33 +6173,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var ctx = canvas.getContext("2d");
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.filter = 'grayscale(1) contrast(1.15)';
-        var colorStep = Promise.resolve();
-        if (!encarteFirstImageCanvas) {
-          // Primeira página também em cores, para oferecer o
-          // recorte do topo como logo do mercado.
-          var colorCanvas = document.createElement("canvas");
-          colorCanvas.width = canvas.width;
-          colorCanvas.height = canvas.height;
-          var colorCtx = colorCanvas.getContext("2d");
-          colorCtx.fillStyle = "#ffffff";
-          colorCtx.fillRect(0, 0, colorCanvas.width, colorCanvas.height);
-          encarteFirstImageCanvas = colorCanvas;
-          colorStep = page.render(
-            { canvasContext: colorCtx, viewport: scaled }).promise
-            .catch(function () {
-              // Sem a cópia em cores, a leitura segue em cinza e
-              // nenhuma oferta de logo sai desta página.
-              if (encarteFirstImageCanvas === colorCanvas) {
-                encarteFirstImageCanvas = null;
-              }
-            });
-        }
-        return colorStep.then(function () {
-          return page.render(
-            { canvasContext: ctx, viewport: scaled }).promise;
-        }).then(function () {
-          ctx.filter = 'none';
+        // Página colorida, sem filtro de escala de cinza, igual às
+        // imagens enviadas: a cor dos selos de preço ajuda a leitura.
+        return page.render(
+          { canvasContext: ctx, viewport: scaled }).promise
+        .then(function () {
+          if (!encarteFirstImageCanvas) {
+            // A primeira página, já colorida, serve também para
+            // oferecer o recorte do topo como logo do mercado.
+            encarteFirstImageCanvas = canvas;
+          }
           return encarteCanvasToPayload(canvas, label);
         });
       }
@@ -6480,14 +6519,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
 
       // Botão único “Enviar PDF ou imagem do encarte”: aceita PDF e
-      // imagem, um ou vários arquivos, prepara todas as páginas e
-      // imagens e junta o JSON dos lotes na mesma lista de seleção.
+      // imagem, um ou vários arquivos de uma vez (vários prints do
+      // carrossel selecionados na galeria ou compartilhados para a
+      // DesPENSA!, até 10), prepara todas as páginas e imagens e
+      // junta o JSON dos lotes na mesma lista de seleção.
       // Antes de converter ou enviar, confere o cache local pelo hash
       // do lote: encarte já lido volta na hora, sem requisição. Se a
       // rota responder 429 (limite de leituras), mostra o aviso de
       // aguardar 30 segundos com "Tentar novamente" reenviando os
       // mesmos arquivos, sem selecionar de novo.
-      function handleEncarteFiles(selectedFiles) {
+      function handleEncarteFiles(selectedFiles, ignoredShared) {
         var files = Array.prototype.slice.call(selectedFiles || []);
         if (!files.length) {
           setEncarteStatus("Nenhum arquivo foi selecionado. Toque em " +
@@ -6504,7 +6545,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           ? "Arquivo selecionado: " + (files[0].name || "encarte") +
             ". Preparando a leitura rápida…"
           : files.length + " arquivos selecionados. Preparando a leitura rápida…", "");
-        var ignored = Math.max(0, files.length - 10);
+        // Até 10 arquivos por lote. No compartilhamento, o service
+        // worker já corta em 10 e informa quantos ficaram de fora
+        // (ignoredShared), para o aviso aparecer do mesmo jeito.
+        var ignored = Math.max(0, files.length - 10) +
+          Math.max(0, Number(ignoredShared) || 0);
         files = files.slice(0, 10);
         var pdfCount = files.filter(isEncartePdfFile).length;
         var imageCount = files.filter(function (file) {
@@ -6958,8 +7003,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // Baixa uma imagem da publicação neste aparelho (IP
       // residencial/4G, sem o bloqueio que o CDN faz a IP de
       // nuvem): carrega a URL com crossOrigin "anonymous", desenha
-      // no canvas em escala de cinza de no máximo 1280px e converte
-      // em WebP leve, igual às imagens enviadas por arquivo. Se o
+      // no canvas colorido de no máximo 1600px, sem escala de cinza,
+      // e converte em WebP qualidade 0,85, igual às imagens enviadas
+      // por arquivo. Se o
       // CORS bloquear — erro de carregamento ou canvas
       // contaminado ao exportar — resolve null, sem erro: quem
       // chama segue só com a legenda.
@@ -7212,7 +7258,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // um print ou um link do Instagram para a DesPENSA! abre esta
       // página já na tela de importar encarte. O link pode vir na
       // barra de endereços (?url=, ?text=) e o print vem guardado
-      // pelo service worker em data:application/javascript;base64,Ly8gRGVzUEVOU0EhIDQuNDogcmVjZWJlIG8gcXVlIMOpIGNvbXBhcnRpbGhhZG8gZG8gY2VsdWxhciAoV2ViIFNoYXJlCi8vIFRhcmdldCkuIEVzdGUgc2VydmljZSB3b3JrZXIgZmljYSBlbSBhc3NldHMvLCBjb20gZXNjb3BvIGFzc2V0cy8sCi8vIHPDsyBwYXJhIGludGVyY2VwdGFyIG8gUE9TVCBkbyBjb21wYXJ0aWxoYW1lbnRvIGVtCi8vIGFzc2V0cy9jb21wYXJ0aWxoYWRvOiBndWFyZGEgYXMgaW1hZ2VucyBlIG8gbGluay90ZXh0byBubyBDYWNoZQovLyBTdG9yYWdlIGRlc3RlIGFwYXJlbGhvIGUgcmVkaXJlY2lvbmEgcGFyYSBhIHDDoWdpbmEgcHJpbmNpcGFsLCBxdWUKLy8gbMOqIG8gcXVlIGZvaSBjb21wYXJ0aWxoYWRvIGUgYWJyZSBhIHRlbGEgZGUgaW1wb3J0YXIgZW5jYXJ0ZS4KLy8gRWxlIG7Do28gZ3VhcmRhIGPDs3BpYSBkbyBhcGxpY2F0aXZvIG5lbSBpbnRlcmNlcHRhIG91dHJhIHJlcXVpc2nDp8Ojby4KdmFyIFNIQVJFRF9DQUNIRSA9ICJkZXNwZW5zYS1jb21wYXJ0aWxoYWRvLXYxIjsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbChzZWxmLnNraXBXYWl0aW5nKCkpOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiYWN0aXZhdGUiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC53YWl0VW50aWwoc2VsZi5jbGllbnRzLmNsYWltKCkpOwp9KTsKCmZ1bmN0aW9uIHNoYXJlZEtleShuYW1lKSB7CiAgcmV0dXJuIG5ldyBVUkwoIl9fc2hhcmVkLyIgKyBuYW1lLCBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZSkuaHJlZjsKfQoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJmZXRjaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciByZXF1ZXN0ID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxdWVzdC5tZXRob2QgIT09ICJQT1NUIikgcmV0dXJuOwogIHZhciB1cmw7CiAgdHJ5IHsgdXJsID0gbmV3IFVSTChyZXF1ZXN0LnVybCk7IH0gY2F0Y2ggKGUpIHsgcmV0dXJuOyB9CiAgaWYgKCEvXC9jb21wYXJ0aWxoYWRvJC8udGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIGV2ZW50LnJlc3BvbmRXaXRoKChhc3luYyBmdW5jdGlvbiAoKSB7CiAgICB2YXIgaG9tZSA9IG5ldyBVUkwoIi4uLz9jb21wYXJ0aWxoYWRvPTEiLCBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZSkuaHJlZjsKICAgIHRyeSB7CiAgICAgIHZhciBmb3JtID0gYXdhaXQgcmVxdWVzdC5mb3JtRGF0YSgpOwogICAgICB2YXIgdGl0bGUgPSBTdHJpbmcoZm9ybS5nZXQoInRpdGxlIikgfHwgIiIpOwogICAgICB2YXIgdGV4dCA9IFN0cmluZyhmb3JtLmdldCgidGV4dCIpIHx8ICIiKTsKICAgICAgdmFyIGxpbmsgPSBTdHJpbmcoZm9ybS5nZXQoInVybCIpIHx8ICIiKTsKICAgICAgdmFyIGZpbGVzID0gW107CiAgICAgIHZhciBlbnRyaWVzID0gZm9ybS5nZXRBbGwoImltYWdlbnMiKTsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBlbnRyaWVzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgdmFyIGVudHJ5ID0gZW50cmllc1tpXTsKICAgICAgICBpZiAoZW50cnkgJiYgdHlwZW9mIGVudHJ5ID09PSAib2JqZWN0IiAmJiBlbnRyeS5zaXplID4gMCAmJgogICAgICAgICAgICAvXmltYWdlXC8vLnRlc3QoZW50cnkudHlwZSB8fCAiIikpIHsKICAgICAgICAgIGZpbGVzLnB1c2goZW50cnkpOwogICAgICAgIH0KICAgICAgfQogICAgICBmaWxlcyA9IGZpbGVzLnNsaWNlKDAsIDEwKTsKICAgICAgdmFyIGNhY2hlID0gYXdhaXQgY2FjaGVzLm9wZW4oU0hBUkVEX0NBQ0hFKTsKICAgICAgdmFyIG1ldGEgPSB7IHRpdGxlOiB0aXRsZSwgdGV4dDogdGV4dCwgdXJsOiBsaW5rLCBmaWxlczogW10gfTsKICAgICAgZm9yICh2YXIgaiA9IDA7IGogPCBmaWxlcy5sZW5ndGg7IGorKykgewogICAgICAgIHZhciBmaWxlID0gZmlsZXNbal07CiAgICAgICAgbWV0YS5maWxlcy5wdXNoKHsKICAgICAgICAgIG5hbWU6IGZpbGUubmFtZSB8fCAoImNvbXBhcnRpbGhhZG8tIiArIChqICsgMSkgKyAiLmpwZyIpLAogICAgICAgICAgdHlwZTogZmlsZS50eXBlIHx8ICJpbWFnZS9qcGVnIiwKICAgICAgICAgIHNpemU6IGZpbGUuc2l6ZSB8fCAwCiAgICAgICAgfSk7CiAgICAgICAgYXdhaXQgY2FjaGUucHV0KHNoYXJlZEtleSgiZmlsZS0iICsgaiksIG5ldyBSZXNwb25zZShmaWxlLCB7CiAgICAgICAgICBoZWFkZXJzOiB7ICJDb250ZW50LVR5cGUiOiBmaWxlLnR5cGUgfHwgImltYWdlL2pwZWciIH0KICAgICAgICB9KSk7CiAgICAgIH0KICAgICAgYXdhaXQgY2FjaGUucHV0KHNoYXJlZEtleSgibWV0YSIpLCBuZXcgUmVzcG9uc2UoCiAgICAgICAgSlNPTi5zdHJpbmdpZnkobWV0YSksCiAgICAgICAgeyBoZWFkZXJzOiB7ICJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSB9KSk7CiAgICB9IGNhdGNoIChlKSB7CiAgICAgIC8vIFNlIGd1YXJkYXIgZmFsaGFyLCBhIHDDoWdpbmEgYWJyZSBpZ3VhbCBlIG9yaWVudGEgZW52aWFyIGEKICAgICAgLy8gaW1hZ2VtIHBlbG8gYm90w6NvIGRlIGltcG9ydGFyIGVuY2FydGUuCiAgICAgIGhvbWUgPSBuZXcgVVJMKCIuLi8/Y29tcGFydGlsaGFkbz1lcnJvIiwgc2VsZi5yZWdpc3RyYXRpb24uc2NvcGUpLmhyZWY7CiAgICB9CiAgICByZXR1cm4gUmVzcG9uc2UucmVkaXJlY3QoaG9tZSwgMzAzKTsKICB9KSgpKTsKfSk7Cg== (?compartilhado=1).
+      // pelo service worker em data:application/javascript;base64,Ly8gRGVzUEVOU0EhOiByZWNlYmUgbyBxdWUgw6kgY29tcGFydGlsaGFkbyBkbyBjZWx1bGFyIChXZWIgU2hhcmUKLy8gVGFyZ2V0KS4gRXN0ZSBzZXJ2aWNlIHdvcmtlciBmaWNhIGVtIGFzc2V0cy8sIGNvbSBlc2NvcG8gYXNzZXRzLywKLy8gc8OzIHBhcmEgaW50ZXJjZXB0YXIgbyBQT1NUIGRvIGNvbXBhcnRpbGhhbWVudG8gZW0KLy8gYXNzZXRzL2NvbXBhcnRpbGhhZG86IGd1YXJkYSBhcyBpbWFnZW5zICh2w6FyaW9zIHByaW50cyBkZSB1bWEgdmV6LAovLyBhdMOpIDEwLCBuYSBvcmRlbSBjb21wYXJ0aWxoYWRhKSBlIG8gbGluay90ZXh0byBubyBDYWNoZSBTdG9yYWdlCi8vIGRlc3RlIGFwYXJlbGhvIGUgcmVkaXJlY2lvbmEgcGFyYSBhIHDDoWdpbmEgcHJpbmNpcGFsLCBxdWUgbMOqIG8gcXVlCi8vIGZvaSBjb21wYXJ0aWxoYWRvIGUgYWJyZSBhIHRlbGEgZGUgaW1wb3J0YXIgZW5jYXJ0ZSwgY29tIG9zIHByaW50cwovLyBsaWRvcyBlbSBsb3RlLiBFbGUgbsOjbyBndWFyZGEgY8OzcGlhIGRvIGFwbGljYXRpdm8gbmVtIGludGVyY2VwdGEKLy8gb3V0cmEgcmVxdWlzacOnw6NvLgp2YXIgU0hBUkVEX0NBQ0hFID0gImRlc3BlbnNhLWNvbXBhcnRpbGhhZG8tdjEiOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKHNlbGYuc2tpcFdhaXRpbmcoKSk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJhY3RpdmF0ZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbChzZWxmLmNsaWVudHMuY2xhaW0oKSk7Cn0pOwoKZnVuY3Rpb24gc2hhcmVkS2V5KG5hbWUpIHsKICByZXR1cm4gbmV3IFVSTCgiX19zaGFyZWQvIiArIG5hbWUsIHNlbGYucmVnaXN0cmF0aW9uLnNjb3BlKS5ocmVmOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcXVlc3QgPSBldmVudC5yZXF1ZXN0OwogIGlmIChyZXF1ZXN0Lm1ldGhvZCAhPT0gIlBPU1QiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcXVlc3QudXJsKTsgfSBjYXRjaCAoZSkgeyByZXR1cm47IH0KICBpZiAoIS9cL2NvbXBhcnRpbGhhZG8kLy50ZXN0KHVybC5wYXRobmFtZSkpIHJldHVybjsKCiAgZXZlbnQucmVzcG9uZFdpdGgoKGFzeW5jIGZ1bmN0aW9uICgpIHsKICAgIHZhciBob21lID0gbmV3IFVSTCgiLi4vP2NvbXBhcnRpbGhhZG89MSIsIHNlbGYucmVnaXN0cmF0aW9uLnNjb3BlKS5ocmVmOwogICAgdHJ5IHsKICAgICAgdmFyIGZvcm0gPSBhd2FpdCByZXF1ZXN0LmZvcm1EYXRhKCk7CiAgICAgIHZhciB0aXRsZSA9IFN0cmluZyhmb3JtLmdldCgidGl0bGUiKSB8fCAiIik7CiAgICAgIHZhciB0ZXh0ID0gU3RyaW5nKGZvcm0uZ2V0KCJ0ZXh0IikgfHwgIiIpOwogICAgICB2YXIgbGluayA9IFN0cmluZyhmb3JtLmdldCgidXJsIikgfHwgIiIpOwogICAgICB2YXIgZmlsZXMgPSBbXTsKICAgICAgdmFyIGVudHJpZXMgPSBmb3JtLmdldEFsbCgiaW1hZ2VucyIpOwogICAgICBmb3IgKHZhciBpID0gMDsgaSA8IGVudHJpZXMubGVuZ3RoOyBpKyspIHsKICAgICAgICB2YXIgZW50cnkgPSBlbnRyaWVzW2ldOwogICAgICAgIGlmIChlbnRyeSAmJiB0eXBlb2YgZW50cnkgPT09ICJvYmplY3QiICYmIGVudHJ5LnNpemUgPiAwICYmCiAgICAgICAgICAgIC9eaW1hZ2VcLy8udGVzdChlbnRyeS50eXBlIHx8ICIiKSkgewogICAgICAgICAgZmlsZXMucHVzaChlbnRyeSk7CiAgICAgICAgfQogICAgICB9CiAgICAgIHZhciBpZ25vcmVkID0gTWF0aC5tYXgoMCwgZmlsZXMubGVuZ3RoIC0gMTApOwogICAgICBmaWxlcyA9IGZpbGVzLnNsaWNlKDAsIDEwKTsKICAgICAgdmFyIGNhY2hlID0gYXdhaXQgY2FjaGVzLm9wZW4oU0hBUkVEX0NBQ0hFKTsKICAgICAgLy8gQXBhZ2EgbyBjb21wYXJ0aWxoYW1lbnRvIGFudGVyaW9yIGFudGVzIGRlIGd1YXJkYXIgbyBub3ZvOgogICAgICAvLyBwcmludCBhbnRpZ28gbsOjbyBmaWNhIG5vIGFwYXJlbGhvIG5lbSBtaXN0dXJhIGNvbSBvIGxvdGUuCiAgICAgIHZhciBvbGRLZXlzID0gYXdhaXQgY2FjaGUua2V5cygpOwogICAgICBmb3IgKHZhciBrID0gMDsgayA8IG9sZEtleXMubGVuZ3RoOyBrKyspIHsKICAgICAgICBhd2FpdCBjYWNoZS5kZWxldGUob2xkS2V5c1trXSk7CiAgICAgIH0KICAgICAgdmFyIG1ldGEgPSB7CiAgICAgICAgdGl0bGU6IHRpdGxlLCB0ZXh0OiB0ZXh0LCB1cmw6IGxpbmssIGZpbGVzOiBbXSwKICAgICAgICBpZ25vcmVkOiBpZ25vcmVkCiAgICAgIH07CiAgICAgIGZvciAodmFyIGogPSAwOyBqIDwgZmlsZXMubGVuZ3RoOyBqKyspIHsKICAgICAgICB2YXIgZmlsZSA9IGZpbGVzW2pdOwogICAgICAgIG1ldGEuZmlsZXMucHVzaCh7CiAgICAgICAgICBuYW1lOiBmaWxlLm5hbWUgfHwgKCJjb21wYXJ0aWxoYWRvLSIgKyAoaiArIDEpICsgIi5qcGciKSwKICAgICAgICAgIHR5cGU6IGZpbGUudHlwZSB8fCAiaW1hZ2UvanBlZyIsCiAgICAgICAgICBzaXplOiBmaWxlLnNpemUgfHwgMAogICAgICAgIH0pOwogICAgICAgIGF3YWl0IGNhY2hlLnB1dChzaGFyZWRLZXkoImZpbGUtIiArIGopLCBuZXcgUmVzcG9uc2UoZmlsZSwgewogICAgICAgICAgaGVhZGVyczogeyAiQ29udGVudC1UeXBlIjogZmlsZS50eXBlIHx8ICJpbWFnZS9qcGVnIiB9CiAgICAgICAgfSkpOwogICAgICB9CiAgICAgIGF3YWl0IGNhY2hlLnB1dChzaGFyZWRLZXkoIm1ldGEiKSwgbmV3IFJlc3BvbnNlKAogICAgICAgIEpTT04uc3RyaW5naWZ5KG1ldGEpLAogICAgICAgIHsgaGVhZGVyczogeyAiQ29udGVudC1UeXBlIjogImFwcGxpY2F0aW9uL2pzb24iIH0gfSkpOwogICAgfSBjYXRjaCAoZSkgewogICAgICAvLyBTZSBndWFyZGFyIGZhbGhhciwgYSBww6FnaW5hIGFicmUgaWd1YWwgZSBvcmllbnRhIGVudmlhciBhCiAgICAgIC8vIGltYWdlbSBwZWxvIGJvdMOjbyBkZSBpbXBvcnRhciBlbmNhcnRlLgogICAgICBob21lID0gbmV3IFVSTCgiLi4vP2NvbXBhcnRpbGhhZG89ZXJybyIsIHNlbGYucmVnaXN0cmF0aW9uLnNjb3BlKS5ocmVmOwogICAgfQogICAgcmV0dXJuIFJlc3BvbnNlLnJlZGlyZWN0KGhvbWUsIDMwMyk7CiAgfSkoKSk7Cn0pOwo= (?compartilhado=1).
       function extractSharedInstagramUrl(text) {
         // Mesma extração segura do campo de colar link: URL
         // completa até a barra final, removendo só o ?igsh=…
@@ -7309,7 +7355,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           if (sharedData.files.length) {
             openEncarte();
             if (encarteOverlay.hidden) return;
-            handleEncarteFiles(sharedData.files);
+            // Vários prints compartilhados de uma vez entram em
+            // lote, na ordem compartilhada.
+            handleEncarteFiles(sharedData.files,
+              sharedData.meta.ignored);
             return;
           }
           var link = extractSharedInstagramUrl(sharedData.meta.url) ||
@@ -7393,14 +7442,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. A conferência é feita no servidor, então esse acesso precisa de internet e nenhuma senha fica guardada no código do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
           keys: "desenvolvedor senha dono acesso gratis servidor internet verificar" },
         { q: "Como importo o encarte de um supermercado?",
-          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”. Na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF, as imagens salvas ou o print de um Story, ou colar o link do post ou do Reel do encarte no Instagram. As páginas, imagens e fotos da publicação são lidas rapidamente pela internet, em lotes, junto da legenda do Instagram quando houver; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). A validade das promoções é procurada na imagem do encarte e no texto da legenda, inclusive em expressões como “válido hoje e amanhã”, “somente neste fim de semana” ou “ofertas de sexta a domingo”, calculadas a partir do dia atual. Ao adicionar os produtos, o mercado de destino ganha o selo “Ofertas até” com a data final, por exemplo “Ofertas até 22/12”; passe o mouse, toque ou foque no selo para ver o período e o texto original da validade. Se a data já passou, o selo fica vermelho com “Atenção: encarte vencido em 22/12”, e antes de adicionar a tela avisa que os preços podem estar antigos e pede confirmação para continuar ou cancelar. Ao importar com validade, o aplicativo pede permissão de notificação: um dia antes de terminar, ao abrir o aplicativo, aparece um aviso na tela e, se você permitiu, uma notificação na barra de notificações do celular, uma vez por mercado e validade. A validade também fica guardada no histórico de compras, mostrando de qual encarte veio a compra de cada mercado. Se a leitura trouxer o logo do mercado, ou a imagem da primeira página ou da publicação, acima da lista de produtos aparece a oferta de usar essa imagem como ícone/logo do mercado de destino: confira a imagem, toque em “Usar como ícone” para confirmar, em “Escolher outra imagem” para trocar ou em “Não usar” para manter como está; o ícone só muda ao adicionar os produtos e já aparece no cabeçalho do mercado. Enviar o mesmo arquivo de novo abre na hora os produtos e a validade da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos ou o mesmo link são reenviados, sem selecionar nem colar de novo. Links de Stories não podem ser lidos: tire um print e envie a imagem. Link compartilhado ou colado com ?igsh= é limpo até a barra final, removendo só o parâmetro de rastreamento e sem cortar o código da publicação. As imagens da publicação são baixadas no seu celular; se esse download for bloqueado (CORS), mas a legenda vier, a leitura não para nem mostra erro: produtos, preços e validade são lidos só pela legenda. O aviso vermelho de bloqueio só aparece se nem as imagens nem a legenda vierem, com o status no final da mensagem (por exemplo, Status 429 ou Legenda não encontrada); nesse caso, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Confira sempre, porque letra pequena pode ser lida com erro.",
-          keys: "encarte instagram link post reel legenda stories print publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco validade promocao promocoes ofertas ate vencido vermelho alerta datas inicio fim encerrada hoje amanha fim de semana relativa logo icone primeira pagina compartilhar igsh rastreamento codigo cortado nao consegui baixar imagens legenda sozinha bloqueado cors status http 429 diagnostico legenda nao encontrada celular download" },
+          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”. Na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF, as imagens salvas ou o print de um Story, ou colar o link do post ou do Reel do encarte no Instagram. As páginas, imagens e fotos da publicação são lidas rapidamente pela internet, em lotes, junto da legenda do Instagram quando houver; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). A validade das promoções é procurada na imagem do encarte e no texto da legenda, inclusive em expressões como “válido hoje e amanhã”, “somente neste fim de semana” ou “ofertas de sexta a domingo”, calculadas a partir do dia atual. Ao adicionar os produtos, o mercado de destino ganha o selo “Ofertas até” com a data final, por exemplo “Ofertas até 22/12”; passe o mouse, toque ou foque no selo para ver o período e o texto original da validade. Se a data já passou, o selo fica vermelho com “Atenção: encarte vencido em 22/12”, e antes de adicionar a tela avisa que os preços podem estar antigos e pede confirmação para continuar ou cancelar. Ao importar com validade, o aplicativo pede permissão de notificação: um dia antes de terminar, ao abrir o aplicativo, aparece um aviso na tela e, se você permitiu, uma notificação na barra de notificações do celular, uma vez por mercado e validade. A validade também fica guardada no histórico de compras, mostrando de qual encarte veio a compra de cada mercado. Se a leitura trouxer o logo do mercado, ou a imagem da primeira página ou da publicação, acima da lista de produtos aparece a oferta de usar essa imagem como ícone/logo do mercado de destino: confira a imagem, toque em “Usar como ícone” para confirmar, em “Escolher outra imagem” para trocar ou em “Não usar” para manter como está; o ícone só muda ao adicionar os produtos e já aparece no cabeçalho do mercado. Enviar o mesmo arquivo de novo abre na hora os produtos e a validade da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos ou o mesmo link são reenviados, sem selecionar nem colar de novo. Links de Stories não podem ser lidos: tire um print e envie a imagem. Link compartilhado ou colado com ?igsh= é limpo até a barra final, removendo só o parâmetro de rastreamento e sem cortar o código da publicação. As imagens da publicação são baixadas no seu celular; se esse download for bloqueado (CORS), mas a legenda vier, a leitura não para nem mostra erro: produtos, preços e validade são lidos só pela legenda. O aviso vermelho de bloqueio só aparece se nem as imagens nem a legenda vierem, com o status no final da mensagem (por exemplo, Status 429 ou Legenda não encontrada); nesse caso, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Encarte em carrossel, com várias páginas: pelo link, importe uma página por vez, como diz a dica acima do campo do link; ou selecione vários prints de uma vez na galeria, ou compartilhe vários prints de uma vez para a DesPENSA! instalada, até 10, lidos em lote. Ao tocar em “Adicionar selecionados à lista”, os produtos lidos, a prévia e os campos são limpos na hora, e a tela fica pronta para importar a próxima página sem misturar com os itens anteriores. Confira sempre, porque letra pequena pode ser lida com erro.",
+          keys: "encarte instagram link post reel legenda stories print publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco validade promocao promocoes ofertas ate vencido vermelho alerta datas inicio fim encerrada hoje amanha fim de semana relativa logo icone primeira pagina compartilhar igsh rastreamento codigo cortado nao consegui baixar imagens legenda sozinha bloqueado cors status http 429 diagnostico legenda nao encontrada celular download carrossel varias paginas pagina por vez varios prints lote galeria compartilhar limpar proxima pagina colorido nitido" },
         { q: "Posso ler o encarte de um Story do Instagram?",
           a: "Link de Story não pode ser lido: o Instagram bloqueia esse tipo de link, e na tela de importar encarte fica o aviso “Links de Stories não podem ser lidos. Tire um print e envie a imagem.” Tire um print do Story e envie em “Enviar PDF ou imagem do encarte”, ou, com a versão web instalada no celular, compartilhe o print direto para a DesPENSA!. Post e Reel funcionam pelo link: cole o endereço da publicação, com /p/ ou /reel/, e o aplicativo lê as imagens e a legenda, incluindo a validade das promoções escrita nela, como “válido hoje e amanhã” ou “somente neste fim de semana”.",
           keys: "stories story instagram print link bloqueado reel post legenda compartilhar imagem encarte validade" },
         { q: "Como compartilho um print ou link do Instagram para a DesPENSA!?",
-          a: "Com a versão web instalada no celular, abra o Instagram, toque em compartilhar no post, no Reel ou no print e escolha a DesPENSA! na lista de aplicativos. Ela abre já na tela de importar encarte: o print é lido como imagem do encarte e o link do post ou do Reel é lido com as imagens e a legenda da publicação, com o ?igsh= do compartilhamento removido sem cortar o código; se as imagens não vierem, mas a legenda vier, produtos, preços e validade são lidos só pela legenda. Se a DesPENSA! não aparecer na lista, abra a versão web no Chrome e instale o aplicativo pela opção de instalar do navegador; enquanto isso, salve o print e envie em “Importar encarte”, no menu de três pontinhos, ou cole o link do post ou do Reel na mesma tela. Link de Story continua sem leitura: compartilhe ou envie o print.",
-          keys: "compartilhar instagram print link enviar despensa instalar web share target receber imagem reel post stories igsh rastreamento codigo legenda sozinha nao consegui baixar imagens" },
+          a: "Com a versão web instalada no celular, abra o Instagram, toque em compartilhar no post, no Reel ou no print e escolha a DesPENSA! na lista de aplicativos. Dá para compartilhar vários prints de uma vez (até 10), por exemplo os prints de todas as páginas de um carrossel: eles são lidos em lote, na ordem compartilhada. Ela abre já na tela de importar encarte: os prints são lidos como imagens do encarte e o link do post ou do Reel é lido com as imagens e a legenda da publicação, com o ?igsh= do compartilhamento removido sem cortar o código; se as imagens não vierem, mas a legenda vier, produtos, preços e validade são lidos só pela legenda. Se a DesPENSA! não aparecer na lista, abra a versão web no Chrome e instale o aplicativo pela opção de instalar do navegador; enquanto isso, salve o print e envie em “Importar encarte”, no menu de três pontinhos, ou cole o link do post ou do Reel na mesma tela. Link de Story continua sem leitura: compartilhe ou envie o print.",
+          keys: "compartilhar instagram print prints varios lote carrossel paginas link enviar despensa instalar web share target receber imagem reel post stories igsh rastreamento codigo legenda sozinha nao consegui baixar imagens" },
+        { q: "Como importo um encarte com várias páginas (carrossel)?",
+          a: "Tem dois jeitos. Pelo link do Instagram, importe uma página por vez: cole o link do post, adicione os itens desejados e, ao tocar em “Adicionar selecionados à lista”, a tela limpa os produtos lidos, a prévia e os campos, ficando pronta para a próxima página; deslize para a próxima página no Instagram e importe novamente. Se você já tirou print de todas as páginas, selecione vários prints de uma vez na galeria em “Enviar PDF ou imagem do encarte”, ou compartilhe vários prints de uma vez para a DesPENSA! instalada: até 10 prints são lidos em lote, na ordem escolhida, e os produtos de todas as páginas aparecem juntos para marcar. As imagens são enviadas coloridas e nítidas, para os selos de preço e os produtos das linhas de baixo serem lidos também.",
+          keys: "carrossel varias paginas pagina por vez deslizar proxima pagina varios prints lote galeria compartilhar selecionar muitos encarte limpar tela depois adicionar pronta" },
         { q: "Como comparo preços entre mercados?",
           a: "Toque em “Comparar mercados”, logo abaixo do total geral, na tela principal. O aplicativo cruza os itens lançados com preço em todos os mercados e agrupa produtos com nomes iguais ou parecidos, ignorando acentos, maiúsculas, singular e plural e pequenas variações, como “Arroz branco” num mercado e “arroz branco tipo 1” em outro. Quilo compara com grama pelo preço do quilo, e litro compara com ml pelo preço do litro. A tela mostra o total de cada mercado só nos produtos comparados, usando a maior quantidade lançada de cada produto para a conta ser justa, e a lista de cada produto com o preço em cada mercado. O selo verde “Mais barato” marca onde cada produto está mais barato, e “Menor total” marca o mercado com o menor total quando ele tem todos os produtos comparados. Item sem preço e produto que está em um mercado só ficam fora da comparação, e a tela avisa quais são. Para limpar as listas ficando só com o melhor preço de cada produto, toque em “Ficar apenas com os mais baratos” e confirme tocando de novo: os itens mais caros dos produtos comparados são removidos das listas, os mais baratos ficam, inclusive em caso de empate, e os itens que não entraram na comparação não são mexidos.",
           keys: "comparar mercados comparacao precos mais barato selo verde menor total ficar apenas baratos cruzar mesmo produto diferenca economia" },
@@ -9216,7 +9268,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             // fica em assets/, com escopo assets/, só para receber
             // print ou link compartilhado do celular. Se não
             // registrar, a página funciona igual sem ele.
-            navigator.serviceWorker.register("data:application/javascript;base64,Ly8gRGVzUEVOU0EhIDQuNDogcmVjZWJlIG8gcXVlIMOpIGNvbXBhcnRpbGhhZG8gZG8gY2VsdWxhciAoV2ViIFNoYXJlCi8vIFRhcmdldCkuIEVzdGUgc2VydmljZSB3b3JrZXIgZmljYSBlbSBhc3NldHMvLCBjb20gZXNjb3BvIGFzc2V0cy8sCi8vIHPDsyBwYXJhIGludGVyY2VwdGFyIG8gUE9TVCBkbyBjb21wYXJ0aWxoYW1lbnRvIGVtCi8vIGFzc2V0cy9jb21wYXJ0aWxoYWRvOiBndWFyZGEgYXMgaW1hZ2VucyBlIG8gbGluay90ZXh0byBubyBDYWNoZQovLyBTdG9yYWdlIGRlc3RlIGFwYXJlbGhvIGUgcmVkaXJlY2lvbmEgcGFyYSBhIHDDoWdpbmEgcHJpbmNpcGFsLCBxdWUKLy8gbMOqIG8gcXVlIGZvaSBjb21wYXJ0aWxoYWRvIGUgYWJyZSBhIHRlbGEgZGUgaW1wb3J0YXIgZW5jYXJ0ZS4KLy8gRWxlIG7Do28gZ3VhcmRhIGPDs3BpYSBkbyBhcGxpY2F0aXZvIG5lbSBpbnRlcmNlcHRhIG91dHJhIHJlcXVpc2nDp8Ojby4KdmFyIFNIQVJFRF9DQUNIRSA9ICJkZXNwZW5zYS1jb21wYXJ0aWxoYWRvLXYxIjsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiaW5zdGFsbCIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbChzZWxmLnNraXBXYWl0aW5nKCkpOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiYWN0aXZhdGUiLCBmdW5jdGlvbiAoZXZlbnQpIHsKICBldmVudC53YWl0VW50aWwoc2VsZi5jbGllbnRzLmNsYWltKCkpOwp9KTsKCmZ1bmN0aW9uIHNoYXJlZEtleShuYW1lKSB7CiAgcmV0dXJuIG5ldyBVUkwoIl9fc2hhcmVkLyIgKyBuYW1lLCBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZSkuaHJlZjsKfQoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJmZXRjaCIsIGZ1bmN0aW9uIChldmVudCkgewogIHZhciByZXF1ZXN0ID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxdWVzdC5tZXRob2QgIT09ICJQT1NUIikgcmV0dXJuOwogIHZhciB1cmw7CiAgdHJ5IHsgdXJsID0gbmV3IFVSTChyZXF1ZXN0LnVybCk7IH0gY2F0Y2ggKGUpIHsgcmV0dXJuOyB9CiAgaWYgKCEvXC9jb21wYXJ0aWxoYWRvJC8udGVzdCh1cmwucGF0aG5hbWUpKSByZXR1cm47CgogIGV2ZW50LnJlc3BvbmRXaXRoKChhc3luYyBmdW5jdGlvbiAoKSB7CiAgICB2YXIgaG9tZSA9IG5ldyBVUkwoIi4uLz9jb21wYXJ0aWxoYWRvPTEiLCBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZSkuaHJlZjsKICAgIHRyeSB7CiAgICAgIHZhciBmb3JtID0gYXdhaXQgcmVxdWVzdC5mb3JtRGF0YSgpOwogICAgICB2YXIgdGl0bGUgPSBTdHJpbmcoZm9ybS5nZXQoInRpdGxlIikgfHwgIiIpOwogICAgICB2YXIgdGV4dCA9IFN0cmluZyhmb3JtLmdldCgidGV4dCIpIHx8ICIiKTsKICAgICAgdmFyIGxpbmsgPSBTdHJpbmcoZm9ybS5nZXQoInVybCIpIHx8ICIiKTsKICAgICAgdmFyIGZpbGVzID0gW107CiAgICAgIHZhciBlbnRyaWVzID0gZm9ybS5nZXRBbGwoImltYWdlbnMiKTsKICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBlbnRyaWVzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgdmFyIGVudHJ5ID0gZW50cmllc1tpXTsKICAgICAgICBpZiAoZW50cnkgJiYgdHlwZW9mIGVudHJ5ID09PSAib2JqZWN0IiAmJiBlbnRyeS5zaXplID4gMCAmJgogICAgICAgICAgICAvXmltYWdlXC8vLnRlc3QoZW50cnkudHlwZSB8fCAiIikpIHsKICAgICAgICAgIGZpbGVzLnB1c2goZW50cnkpOwogICAgICAgIH0KICAgICAgfQogICAgICBmaWxlcyA9IGZpbGVzLnNsaWNlKDAsIDEwKTsKICAgICAgdmFyIGNhY2hlID0gYXdhaXQgY2FjaGVzLm9wZW4oU0hBUkVEX0NBQ0hFKTsKICAgICAgdmFyIG1ldGEgPSB7IHRpdGxlOiB0aXRsZSwgdGV4dDogdGV4dCwgdXJsOiBsaW5rLCBmaWxlczogW10gfTsKICAgICAgZm9yICh2YXIgaiA9IDA7IGogPCBmaWxlcy5sZW5ndGg7IGorKykgewogICAgICAgIHZhciBmaWxlID0gZmlsZXNbal07CiAgICAgICAgbWV0YS5maWxlcy5wdXNoKHsKICAgICAgICAgIG5hbWU6IGZpbGUubmFtZSB8fCAoImNvbXBhcnRpbGhhZG8tIiArIChqICsgMSkgKyAiLmpwZyIpLAogICAgICAgICAgdHlwZTogZmlsZS50eXBlIHx8ICJpbWFnZS9qcGVnIiwKICAgICAgICAgIHNpemU6IGZpbGUuc2l6ZSB8fCAwCiAgICAgICAgfSk7CiAgICAgICAgYXdhaXQgY2FjaGUucHV0KHNoYXJlZEtleSgiZmlsZS0iICsgaiksIG5ldyBSZXNwb25zZShmaWxlLCB7CiAgICAgICAgICBoZWFkZXJzOiB7ICJDb250ZW50LVR5cGUiOiBmaWxlLnR5cGUgfHwgImltYWdlL2pwZWciIH0KICAgICAgICB9KSk7CiAgICAgIH0KICAgICAgYXdhaXQgY2FjaGUucHV0KHNoYXJlZEtleSgibWV0YSIpLCBuZXcgUmVzcG9uc2UoCiAgICAgICAgSlNPTi5zdHJpbmdpZnkobWV0YSksCiAgICAgICAgeyBoZWFkZXJzOiB7ICJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSB9KSk7CiAgICB9IGNhdGNoIChlKSB7CiAgICAgIC8vIFNlIGd1YXJkYXIgZmFsaGFyLCBhIHDDoWdpbmEgYWJyZSBpZ3VhbCBlIG9yaWVudGEgZW52aWFyIGEKICAgICAgLy8gaW1hZ2VtIHBlbG8gYm90w6NvIGRlIGltcG9ydGFyIGVuY2FydGUuCiAgICAgIGhvbWUgPSBuZXcgVVJMKCIuLi8/Y29tcGFydGlsaGFkbz1lcnJvIiwgc2VsZi5yZWdpc3RyYXRpb24uc2NvcGUpLmhyZWY7CiAgICB9CiAgICByZXR1cm4gUmVzcG9uc2UucmVkaXJlY3QoaG9tZSwgMzAzKTsKICB9KSgpKTsKfSk7Cg==", {
+            navigator.serviceWorker.register("data:application/javascript;base64,Ly8gRGVzUEVOU0EhOiByZWNlYmUgbyBxdWUgw6kgY29tcGFydGlsaGFkbyBkbyBjZWx1bGFyIChXZWIgU2hhcmUKLy8gVGFyZ2V0KS4gRXN0ZSBzZXJ2aWNlIHdvcmtlciBmaWNhIGVtIGFzc2V0cy8sIGNvbSBlc2NvcG8gYXNzZXRzLywKLy8gc8OzIHBhcmEgaW50ZXJjZXB0YXIgbyBQT1NUIGRvIGNvbXBhcnRpbGhhbWVudG8gZW0KLy8gYXNzZXRzL2NvbXBhcnRpbGhhZG86IGd1YXJkYSBhcyBpbWFnZW5zICh2w6FyaW9zIHByaW50cyBkZSB1bWEgdmV6LAovLyBhdMOpIDEwLCBuYSBvcmRlbSBjb21wYXJ0aWxoYWRhKSBlIG8gbGluay90ZXh0byBubyBDYWNoZSBTdG9yYWdlCi8vIGRlc3RlIGFwYXJlbGhvIGUgcmVkaXJlY2lvbmEgcGFyYSBhIHDDoWdpbmEgcHJpbmNpcGFsLCBxdWUgbMOqIG8gcXVlCi8vIGZvaSBjb21wYXJ0aWxoYWRvIGUgYWJyZSBhIHRlbGEgZGUgaW1wb3J0YXIgZW5jYXJ0ZSwgY29tIG9zIHByaW50cwovLyBsaWRvcyBlbSBsb3RlLiBFbGUgbsOjbyBndWFyZGEgY8OzcGlhIGRvIGFwbGljYXRpdm8gbmVtIGludGVyY2VwdGEKLy8gb3V0cmEgcmVxdWlzacOnw6NvLgp2YXIgU0hBUkVEX0NBQ0hFID0gImRlc3BlbnNhLWNvbXBhcnRpbGhhZG8tdjEiOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKHNlbGYuc2tpcFdhaXRpbmcoKSk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJhY3RpdmF0ZSIsIGZ1bmN0aW9uIChldmVudCkgewogIGV2ZW50LndhaXRVbnRpbChzZWxmLmNsaWVudHMuY2xhaW0oKSk7Cn0pOwoKZnVuY3Rpb24gc2hhcmVkS2V5KG5hbWUpIHsKICByZXR1cm4gbmV3IFVSTCgiX19zaGFyZWQvIiArIG5hbWUsIHNlbGYucmVnaXN0cmF0aW9uLnNjb3BlKS5ocmVmOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcXVlc3QgPSBldmVudC5yZXF1ZXN0OwogIGlmIChyZXF1ZXN0Lm1ldGhvZCAhPT0gIlBPU1QiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcXVlc3QudXJsKTsgfSBjYXRjaCAoZSkgeyByZXR1cm47IH0KICBpZiAoIS9cL2NvbXBhcnRpbGhhZG8kLy50ZXN0KHVybC5wYXRobmFtZSkpIHJldHVybjsKCiAgZXZlbnQucmVzcG9uZFdpdGgoKGFzeW5jIGZ1bmN0aW9uICgpIHsKICAgIHZhciBob21lID0gbmV3IFVSTCgiLi4vP2NvbXBhcnRpbGhhZG89MSIsIHNlbGYucmVnaXN0cmF0aW9uLnNjb3BlKS5ocmVmOwogICAgdHJ5IHsKICAgICAgdmFyIGZvcm0gPSBhd2FpdCByZXF1ZXN0LmZvcm1EYXRhKCk7CiAgICAgIHZhciB0aXRsZSA9IFN0cmluZyhmb3JtLmdldCgidGl0bGUiKSB8fCAiIik7CiAgICAgIHZhciB0ZXh0ID0gU3RyaW5nKGZvcm0uZ2V0KCJ0ZXh0IikgfHwgIiIpOwogICAgICB2YXIgbGluayA9IFN0cmluZyhmb3JtLmdldCgidXJsIikgfHwgIiIpOwogICAgICB2YXIgZmlsZXMgPSBbXTsKICAgICAgdmFyIGVudHJpZXMgPSBmb3JtLmdldEFsbCgiaW1hZ2VucyIpOwogICAgICBmb3IgKHZhciBpID0gMDsgaSA8IGVudHJpZXMubGVuZ3RoOyBpKyspIHsKICAgICAgICB2YXIgZW50cnkgPSBlbnRyaWVzW2ldOwogICAgICAgIGlmIChlbnRyeSAmJiB0eXBlb2YgZW50cnkgPT09ICJvYmplY3QiICYmIGVudHJ5LnNpemUgPiAwICYmCiAgICAgICAgICAgIC9eaW1hZ2VcLy8udGVzdChlbnRyeS50eXBlIHx8ICIiKSkgewogICAgICAgICAgZmlsZXMucHVzaChlbnRyeSk7CiAgICAgICAgfQogICAgICB9CiAgICAgIHZhciBpZ25vcmVkID0gTWF0aC5tYXgoMCwgZmlsZXMubGVuZ3RoIC0gMTApOwogICAgICBmaWxlcyA9IGZpbGVzLnNsaWNlKDAsIDEwKTsKICAgICAgdmFyIGNhY2hlID0gYXdhaXQgY2FjaGVzLm9wZW4oU0hBUkVEX0NBQ0hFKTsKICAgICAgLy8gQXBhZ2EgbyBjb21wYXJ0aWxoYW1lbnRvIGFudGVyaW9yIGFudGVzIGRlIGd1YXJkYXIgbyBub3ZvOgogICAgICAvLyBwcmludCBhbnRpZ28gbsOjbyBmaWNhIG5vIGFwYXJlbGhvIG5lbSBtaXN0dXJhIGNvbSBvIGxvdGUuCiAgICAgIHZhciBvbGRLZXlzID0gYXdhaXQgY2FjaGUua2V5cygpOwogICAgICBmb3IgKHZhciBrID0gMDsgayA8IG9sZEtleXMubGVuZ3RoOyBrKyspIHsKICAgICAgICBhd2FpdCBjYWNoZS5kZWxldGUob2xkS2V5c1trXSk7CiAgICAgIH0KICAgICAgdmFyIG1ldGEgPSB7CiAgICAgICAgdGl0bGU6IHRpdGxlLCB0ZXh0OiB0ZXh0LCB1cmw6IGxpbmssIGZpbGVzOiBbXSwKICAgICAgICBpZ25vcmVkOiBpZ25vcmVkCiAgICAgIH07CiAgICAgIGZvciAodmFyIGogPSAwOyBqIDwgZmlsZXMubGVuZ3RoOyBqKyspIHsKICAgICAgICB2YXIgZmlsZSA9IGZpbGVzW2pdOwogICAgICAgIG1ldGEuZmlsZXMucHVzaCh7CiAgICAgICAgICBuYW1lOiBmaWxlLm5hbWUgfHwgKCJjb21wYXJ0aWxoYWRvLSIgKyAoaiArIDEpICsgIi5qcGciKSwKICAgICAgICAgIHR5cGU6IGZpbGUudHlwZSB8fCAiaW1hZ2UvanBlZyIsCiAgICAgICAgICBzaXplOiBmaWxlLnNpemUgfHwgMAogICAgICAgIH0pOwogICAgICAgIGF3YWl0IGNhY2hlLnB1dChzaGFyZWRLZXkoImZpbGUtIiArIGopLCBuZXcgUmVzcG9uc2UoZmlsZSwgewogICAgICAgICAgaGVhZGVyczogeyAiQ29udGVudC1UeXBlIjogZmlsZS50eXBlIHx8ICJpbWFnZS9qcGVnIiB9CiAgICAgICAgfSkpOwogICAgICB9CiAgICAgIGF3YWl0IGNhY2hlLnB1dChzaGFyZWRLZXkoIm1ldGEiKSwgbmV3IFJlc3BvbnNlKAogICAgICAgIEpTT04uc3RyaW5naWZ5KG1ldGEpLAogICAgICAgIHsgaGVhZGVyczogeyAiQ29udGVudC1UeXBlIjogImFwcGxpY2F0aW9uL2pzb24iIH0gfSkpOwogICAgfSBjYXRjaCAoZSkgewogICAgICAvLyBTZSBndWFyZGFyIGZhbGhhciwgYSBww6FnaW5hIGFicmUgaWd1YWwgZSBvcmllbnRhIGVudmlhciBhCiAgICAgIC8vIGltYWdlbSBwZWxvIGJvdMOjbyBkZSBpbXBvcnRhciBlbmNhcnRlLgogICAgICBob21lID0gbmV3IFVSTCgiLi4vP2NvbXBhcnRpbGhhZG89ZXJybyIsIHNlbGYucmVnaXN0cmF0aW9uLnNjb3BlKS5ocmVmOwogICAgfQogICAgcmV0dXJuIFJlc3BvbnNlLnJlZGlyZWN0KGhvbWUsIDMwMyk7CiAgfSkoKSk7Cn0pOwo=", {
               scope: "assets/"
             }).catch(function () { /* sem share target aqui */ });
           });
@@ -9236,6 +9288,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // novidades voltam na próxima abertura. O botão "Ver atualizações",
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
+        {
+          version: "2026-12-18.37",
+          date: "18/12/2026",
+          title: "DesPENSA!: encarte em carrossel e prints em lote",
+          topics: [
+            { title: "Dica do carrossel", text: "acima do campo do link do Instagram, uma dica lembra: encarte com várias páginas se importa uma página por vez, adicionando os itens, deslizando para a próxima página e importando de novo." },
+            { title: "Imagem colorida e mais nítida", text: "as imagens do encarte agora vão coloridas, maiores e com mais qualidade para a leitura, sem escala de cinza, para os selos de preço e os produtos das linhas de baixo serem lidos também." },
+            { title: "Vários prints em lote", text: "selecione vários prints de uma vez na galeria, ou compartilhe vários prints de uma vez para a DesPENSA! instalada: até 10 prints são lidos em lote, na ordem escolhida." },
+            { title: "Tela limpa após adicionar", text: "ao tocar em “Adicionar selecionados à lista”, os produtos lidos, a prévia e os campos são limpos na hora, e a tela fica pronta para importar a próxima página sem misturar com os itens anteriores." }
+          ]
+        },
         {
           version: "2026-12-18.36",
           date: "18/12/2026",
@@ -9726,7 +9789,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "4.7";
+      var APP_VERSION = "4.8";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
