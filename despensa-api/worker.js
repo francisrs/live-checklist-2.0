@@ -73,7 +73,6 @@ const TIPOS_EXCLUIDOS = {
     "debit_card",
     "prepaid_card",
     "ticket",
-    "account_money",
     "digital_currency",
     "digital_wallet",
     "voucher_card",
@@ -85,7 +84,6 @@ const TIPOS_EXCLUIDOS = {
     "debit_card",
     "prepaid_card",
     "bank_transfer",
-    "account_money",
     "digital_currency",
     "digital_wallet",
     "voucher_card",
@@ -97,7 +95,6 @@ const TIPOS_EXCLUIDOS = {
     "prepaid_card",
     "ticket",
     "bank_transfer",
-    "account_money",
     "digital_currency",
     "digital_wallet",
     "voucher_card",
@@ -534,6 +531,14 @@ function metodoDoPagamento(pagamento) {
   }
   if (pagamento.payment_type_id === "credit_card") {
     return "cartao";
+  }
+  if (pagamento.payment_type_id === "account_money") {
+    // Saldo em conta nao pode ser excluido do Checkout Pro; vale pelo
+    // metodo escolhido na assinatura, gravado nos metadados.
+    const escolhido = pagamento.metadata && pagamento.metadata.metodo;
+    return ["pix", "boleto", "cartao"].includes(escolhido)
+      ? escolhido
+      : "pix";
   }
   return null;
 }
