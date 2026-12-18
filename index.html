@@ -1544,6 +1544,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         background: var(--surface-2);
         color: var(--ink); font-weight: 650; line-height: 1.45; font-size: .94rem;
       }
+      /* Aviso discreto nos resultados quando o Instagram bloqueou
+         as imagens e a leitura foi só pela legenda: sem vermelho
+         de erro, só a orientação de enviar um print. */
+      .caption-only-note {
+        margin: 12px 0 0; padding: 11px 13px; border-radius: 14px;
+        border: 1.5px solid var(--gold);
+        background: color-mix(in srgb, var(--gold) 13%, var(--surface));
+        color: var(--ink); font-weight: 650; line-height: 1.45; font-size: .94rem;
+      }
+      .caption-only-note[hidden] { display: none; }
     </style>
   </head>
   <body>
@@ -1870,6 +1880,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <div id="encarteRetry" hidden>
           <button class="choice-primary" id="encarteRetryBtn" type="button">Tentar novamente</button>
         </div>
+
+        <p class="caption-only-note" id="encarteCaptionOnly" hidden role="note">⚠️ Lido apenas pela legenda do Instagram (imagem bloqueada). Para ler todos os itens da foto, envie um print do encarte.</p>
 
         <div id="encarteSelection" hidden>
           <div class="encarte-select-head">
@@ -4662,6 +4674,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var encarteLink = document.getElementById("encarteLink");
       var encarteLinkBtn = document.getElementById("encarteLinkBtn");
       var encarteSelection = document.getElementById("encarteSelection");
+      var encarteCaptionOnly = document.getElementById("encarteCaptionOnly");
       var encarteList = document.getElementById("encarteList");
       var encarteSummary = document.getElementById("encarteSummary");
       var encarteMarket = document.getElementById("encarteMarket");
@@ -4748,6 +4761,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         encartePdfBtn.setAttribute("aria-busy", busy ? "true" : "false");
       }
       function hideEncarteRetry() { encarteRetry.hidden = true; }
+      // Aviso discreto de leitura só pela legenda (imagem do
+      // Instagram bloqueada), na tela de resultados. Some em
+      // qualquer outra leitura e ao limpar a importação.
+      function setCaptionOnlyNotice(show) {
+        encarteCaptionOnly.hidden = !show;
+      }
       function showEncarteRetry() {
         encarteRetry.hidden = false;
         encarteRetry.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -5344,6 +5363,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         encarteSummary.appendChild(el("b", null, money.format(total)));
       }
       function renderEncarteSelection(products, sourceLabel, trusted, validity, logo) {
+        setCaptionOnlyNotice(false);
         encarteValidity = normalizePromo(validity);
         encarteExpiredConfirmed = false;
         encarteExpired.hidden = true;
@@ -5461,6 +5481,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         encarteSelectionSeq++;
         encarteList.innerHTML = "";
         encarteSummary.innerHTML = "";
+        setCaptionOnlyNotice(false);
         encarteSelection.hidden = true;
         encarteExpired.hidden = true;
         encarteExpiredConfirmed = false;
@@ -6538,6 +6559,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         encarteLastFiles = files.slice();
         encarteRetryInstagramUrl = "";
         encarteFirstImageCanvas = null;
+        setCaptionOnlyNotice(false);
         hideEncarteRetry();
         var token = ++encarteToken;
         setEncarteBusy(true);
@@ -6814,42 +6836,53 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return [];
       }
       // URLs diretas das imagens da publicação, como a rota nova
-      // devolve em imagensUrls (display_url do JSON embutido ou
-      // og:image). As variações de nome e os itens de imagens com
-      // url/src/display_url também são aceitos, para a leitura não
-      // depender de um único formato de resposta. Só entra URL
-      // http(s), sem repetição, no máximo 10 imagens.
+      // devolve em imagensUrls. A imagem em alta resolução
+      // (display_url do JSON embutido do /embed/captioned/) tem
+      // prioridade sobre qualquer miniatura: em objetos, o
+      // display_url vence url/src, e o og:image (recortado e
+      // menor) só entra se nenhuma outra URL vier. A mesma foto
+      // em tamanhos diferentes tem o mesmo caminho no CDN, então
+      // a repetição é cortada pelo caminho, sem a query: fica a
+      // primeira, que é a de maior resolução. Só entra URL
+      // http(s), no máximo 10 imagens.
       function instagramImageUrls(data) {
         var urls = [];
+        var seen = {};
         function add(value) {
           var url = "";
           if (typeof value === "string") url = value.trim();
           else if (value && typeof value === "object") {
-            url = String(value.url || value.src ||
-              value.display_url || value.displayUrl ||
-              value.href || "").trim();
+            url = String(value.display_url || value.displayUrl ||
+              value.url || value.src || value.href || "").trim();
           }
-          if (/^https?:\/\//i.test(url) && urls.indexOf(url) < 0) {
-            urls.push(url);
-          }
+          if (!/^https?:\/\//i.test(url)) return;
+          var key = url.split(/[?#]/)[0];
+          if (seen[key]) return;
+          seen[key] = true;
+          urls.push(url);
         }
-        function collect(node) {
+        function collect(node, fallback) {
           if (!node || typeof node !== "object") return;
-          var lists = ["imagensUrls", "imagens_urls", "imageUrls",
-            "image_urls", "urlsImagens", "displayUrls",
-            "display_urls", "imagens", "images"];
-          for (var i = 0; i < lists.length; i++) {
-            if (Array.isArray(node[lists[i]])) {
-              node[lists[i]].forEach(add);
-            }
+          // display_url em alta resolução primeiro, depois as
+          // listas da rota; og:image só como último recurso.
+          add(node.display_url || node.displayUrl);
+          ["displayUrls", "display_urls", "imagensUrls",
+           "imagens_urls", "imageUrls", "image_urls",
+           "urlsImagens", "imagens", "images"].forEach(function (name) {
+            if (Array.isArray(node[name])) node[name].forEach(add);
+          });
+          if (fallback) {
+            add(node.ogImage || node.og_image || node.imageUrl ||
+              node.image_url);
           }
-          add(node.ogImage || node.og_image || node.imageUrl ||
-            node.image_url || node.display_url || node.displayUrl);
           var nested = [node.post, node.publicacao, node.dados,
             node.data];
-          for (var j = 0; j < nested.length; j++) collect(nested[j]);
+          for (var j = 0; j < nested.length; j++) {
+            collect(nested[j], fallback);
+          }
         }
-        collect(data);
+        collect(data, false);
+        if (!urls.length) collect(data, true);
         return urls.slice(0, 10);
       }
       // Status HTTP que o Instagram devolveu ao servidor, quando a
@@ -7112,6 +7145,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         encarteRetryInstagramUrl = "";
         encarteLastFiles = [];
         encarteFirstImageCanvas = null;
+        setCaptionOnlyNotice(false);
         hideEncarteRetry();
         var token = ++encarteToken;
         setEncarteBusy(true);
@@ -7170,6 +7204,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           var count = renderEncarteSelection(
             result.products, "do encarte do Instagram", true,
             result.validity, logoOffer);
+          // Leitura só pela legenda (imagem bloqueada): aviso
+          // discreto nos resultados, orientando enviar um print
+          // para ler todos os itens da foto. Com imagem lida, ou
+          // no limite de leituras, o aviso não aparece.
+          setCaptionOnlyNotice(
+            !!result.somenteLegenda && !result.rateLimited);
           if (result.rateLimited) {
             encarteRetryInstagramUrl = link;
             setEncarteStatus(ENCARTE_RATE_LIMIT_MSG, "err");
@@ -7442,8 +7482,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. A conferência é feita no servidor, então esse acesso precisa de internet e nenhuma senha fica guardada no código do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
           keys: "desenvolvedor senha dono acesso gratis servidor internet verificar" },
         { q: "Como importo o encarte de um supermercado?",
-          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”. Na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF, as imagens salvas ou o print de um Story, ou colar o link do post ou do Reel do encarte no Instagram. As páginas, imagens e fotos da publicação são lidas rapidamente pela internet, em lotes, junto da legenda do Instagram quando houver; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). A validade das promoções é procurada na imagem do encarte e no texto da legenda, inclusive em expressões como “válido hoje e amanhã”, “somente neste fim de semana” ou “ofertas de sexta a domingo”, calculadas a partir do dia atual. Ao adicionar os produtos, o mercado de destino ganha o selo “Ofertas até” com a data final, por exemplo “Ofertas até 22/12”; passe o mouse, toque ou foque no selo para ver o período e o texto original da validade. Se a data já passou, o selo fica vermelho com “Atenção: encarte vencido em 22/12”, e antes de adicionar a tela avisa que os preços podem estar antigos e pede confirmação para continuar ou cancelar. Ao importar com validade, o aplicativo pede permissão de notificação: um dia antes de terminar, ao abrir o aplicativo, aparece um aviso na tela e, se você permitiu, uma notificação na barra de notificações do celular, uma vez por mercado e validade. A validade também fica guardada no histórico de compras, mostrando de qual encarte veio a compra de cada mercado. Se a leitura trouxer o logo do mercado, ou a imagem da primeira página ou da publicação, acima da lista de produtos aparece a oferta de usar essa imagem como ícone/logo do mercado de destino: confira a imagem, toque em “Usar como ícone” para confirmar, em “Escolher outra imagem” para trocar ou em “Não usar” para manter como está; o ícone só muda ao adicionar os produtos e já aparece no cabeçalho do mercado. Enviar o mesmo arquivo de novo abre na hora os produtos e a validade da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos ou o mesmo link são reenviados, sem selecionar nem colar de novo. Links de Stories não podem ser lidos: tire um print e envie a imagem. Link compartilhado ou colado com ?igsh= é limpo até a barra final, removendo só o parâmetro de rastreamento e sem cortar o código da publicação. As imagens da publicação são baixadas no seu celular; se esse download for bloqueado (CORS), mas a legenda vier, a leitura não para nem mostra erro: produtos, preços e validade são lidos só pela legenda. O aviso vermelho de bloqueio só aparece se nem as imagens nem a legenda vierem, com o status no final da mensagem (por exemplo, Status 429 ou Legenda não encontrada); nesse caso, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Encarte em carrossel, com várias páginas: pelo link, importe uma página por vez, como diz a dica acima do campo do link; ou selecione vários prints de uma vez na galeria, ou compartilhe vários prints de uma vez para a DesPENSA! instalada, até 10, lidos em lote. Ao tocar em “Adicionar selecionados à lista”, os produtos lidos, a prévia e os campos são limpos na hora, e a tela fica pronta para importar a próxima página sem misturar com os itens anteriores. Confira sempre, porque letra pequena pode ser lida com erro.",
-          keys: "encarte instagram link post reel legenda stories print publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco validade promocao promocoes ofertas ate vencido vermelho alerta datas inicio fim encerrada hoje amanha fim de semana relativa logo icone primeira pagina compartilhar igsh rastreamento codigo cortado nao consegui baixar imagens legenda sozinha bloqueado cors status http 429 diagnostico legenda nao encontrada celular download carrossel varias paginas pagina por vez varios prints lote galeria compartilhar limpar proxima pagina colorido nitido" },
+          a: "No menu de três pontinhos, ao lado do nome DESPENSA, toque em “Importar encarte”. Na mesma tela dá para tocar em “Enviar PDF ou imagem do encarte” e enviar o PDF, as imagens salvas ou o print de um Story, ou colar o link do post ou do Reel do encarte no Instagram. As páginas, imagens e fotos da publicação são lidas rapidamente pela internet, em lotes, junto da legenda do Instagram quando houver; depois aparece uma lista para você marcar quais produtos quer, corrigir nome, quantidade, unidade ou preço e escolher o mercado de destino (por padrão, o marcado no check). Os selecionados entram na lista com a quantidade, a unidade e o preço do encarte, com o preço correspondente a 1 quantidade da unidade (unidade, quilo, grama, litro, ml, pacote, caixa, dúzia, lata, garrafa, bandeja ou saco). A validade das promoções é procurada na imagem do encarte e no texto da legenda, inclusive em expressões como “válido hoje e amanhã”, “somente neste fim de semana” ou “ofertas de sexta a domingo”, calculadas a partir do dia atual. Ao adicionar os produtos, o mercado de destino ganha o selo “Ofertas até” com a data final, por exemplo “Ofertas até 22/12”; passe o mouse, toque ou foque no selo para ver o período e o texto original da validade. Se a data já passou, o selo fica vermelho com “Atenção: encarte vencido em 22/12”, e antes de adicionar a tela avisa que os preços podem estar antigos e pede confirmação para continuar ou cancelar. Ao importar com validade, o aplicativo pede permissão de notificação: um dia antes de terminar, ao abrir o aplicativo, aparece um aviso na tela e, se você permitiu, uma notificação na barra de notificações do celular, uma vez por mercado e validade. A validade também fica guardada no histórico de compras, mostrando de qual encarte veio a compra de cada mercado. Se a leitura trouxer o logo do mercado, ou a imagem da primeira página ou da publicação, acima da lista de produtos aparece a oferta de usar essa imagem como ícone/logo do mercado de destino: confira a imagem, toque em “Usar como ícone” para confirmar, em “Escolher outra imagem” para trocar ou em “Não usar” para manter como está; o ícone só muda ao adicionar os produtos e já aparece no cabeçalho do mercado. Enviar o mesmo arquivo de novo abre na hora os produtos e a validade da leitura salva neste aparelho, sem ler de novo pela internet; ficam guardados os últimos 15 encartes lidos. Se aparecer “Muitas leituras neste minuto. Aguarde 30 segundos e toque em tentar novamente”, espere os 30 segundos e toque em “Tentar novamente”: os mesmos arquivos ou o mesmo link são reenviados, sem selecionar nem colar de novo. Links de Stories não podem ser lidos: tire um print e envie a imagem. Link compartilhado ou colado com ?igsh= é limpo até a barra final, removendo só o parâmetro de rastreamento e sem cortar o código da publicação. As imagens da publicação são baixadas no seu celular; se esse download for bloqueado (CORS), mas a legenda vier, a leitura não para nem mostra erro: produtos, preços e validade são lidos só pela legenda, e nos resultados aparece o aviso discreto “⚠️ Lido apenas pela legenda do Instagram (imagem bloqueada). Para ler todos os itens da foto, envie um print do encarte.” A imagem buscada é a de alta resolução da publicação (display_url), não a miniatura. O aviso vermelho de bloqueio só aparece se nem as imagens nem a legenda vierem, com o status no final da mensagem (por exemplo, Status 429 ou Legenda não encontrada); nesse caso, salve as imagens ou o PDF do encarte e envie em “Enviar PDF ou imagem do encarte”, na mesma tela. Encarte em carrossel, com várias páginas: pelo link, importe uma página por vez, como diz a dica acima do campo do link; ou selecione vários prints de uma vez na galeria, ou compartilhe vários prints de uma vez para a DesPENSA! instalada, até 10, lidos em lote. Ao tocar em “Adicionar selecionados à lista”, os produtos lidos, a prévia e os campos são limpos na hora, e a tela fica pronta para importar a próxima página sem misturar com os itens anteriores. Confira sempre, porque letra pequena pode ser lida com erro.",
+          keys: "encarte instagram link post reel legenda stories print publicacao oferta pdf imagem supermercado importar produtos precos internet cache ja lido limite muitas leituras tentar novamente unidade pacote caixa duzia lata garrafa bandeja saco validade promocao promocoes ofertas ate vencido vermelho alerta datas inicio fim encerrada hoje amanha fim de semana relativa logo icone primeira pagina compartilhar igsh rastreamento codigo cortado nao consegui baixar imagens legenda sozinha bloqueado cors status http 429 diagnostico legenda nao encontrada celular download aviso discreto lido apenas legenda imagem bloqueada print alta resolucao display_url miniatura carrossel varias paginas pagina por vez varios prints lote galeria compartilhar limpar proxima pagina colorido nitido" },
         { q: "Posso ler o encarte de um Story do Instagram?",
           a: "Link de Story não pode ser lido: o Instagram bloqueia esse tipo de link, e na tela de importar encarte fica o aviso “Links de Stories não podem ser lidos. Tire um print e envie a imagem.” Tire um print do Story e envie em “Enviar PDF ou imagem do encarte”, ou, com a versão web instalada no celular, compartilhe o print direto para a DesPENSA!. Post e Reel funcionam pelo link: cole o endereço da publicação, com /p/ ou /reel/, e o aplicativo lê as imagens e a legenda, incluindo a validade das promoções escrita nela, como “válido hoje e amanhã” ou “somente neste fim de semana”.",
           keys: "stories story instagram print link bloqueado reel post legenda compartilhar imagem encarte validade" },
@@ -9789,7 +9829,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "4.8";
+      var APP_VERSION = "4.9";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
