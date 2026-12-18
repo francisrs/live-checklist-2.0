@@ -353,7 +353,8 @@ async function assinar(request, env) {
         unit_price: valor,
       },
     ],
-    payer: { email: login.usuario.email },
+    // Sem payer: o checkout pede o e-mail; em sandbox, e-mail real do
+    // pagador faz o Mercado Pago recusar a preferencia de teste.
     // Amarra o pagamento a conta: volta no pagamento conferido no webhook.
     external_reference: usuarioId,
     metadata: { usuario_id: usuarioId, metodo, plano: "premium" },
@@ -394,11 +395,19 @@ async function assinar(request, env) {
     body: JSON.stringify(preferencia),
   });
   if (!resposta.ok) {
+    let detalhe = "";
+    try {
+      const corpoErro = await resposta.json();
+      detalhe = String(corpoErro.message || corpoErro.error || "").slice(0, 200);
+    } catch {}
+    console.error("Mercado Pago recusou preferencia", resposta.status, detalhe);
     return responderJson(
       request,
       {
         ok: false,
         erro: "Nao consegui criar o pagamento no Mercado Pago. Tente de novo.",
+        detalhe_mercado_pago: detalhe || null,
+        status_mercado_pago: resposta.status,
       },
       502,
     );
