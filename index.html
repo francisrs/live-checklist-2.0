@@ -1705,6 +1705,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                   <ul>
                     <li>Leitura de encarte: até 5 itens por dia no total (PDF, imagem ou print)</li>
                     <li>45 páginas de leitura por mês</li>
+                    <li>Exportar PDF: R$ 1,00 por PDF</li>
                   </ul>
                 </div>
                 <div class="menu-price-card">
@@ -1713,6 +1714,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                   <ul>
                     <li>Leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia</li>
                     <li>300 páginas de leitura por mês</li>
+                    <li>Exportar PDF incluído, sem custo adicional</li>
                     <li>Relatório de preços com gráfico: <em>em breve</em></li>
                   </ul>
                 </div>
@@ -2085,6 +2087,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <ul>
             <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong>, sem o teto de 5 itens por dia do base.</li>
             <li><strong>300 páginas</strong> de leitura por mês (base: 45). Encarte já lido antes não conta.</li>
+            <li>Exportar PDF <strong>incluído</strong>, sem custo adicional (base: R$ 1,00 por PDF).</li>
             <li>Relatório de preços com gráfico: <em>em breve</em>.</li>
           </ul>
           <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês, sem renovação automática.</p>
@@ -7155,7 +7158,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Cada mercado mostra o subtotal da sua lista, somando quantidade vezes preço de cada item. O cartão “Total geral”, no topo das listas, soma todos os mercados e mostra quantos itens há nas listas. Assim você sabe quanto vai gastar em cada mercado e no total antes de sair de casa.",
           keys: "subtotal total geral soma gasto" },
         { q: "Como exporto a compra em PDF?",
-          a: "No final da página, toque em “Exportar PDF”. O PDF sai separado por mercado, com item, quantidade, preço, subtotal de cada mercado e total geral. Exportar custa R$ 1,00 via Pix por PDF: a tela de pagamento mostra a chave Pix com botão para copiar; pague pelo aplicativo do seu banco e toque em “Já paguei, exportar PDF”. Cada pagamento libera um PDF. Exporte antes de limpar as listas: a compra também fica guardada no histórico.",
+          a: "No final da página, toque em “Exportar PDF”. O PDF sai separado por mercado, com item, quantidade, preço, subtotal de cada mercado e total geral. No plano base, exportar custa R$ 1,00 via Pix por PDF: a tela de pagamento mostra a chave Pix com botão para copiar; pague pelo aplicativo do seu banco e toque em “Já paguei, exportar PDF”. Cada pagamento libera um PDF. No Premium, exportar PDF está incluído, sem custo adicional: logado no Premium, o PDF sai direto, sem tela de pagamento. Exporte antes de limpar as listas: a compra também fica guardada no histórico.",
           keys: "exportar pdf pix pagar baixar documento" },
         { q: "O que é o botão Desenvolvedor na tela de pagamento?",
           a: "É o acesso do dono do aplicativo para exportar o PDF sem pagar, entrando com usuário e senha próprios do aplicativo. A conferência é feita no servidor, então esse acesso precisa de internet e nenhuma senha fica guardada no código do aplicativo. Essa senha deve ser exclusiva do aplicativo, nunca a mesma do banco, do e-mail ou do GitHub.",
@@ -8822,6 +8825,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             return;
           }
           setPdfStatus("", "");
+          // Premium logado: PDF incluido no plano, exporta direto
+          // sem a tela de R$ 1,00. Base e deslogado: como hoje.
+          if (typeof encarteIsPremiumCached === "function" &&
+              encarteIsPremiumCached()) {
+            exportPdfNow();
+            return;
+          }
           openPixPayment();
         } catch (e) {
           setPdfStatus("Não consegui abrir a tela de pagamento do PDF. Feche e abra o aplicativo e tente de novo.", "err");
@@ -9046,6 +9056,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           title: "DesPENSA! 5.5: encarte no base e avisos no celular",
           topics: [
             { title: "Base: 5 itens de encarte por dia", text: "no plano base, a leitura de encarte mostra até 5 itens por dia no total, venham de PDF, imagem ou print. Se a leitura trouxer mais, entram os que cabem no dia e o aplicativo avisa quantos ficaram de fora. No Premium não tem esse teto de 5. A foto de produto pela câmera não entra nessa conta." },
+            { title: "PDF incluído no Premium", text: "exportar PDF custa R$ 1,00 só no plano base. No Premium está incluído, sem custo adicional: logado no Premium, o PDF sai direto, sem tela de pagamento." },
             { title: "Aviso na barra de notificações", text: "no aplicativo Android, quando o plano atualizar ao confirmar o pagamento e quando houver atualização do aplicativo, chega notificação na barra de notificações do celular, com som, se você permitiu notificações." }
           ]
         },
