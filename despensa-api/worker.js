@@ -532,6 +532,19 @@ async function assinaturaValida(request, env, dataId) {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Tipos conhecidos que NAO sao Pix, boleto nem cartao de credito:
+// mesmo com metodo nos metadados, nao liberam (a preferencia os excluiu).
+const TIPOS_NAO_ACEITOS = new Set([
+  "debit_card",
+  "prepaid_card",
+  "digital_currency",
+  "digital_wallet",
+  "voucher_card",
+  "crypto_transfer",
+  "atm",
+  "consumer_credits",
+]);
+
 function metodoDoPagamento(pagamento) {
   if (
     pagamento.payment_method_id === "pix" ||
@@ -548,15 +561,35 @@ function metodoDoPagamento(pagamento) {
   if (pagamento.payment_type_id === "credit_card") {
     return "cartao";
   }
+  const escolhido = pagamento.metadata && pagamento.metadata.metodo;
+  const escolhidoValido = ["pix", "boleto", "cartao"].includes(escolhido)
+    ? escolhido
+    : null;
   if (pagamento.payment_type_id === "account_money") {
     // Saldo em conta nao pode ser excluido do Checkout Pro; vale pelo
     // metodo escolhido na assinatura, gravado nos metadados.
-    const escolhido = pagamento.metadata && pagamento.metadata.metodo;
-    return ["pix", "boleto", "cartao"].includes(escolhido)
-      ? escolhido
-      : "pix";
+    return escolhidoValido || "pix";
   }
-  return null;
+  // Open Finance: o Mercado Pago pode devolver payment_method_id /
+  // payment_type_id proprios (ex.: open_finance), diferentes de pix e
+  // bank_transfer. Vale pelo metodo escolhido nos metadados; sem ele,
+  // Open Finance aqui e Pix iniciado pelo banco.
+  const identificadores =
+    `${pagamento.payment_method_id || ""} ${pagamento.payment_type_id || ""}`
+      .toLowerCase();
+  if (
+    identificadores.includes("open_finance") ||
+    identificadores.includes("openfinance") ||
+    identificadores.includes("open finance")
+  ) {
+    return escolhidoValido || "pix";
+  }
+  // Tipo desconhecido (novo no Mercado Pago): se o metodo escolhido na
+  // assinatura esta nos metadados, aceita por ele, igual ao saldo. As
+  // conferencias de valor, moeda, conta e parcelas continuam valendo.
+  // Tipo conhecido e excluido da preferencia continua recusado.
+  if (TIPOS_NAO_ACEITOS.has(pagamento.payment_type_id)) return null;
+  return escolhidoValido;
 }
 
 async function webhookMercadoPago(request, env) {
@@ -641,19 +674,41 @@ async function processarPagamentoConferido(env, pagamento) {
   const metodo = metodoDoPagamento(pagamento);
   const valorPago = Number(pagamento.transaction_amount);
 
+  const motivos = [];
+  if (!usuarioId || !UUID_RE.test(usuarioId)) motivos.push("conta_invalida");
+  if (!metodo) motivos.push("metodo_nao_reconhecido");
+  if (pagamento.currency_id !== "BRL") motivos.push("moeda_diferente");
+  if (metodo && !valorValido(metodo, valorPago, pagamento)) {
+    motivos.push("valor_diferente");
+  }
+  // Cartao so vale avulso em 1x, como a preferencia foi criada.
   if (
-    !usuarioId ||
-    !UUID_RE.test(usuarioId) ||
-    !metodo ||
-    pagamento.currency_id !== "BRL" ||
-    !valorValido(metodo, valorPago, pagamento) ||
-    // Cartao so vale avulso em 1x, como a preferencia foi criada.
-    (metodo === "cartao" &&
-      pagamento.installments != null &&
-      Number(pagamento.installments) !== 1)
+    metodo === "cartao" &&
+    pagamento.installments != null &&
+    Number(pagamento.installments) !== 1
   ) {
+    motivos.push("cartao_parcelado");
+  }
+  if (motivos.length) {
     // Pagamento que nao e uma assinatura Premium valida: nao libera nada
-    // e nao pede reenvio (reenviar nao mudaria o resultado).
+    // e nao pede reenvio (reenviar nao mudaria o resultado). Se estava
+    // aprovado, registra o motivo para diagnostico, sem dados pessoais
+    // nem chaves.
+    if (pagamento.status === "approved") {
+      console.log(
+        "pagamento aprovado ignorado",
+        JSON.stringify({
+          motivos,
+          payment_method_id: pagamento.payment_method_id || null,
+          payment_type_id: pagamento.payment_type_id || null,
+          metodo_metadados:
+            (pagamento.metadata && pagamento.metadata.metodo) || null,
+          valor: Number.isFinite(valorPago) ? valorPago : null,
+          moeda: pagamento.currency_id || null,
+          parcelas: pagamento.installments ?? null,
+        }),
+      );
+    }
     return { ok: true, ignorado: "pagamento fora do padrao da assinatura" };
   }
 
@@ -673,6 +728,9 @@ async function processarPagamentoConferido(env, pagamento) {
     const perfil =
       Array.isArray(perfis) && perfis.length ? perfis[0] : null;
     if (!perfil) {
+      if (pagamento.status === "approved") {
+        console.log("pagamento aprovado ignorado", JSON.stringify({ motivos: ["conta_nao_encontrada"] }));
+      }
       return { ok: true, ignorado: "conta nao encontrada" };
     }
 
@@ -739,6 +797,10 @@ async function processarPagamentoConferido(env, pagamento) {
             ? existente.plano_ate_concedido
             : null,
         });
+        console.log(
+          "pagamento aprovado ignorado",
+          JSON.stringify({ motivos: ["aprovacao_de_mes_encerrado"] }),
+        );
         return { ok: true, ignorado: "aprovacao de mes ja encerrado" };
       }
       const agora = new Date().toISOString();
@@ -842,7 +904,31 @@ async function reconciliarPlano(env, perfil) {
       String(a.date_approved || a.date_created || ""),
     ),
   );
-  for (const pagamento of resultados) {
+  for (const resumo of resultados) {
+    if (resumo.external_reference && resumo.external_reference !== perfil.id) {
+      continue;
+    }
+    if (resumo.status && resumo.status !== "approved") continue;
+    if (!resumo.id) continue;
+    // A busca pode devolver o pagamento sem metadata/external_reference
+    // completos: busca o pagamento inteiro por id antes de processar.
+    let pagamento = resumo;
+    try {
+      const completa = await fetch(
+        `${MP_API}/v1/payments/${encodeURIComponent(resumo.id)}`,
+        { headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` } },
+      );
+      if (completa.ok) {
+        pagamento = await completa.json();
+      } else {
+        console.log(
+          "reconciliacao: pagamento completo nao veio, usando o resumo da busca",
+          completa.status,
+        );
+      }
+    } catch (erro) {
+      console.log("reconciliacao: erro ao buscar pagamento completo", erro);
+    }
     if (pagamento.external_reference !== perfil.id) continue;
     if (pagamento.status !== "approved") continue;
     const resultado = await processarPagamentoConferido(env, pagamento);
