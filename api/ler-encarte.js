@@ -187,21 +187,11 @@ module.exports = async function lerEncarte(req, res) {
       ? [process.env.GEMINI_MODEL]
       : MODELOS_PADRAO;
 
-  const corpoGemini = JSON.stringify({
-    contents: [
-      {
-        role: "user",
-        parts: [
-          { text: PROMPT },
-          ...imagens.map((imagem) => ({
-            inlineData: { mimeType: imagem.mimeType, data: imagem.data },
-          })),
-        ],
-      },
-    ],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: {
+  const incluirValidade = corpo.incluirValidade === true;
+  const prompt = incluirValidade
+    ? PROMPT + "\n- Além dos produtos, identifique a validade das promoções do encarte, se houver: data de início e data final no formato AAAA-MM-DD. Se só houver data final, início vazio. Se não houver validade, os dois vazios. Retorne um objeto JSON com produtos (array acima), validadeInicio e validadeFim."
+    : PROMPT;
+  const schemaProdutos = {
         type: "ARRAY",
         items: {
           type: "OBJECT",
@@ -213,7 +203,32 @@ module.exports = async function lerEncarte(req, res) {
           },
           required: ["nome", "quantidade", "unidade", "preco"],
         },
+      };
+  const corpoGemini = JSON.stringify({
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { text: prompt },
+          ...imagens.map((imagem) => ({
+            inlineData: { mimeType: imagem.mimeType, data: imagem.data },
+          })),
+        ],
       },
+    ],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: incluirValidade
+        ? {
+            type: "OBJECT",
+            properties: {
+              produtos: schemaProdutos,
+              validadeInicio: { type: "STRING" },
+              validadeFim: { type: "STRING" },
+            },
+            required: ["produtos", "validadeInicio", "validadeFim"],
+          }
+        : schemaProdutos,
     },
   });
 
@@ -256,8 +271,18 @@ module.exports = async function lerEncarte(req, res) {
         .join("")
         .trim();
       let produtos = null;
+      let validadeInicio = "";
+      let validadeFim = "";
       try {
-        produtos = normalizarProdutos(JSON.parse(texto || ""));
+        const parsed = JSON.parse(texto || "");
+        if (incluirValidade && parsed && !Array.isArray(parsed)) {
+          produtos = normalizarProdutos(parsed.produtos);
+          const dataOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+          validadeInicio = dataOk(parsed.validadeInicio);
+          validadeFim = dataOk(parsed.validadeFim);
+        } else {
+          produtos = normalizarProdutos(parsed);
+        }
       } catch {
         produtos = null;
       }
@@ -268,7 +293,7 @@ module.exports = async function lerEncarte(req, res) {
         return;
       }
       res.setHeader("X-Modelo-Usado", modelo);
-      responder(res, 200, produtos);
+      responder(res, 200, incluirValidade ? { produtos, validadeInicio, validadeFim } : produtos);
       return;
     } catch (erro) {
       if (erro?.name === "AbortError") {
