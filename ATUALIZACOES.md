@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 3.7: visual novo
+
+- Fundo de linho com tomatinhos em ramos e oliveiras nas bordas.
+- Menus e cards em cinza translúcido.
+- Nome no topo: DesPENSA!
+
 ## 18/12/2026 - Versão 3.6: encarte sem repetir leitura
 
 - Encarte já lido abre direto da memória do aparelho, sem gastar outra leitura.
