@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 4.2: feedback completo no e-mail
+
+- O e-mail de feedback leva assunto, estrelas, opinião e bug preenchidos.
+
 ## 18/12/2026 - Versão 4.1: atualização com progresso
 
 - O aplicativo baixa a atualização por conta própria, com progresso na tela e aviso com som para confirmar a instalação, em qualquer celular Android.
