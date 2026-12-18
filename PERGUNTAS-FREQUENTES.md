@@ -77,6 +77,9 @@ A lista, os mercados, o histórico e o PDF funcionam sem internet no aplicativo 
 ## Como sincronizo minhas listas entre aparelhos?
 No Premium, entre com a mesma conta no celular e na web: listas por mercado, mercados cadastrados e ativo, histórico de compras e teto de gastos sincronizam pela conta. O indicador no topo mostra sincronizado, sincronizando ou aguardando. Sem internet, tudo continua guardado no aparelho e sincroniza sozinho quando a conexão voltar. Se o mesmo item for alterado em dois aparelhos antes de sincronizar, vale a alteração mais recente e o aplicativo avisa do conflito. No plano base as listas ficam só neste aparelho. Senha e pagamento nunca sincronizam.
 
+## Como funciona o alerta de validade das promoções?
+No Premium, ao ler um encarte com data de validade das promoções, o mercado ganha um botão compacto de alerta, sem texto longo no cartão: passar o mouse ou focar na web, ou tocar no aplicativo Android, mostra o início e o fim da promoção. A data fica gravada no mercado e, um dia antes de a validade acabar, o aplicativo avisa na tela e mostra notificação na barra de notificações do celular, se você permitiu notificações.
+
 ## Como compartilho a lista no WhatsApp?
 No Premium, toque em "Compartilhar no WhatsApp" no final da página: a lista sai formatada por mercado, com quantidades, preços unitários, subtotais e total geral. No celular abre o compartilhamento ou o WhatsApp; no computador abre o WhatsApp Web. Também dá para tocar em "Copiar lista" e colar onde quiser. No plano base o botão mostra o convite para o Premium.
 

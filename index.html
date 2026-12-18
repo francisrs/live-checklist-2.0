@@ -1768,6 +1768,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Suas listas em todos os aparelhos: mesma conta no celular e na web, listas, mercados e histórico sincronizados</li>
                     <li>Compartilhar a lista no WhatsApp</li>
                     <li>Teto de gastos com alerta visual</li>
+                    <li>Alerta de validade das promoções do encarte, com aviso um dia antes</li>
                     <li>Relatório simples incluído; gráfico é do Super Premium, <em>em breve</em></li>
                   </ul>
                 </div>
@@ -2180,6 +2181,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <li><strong>Suas listas em todos os aparelhos</strong>: mesma conta no celular e na web, listas, mercados e histórico sincronizados.</li>
             <li>Compartilhar a lista no <strong>WhatsApp</strong>, formatada por mercado.</li>
             <li><strong>Teto de gastos</strong> com barra de alerta junto ao total geral.</li>
+            <li><strong>Alerta de validade das promoções</strong>: botão no mercado com início e fim, e aviso um dia antes de acabar.</li>
             <li>Relatório simples incluído; o relatório com gráfico é do Super Premium, <em>em breve</em>.</li>
           </ul>
           <div class="menu-price-card super-card" style="margin-top:12px">
@@ -3707,7 +3709,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           // mostra só a data final curta; passar o mouse, focar ou
           // tocar abre a dica com as datas de início e fim.
           var promo = normalizePromo(m.promo);
-          if (promo) {
+          // 5.7 Premium: botão compacto de alerta no mercado, sem
+          // texto longo no cartão; hover/foco na web e toque no APK
+          // mostram início e fim da promoção.
+          if (promo && encarteIsPremiumCached()) {
             var promoWrap = el("span", "promo-alert-wrap");
             var promoBtn = el("button",
               "promo-alert-btn" + (promoExpired(promo) ? " expired" : ""));
@@ -3924,6 +3929,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return day.toISOString().slice(0, 10) === todayLocalIso();
       }
       function showSystemPromoNotification(market, promo) {
+        // No APK, a ponte nativa posta na barra de notificações
+        // com som; na web, vale a notificação do navegador.
+        try {
+          var bridge = window.AndroidNative;
+          if (bridge && typeof bridge.notifyPlanUpdated === "function") {
+            bridge.notifyPlanUpdated(
+              "Promoção termina amanhã",
+              market.name + ": a validade das promoções do encarte " +
+              "acaba amanhã (" + promoDatesText(promo) + ").");
+            return;
+          }
+        } catch (e) {}
         if (!("Notification" in window) ||
             Notification.permission !== "granted") return;
         var title = "Validade das promoções do encarte termina amanhã";
@@ -3951,6 +3968,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         }
       }
       function checkPromoDayBefore() {
+        if (!encarteIsPremiumCached()) return;
         var seen = {};
         try {
           var parsed = JSON.parse(
@@ -7761,6 +7779,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Como funciona o teto de gastos?",
           a: "No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em “Salvar teto”. A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo no aparelho, sincroniza no Premium e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.",
           keys: "teto gastos orcamento maximo limite barra alerta premium verde amarelo vermelho" },
+        { q: "Como funciona o alerta de validade das promoções?",
+          a: "No Premium, ao ler um encarte com data de validade das promoções, o mercado ganha um botão compacto de alerta, sem texto longo no cartão: passar o mouse ou focar na web, ou tocar no aplicativo Android, mostra o início e o fim da promoção. A data fica gravada no mercado (e sincroniza com a conta) e, um dia antes de a validade acabar, o aplicativo avisa na tela e mostra notificação na barra de notificações do celular, se você permitiu notificações, dizendo que a promoção acaba no dia seguinte.",
+          keys: "validade promocoes encarte alerta aviso vespera um dia antes notificacao barra celular inicio fim premium" },
         { q: "O que é o Super Premium?",
           a: "É o próximo plano, ainda em breve e sem preço definido: Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico. Quando abrir, ele aparece nos planos; por enquanto o botão fica desabilitado na página de apresentação.",
           keys: "super premium em breve modo corredor estoque grafico ta barato mesmo" },
@@ -9931,6 +9952,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             { title: "Sincronização Premium entre aparelhos", text: "entre com a mesma conta no celular e na web: listas por mercado, mercados cadastrados e ativo, histórico de compras e teto de gastos sincronizam pela conta. O indicador no topo mostra sincronizado, sincronizando ou aguardando." },
             { title: "Offline primeiro", text: "sem internet no supermercado, tudo continua guardado no aparelho e sincroniza sozinho quando a conexão voltar. Entrar em outro aparelho baixa as listas da sua conta." },
             { title: "Conflito sem susto", text: "se o mesmo item for alterado em dois aparelhos antes de sincronizar, vale a alteração mais recente e o aplicativo avisa. Limpar listas ou histórico sincroniza a limpeza, sem apagar login, mercados, plano nem teto." },
+            { title: "Alerta de validade das promoções (Premium)", text: "ao ler encarte com validade, o mercado ganha botão compacto de alerta: hover na web ou toque no aplicativo mostra início e fim da promoção, sem texto longo no cartão. Um dia antes de acabar, chega aviso na tela e notificação na barra do celular." },
             { title: "Base continua local", text: "no plano base, as listas ficam só neste aparelho, como sempre; o botão Sincronizar mostra o convite ao Premium. Senha e pagamento nunca sincronizam." }
           ]
         },
@@ -11852,6 +11874,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               } catch (e) {}
               accountUpdateMenuLabel();
               accountRenderProfile(result.data, "");
+              render();
+              if (typeof checkPromoDayBefore === "function") {
+                checkPromoDayBefore();
+              }
               accountSetStatus("accountProfileStatus", "", "");
               return result.data;
             }
