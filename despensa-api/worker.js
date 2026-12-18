@@ -51,7 +51,7 @@ const URL_WEBHOOK =
 // provisoriamente igual ao Pix. Confirmar antes de publicar/cobrar.
 const PRECO_CARTAO = 12.99; // definido por Francis em 2026-12-18, igual ao boleto
 const PRECOS = {
-  pix: 8.0, // TESTE TEMPORARIO 2026-12-18, voltar para 9.99 apos a prova
+  pix: 9.99,
   boleto: 12.99,
   cartao: PRECO_CARTAO,
 };
