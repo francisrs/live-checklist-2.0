@@ -1282,6 +1282,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       #feedbackStatus:empty { display: none; }
       #feedbackStatus.err { color: var(--danger); font-weight: 650; }
       #feedbackStatus.ok { color: var(--ok); font-weight: 650; }
+      #feedbackCopyBtn[hidden], #feedbackCopyWrap[hidden] { display: none; }
     </style>
   </head>
   <body>
@@ -1342,7 +1343,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.9.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.0.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1612,8 +1613,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <textarea id="feedbackBug" rows="2" placeholder="Se não encontrou, pode deixar em branco."></textarea>
         </label>
         <p id="feedbackStatus" role="status" aria-live="polite"></p>
+        <label class="feedback-field" id="feedbackCopyWrap" hidden><span>Texto do feedback</span>
+          <textarea id="feedbackCopyField" rows="6" readonly hidden></textarea>
+        </label>
         <div class="choice-actions">
           <button class="choice-primary" id="feedbackSendBtn" type="button">Enviar por e-mail</button>
+          <button class="choice-secondary" id="feedbackCopyBtn" type="button" hidden>Copiar texto do feedback</button>
           <button class="choice-secondary" id="feedbackCancelBtn" type="button">Cancelar</button>
         </div>
       </div>
@@ -1646,7 +1651,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.9.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.0.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -5301,7 +5306,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Não. O microfone só ativa quando você toca em “Falar” e concede a permissão, e para quando você diz “parar” ou toca de novo. Ninguém acessa o seu microfone pelo aplicativo. O Android mostra um indicador enquanto ele está em uso, e a permissão pode ser revogada a qualquer momento nas configurações do celular. A transcrição da voz usa o serviço de voz do aparelho durante o ditado iniciado por você.",
           keys: "microfone privacidade permissao ligado seguranca" },
         { q: "Como envio feedback ou relato um bug?",
-          a: "No menu de três pontinhos, ao lado do nome DesPENSA!, toque em “Enviar feedback”. Dê sua nota tocando nas estrelinhas de 1 a 5, conte o que achou do aplicativo e, se encontrou algum bug, descreva o que aconteceu. Depois toque em “Enviar por e-mail”: abre o aplicativo de e-mail do seu aparelho já preenchido para francis.raffo@gmail.com, com a nota, a sua opinião, o bug relatado e a versão do aplicativo. Confira e confirme o envio no seu e-mail. Se o aparelho não tiver um e-mail configurado, configure um antes ou escreva direto para esse endereço.",
+          a: "No menu de três pontinhos, ao lado do nome DesPENSA!, toque em “Enviar feedback”. Dê sua nota tocando nas estrelinhas de 1 a 5, conte o que achou do aplicativo e, se encontrou algum bug, descreva o que aconteceu. Depois toque em “Enviar por e-mail”: abre o aplicativo de e-mail do seu aparelho já preenchido para francis.raffo@gmail.com, com a nota, a sua opinião, o bug relatado e a versão do aplicativo. Confira e confirme o envio no seu e-mail. Se o aplicativo de e-mail não abrir, a própria tela oferece “Copiar texto do feedback” para colar em um e-mail para esse endereço. Se o aparelho não tiver um e-mail configurado, configure um antes ou escreva direto para esse endereço.",
           keys: "feedback opiniao bug erro nota estrela estrelinha avaliar sugestao email enviar" },
         { q: "Preciso de internet para usar?",
           a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet.",
@@ -5362,14 +5367,25 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ---- Enviar feedback (menu de três pontinhos) ----
       // Caminho simples por e-mail: a tela recolhe nota nas
       // estrelinhas (1 a 5), opinião e bug, e "Enviar por e-mail"
-      // abre o aplicativo de e-mail da pessoa (mailto:) já preenchido
-      // para francis.raffo@gmail.com, com assunto, nota em estrelas e
+      // abre o aplicativo de e-mail da pessoa já preenchido para
+      // francis.raffo@gmail.com, com assunto, nota em estrelas e
       // número, opinião, bug e versão do aplicativo. Nada é enviado
       // sem a pessoa confirmar no próprio e-mail.
+      // Dentro do aplicativo instalado, a WebView tentava carregar o
+      // endereço mailto: como se fosse uma página e mostrava erro.
+      // Por isso, havendo a ponte nativa
+      // AndroidNative.openEmail(destinatario, assunto, corpo), ela é
+      // chamada com texto puro e a página não navega. O mailto: fica
+      // só para o navegador. Se a ponte retornar false, lançar erro
+      // ou não existir no aplicativo instalado, a tela avisa em
+      // português e oferece copiar o texto do feedback.
       var feedbackOverlay = document.getElementById("feedbackOverlay");
       var feedbackCloseBtn = document.getElementById("feedbackCloseBtn");
       var feedbackCancelBtn = document.getElementById("feedbackCancelBtn");
       var feedbackSendBtn = document.getElementById("feedbackSendBtn");
+      var feedbackCopyBtn = document.getElementById("feedbackCopyBtn");
+      var feedbackCopyWrap = document.getElementById("feedbackCopyWrap");
+      var feedbackCopyField = document.getElementById("feedbackCopyField");
       var feedbackOpinion = document.getElementById("feedbackOpinion");
       var feedbackBug = document.getElementById("feedbackBug");
       var feedbackStatus = document.getElementById("feedbackStatus");
@@ -5378,6 +5394,90 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         document.querySelectorAll(".feedback-star"));
       var feedbackRating = 0;
       var feedbackReturnFocus = null;
+      var feedbackCopyText = "";
+
+      function clearFeedbackCopyFallback() {
+        feedbackCopyText = "";
+        feedbackCopyBtn.hidden = true;
+        feedbackCopyBtn.textContent = "Copiar texto do feedback";
+        feedbackCopyWrap.hidden = true;
+        feedbackCopyField.hidden = true;
+        feedbackCopyField.value = "";
+      }
+      function showFeedbackCopyFallback(text) {
+        feedbackCopyText = text;
+        feedbackCopyBtn.hidden = false;
+        feedbackCopyBtn.textContent = "Copiar texto do feedback";
+        feedbackCopyWrap.hidden = true;
+        feedbackCopyField.hidden = true;
+        feedbackCopyField.value = "";
+        feedbackStatus.textContent =
+          "Não consegui abrir o aplicativo de e-mail neste aparelho. " +
+          "Toque em “Copiar texto do feedback” e cole a mensagem em um " +
+          "e-mail para francis.raffo@gmail.com.";
+        feedbackStatus.className = "err";
+        try { feedbackCopyBtn.focus({ preventScroll: true }); }
+        catch (e) { try { feedbackCopyBtn.focus(); } catch (e2) { /* foco é opcional */ } }
+      }
+      function copyFeedbackTextFallback() {
+        var field = document.createElement("textarea");
+        field.value = feedbackCopyText;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        field.setSelectionRange(0, feedbackCopyText.length);
+        var copied = false;
+        try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+        field.remove();
+        return copied;
+      }
+      feedbackCopyBtn.addEventListener("click", function () {
+        if (!feedbackCopyText) return;
+        function copiedOk() {
+          feedbackCopyWrap.hidden = true;
+          feedbackCopyField.hidden = true;
+          feedbackCopyField.value = "";
+          feedbackCopyBtn.textContent = "Texto copiado ✓";
+          feedbackStatus.textContent =
+            "Texto do feedback copiado. Cole em um e-mail para " +
+            "francis.raffo@gmail.com e confirme o envio lá.";
+          feedbackStatus.className = "ok";
+        }
+        function copyFailed() {
+          if (copyFeedbackTextFallback()) { copiedOk(); return; }
+          feedbackCopyField.value = feedbackCopyText;
+          feedbackCopyWrap.hidden = false;
+          feedbackCopyField.hidden = false;
+          feedbackStatus.textContent =
+            "Não consegui copiar automaticamente neste aparelho. " +
+            "Toque e segure no texto do feedback abaixo para copiar e " +
+            "colar em um e-mail para francis.raffo@gmail.com.";
+          feedbackStatus.className = "err";
+          try {
+            feedbackCopyField.focus({ preventScroll: true });
+            feedbackCopyField.select();
+          } catch (e) {
+            try { feedbackCopyField.focus(); feedbackCopyField.select(); }
+            catch (e2) { /* seleção manual continua possível */ }
+          }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(feedbackCopyText).then(copiedOk).catch(copyFailed);
+        } else {
+          copyFailed();
+        }
+      });
+      [feedbackOpinion, feedbackBug].forEach(function (field) {
+        field.addEventListener("input", function () {
+          if (!feedbackCopyBtn.hidden) {
+            clearFeedbackCopyFallback();
+            feedbackStatus.textContent = "";
+            feedbackStatus.className = "";
+          }
+        });
+      });
 
       function setFeedbackRating(rating) {
         feedbackRating = rating;
@@ -5393,6 +5493,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       feedbackStarBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
           setFeedbackRating(parseInt(btn.dataset.rating, 10));
+          clearFeedbackCopyFallback();
           feedbackStatus.textContent = "";
           feedbackStatus.className = "";
         });
@@ -5404,11 +5505,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           if (next == null) return;
           ev.preventDefault();
           setFeedbackRating(next);
+          clearFeedbackCopyFallback();
+          feedbackStatus.textContent = "";
+          feedbackStatus.className = "";
           feedbackStarBtns[next - 1].focus();
         });
       });
       function openFeedback(returnFocus) {
         feedbackReturnFocus = returnFocus || document.activeElement;
+        clearFeedbackCopyFallback();
         feedbackStatus.textContent = "";
         feedbackStatus.className = "";
         feedbackOverlay.hidden = false;
@@ -5439,7 +5544,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (ev.key === "Escape") { closeFeedback(); return; }
         if (ev.key !== "Tab") return;
         var focusables = [feedbackCloseBtn].concat(feedbackStarBtns,
-          [feedbackOpinion, feedbackBug, feedbackSendBtn, feedbackCancelBtn]);
+          [feedbackOpinion, feedbackBug, feedbackCopyField,
+           feedbackSendBtn, feedbackCopyBtn, feedbackCancelBtn])
+          .filter(function (el) { return !el.hidden; });
         var first = focusables[0], last = focusables[focusables.length - 1];
         if (ev.shiftKey && document.activeElement === first) {
           ev.preventDefault(); last.focus();
@@ -5479,12 +5586,50 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           "",
           "Versão do aplicativo: " + (appVersion || "não informada")
         ].join("\n");
+        var recipient = "francis.raffo@gmail.com";
+        var subject = "Feedback DesPENSA!";
+        var copyText = "Para: " + recipient + "\n" +
+          "Assunto: " + subject + "\n\n" + body;
+        clearFeedbackCopyFallback();
         feedbackStatus.textContent =
           "Abrindo o seu aplicativo de e-mail já preenchido. Confira e confirme o envio lá.";
         feedbackStatus.className = "ok";
+        // Aplicativo instalado: chama a ponte nativa com texto puro e
+        // não navega. Navegar para mailto: na WebView mostrava a
+        // página de erro. Retornar false ou lançar erro cai para o
+        // aviso com a opção de copiar o texto.
+        var nativeBridge = window.AndroidNative;
+        if (nativeBridge && typeof nativeBridge.openEmail === "function") {
+          var opened;
+          try {
+            opened = nativeBridge.openEmail(recipient, subject, body);
+          } catch (e) {
+            showFeedbackCopyFallback(copyText);
+            return;
+          }
+          if (opened === false) {
+            showFeedbackCopyFallback(copyText);
+            return;
+          }
+          if (opened && typeof opened.then === "function") {
+            opened.then(function (result) {
+              if (result === false) showFeedbackCopyFallback(copyText);
+            }).catch(function () {
+              showFeedbackCopyFallback(copyText);
+            });
+          }
+          return;
+        }
+        if (window.__isAndroidApp || nativeBridge) {
+          // Aplicativo instalado sem a ponte de e-mail: também não
+          // navega para mailto:, para não voltar à página de erro.
+          showFeedbackCopyFallback(copyText);
+          return;
+        }
+        // Navegador: mailto: normal, já preenchido.
         var mailLink = document.createElement("a");
-        mailLink.href = "mailto:francis.raffo@gmail.com" +
-          "?subject=" + encodeURIComponent("Feedback DesPENSA!") +
+        mailLink.href = "mailto:" + recipient +
+          "?subject=" + encodeURIComponent(subject) +
           "&body=" + encodeURIComponent(body);
         document.body.appendChild(mailLink);
         mailLink.click();
@@ -6877,6 +7022,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.31",
+          date: "18/12/2026",
+          title: "DesPENSA! 4.0: feedback corrigido",
+          topics: [
+            { title: "Enviar feedback", text: "o botão agora abre o aplicativo de e-mail do aparelho já preenchido, sem mostrar página de erro dentro do aplicativo instalado." },
+            { title: "Se o e-mail não abrir", text: "a tela oferece copiar o texto do feedback para colar e enviar manualmente." }
+          ]
+        },
+        {
           version: "2026-12-18.30",
           date: "18/12/2026",
           title: "DesPENSA! 3.9: envie seu feedback",
@@ -7276,7 +7430,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.9","apk":"https://.../DESPENSA-3.9.apk"}): a API do
+      // ({"versao":"4.0","apk":"https://.../DESPENSA-4.0.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -7296,7 +7450,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.9";
+      var APP_VERSION = "4.0";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
