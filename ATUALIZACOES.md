@@ -3,6 +3,13 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 4.4: comparar mercados e Instagram
+
+- Comparar preços entre mercados, com selo verde no mais barato.
+- Importar encarte do Instagram e receber compartilhamento direto do celular.
+- Validade das promoções com selo Ofertas até e aviso de vencido.
+- Compartilhar só na web; acesso de desenvolvedor verificado no servidor.
+
 ## 18/12/2026 - Versão 4.3: validade do encarte e compartilhar
 
 - Alerta com a validade das promoções do encarte, aviso um dia antes, validade no histórico e confirmação se vencida.
