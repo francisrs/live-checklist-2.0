@@ -3,6 +3,12 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 4.3: validade do encarte e compartilhar
+
+- Alerta com a validade das promoções do encarte, aviso um dia antes, validade no histórico e confirmação se vencida.
+- Ícone de compartilhar no topo e ícone/logo por mercado.
+- Notificação de nova atualização na barra e limpeza do APK baixado depois de atualizar.
+
 ## 18/12/2026 - Versão 4.2: feedback completo no e-mail
 
 - O e-mail de feedback leva assunto, estrelas, opinião e bug preenchidos.
