@@ -3,6 +3,15 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 5.2: Assinar Premium
+
+- Assinar Premium em Minha conta, pagando no Mercado Pago: Pix R$ 9,99, boleto ou cartão avulso R$ 12,99, liberação automática após aprovação (boleto após compensação).
+- Validade até o fim do mês, sem carência e sem renovação automática; tela mostra a data exata antes de pagar.
+- Vantagens do Premium na tela de entrar/criar conta e submenu Preços no menu de três pontinhos, comparando Base e Premium.
+- Página de detalhes completos premium.html, ligada por "Ver detalhes completos".
+- Convite discreto para conhecer o Premium uma vez por semana para quem não é Premium, adiável por 7 dias.
+- Perguntas Frequentes novas sobre vantagens, preços, validade, boleto e convite semanal.
+
 ## 18/12/2026 - Versão 5.1: minha conta e meu plano
 
 - Entrar / criar conta com nome, e-mail e senha no menu de três pontinhos; a lista continua funcionando sem conta.

@@ -1455,7 +1455,61 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .account-limits { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; }
       .account-limits:empty { display: none; }
       #accountAuthView[hidden], #accountProfileView[hidden],
-      #accountRecoveryView[hidden], #accountNameWrap[hidden] { display: none; }
+      #accountRecoveryView[hidden], #accountNameWrap[hidden],
+      #accountSubscribeView[hidden], #premiumBenefits[hidden] { display: none; }
+      /* Premium: vantagens, precos e assinatura (5.2) */
+      .premium-benefits {
+        margin-top: 16px; padding: 16px; border-radius: 20px;
+        background: color-mix(in srgb, var(--gold) 12%, rgba(250,250,247,.72));
+        border: 1.5px solid var(--gold);
+      }
+      .premium-benefits h3 { margin: 0; font-size: 1.08rem; }
+      .premium-benefits ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; }
+      .premium-benefits p { margin: 10px 0 0; line-height: 1.5; }
+      .premium-actions { display: grid; gap: 8px; margin-top: 12px; }
+      .premium-methods { display: grid; gap: 10px; margin-top: 16px; }
+      .premium-method {
+        text-align: left; width: 100%; padding: 14px 16px; border-radius: 18px;
+        border: 1.5px solid rgba(96,84,70,.35);
+        background: rgba(250,250,247,.75); color: var(--ink); line-height: 1.45;
+      }
+      .premium-method strong { display: block; font-size: 1.05rem; }
+      .premium-method span { color: var(--muted); }
+      .premium-method:disabled { opacity: .5; }
+      .premium-warning {
+        margin-top: 14px; padding: 12px 14px; border-radius: 16px;
+        border: 1.5px solid var(--gold); line-height: 1.5;
+        background: color-mix(in srgb, var(--gold) 10%, rgba(250,250,247,.72));
+      }
+      #accountSubscribeStatus { margin: 12px 0 0; line-height: 1.5; }
+      #accountSubscribeStatus:empty { display: none; }
+      #accountSubscribeStatus.err { color: var(--danger); font-weight: 650; }
+      #accountSubscribeStatus.ok { color: var(--ok); font-weight: 650; }
+      .menu-prices { display: grid; gap: 8px; padding: 4px 8px 10px; }
+      .menu-prices[hidden] { display: none; }
+      .menu-price-card {
+        padding: 12px; border-radius: 16px; line-height: 1.45;
+        border: 1px solid var(--line); background: var(--surface-2);
+      }
+      .menu-price-card h3 { margin: 0 0 4px; font-size: 1rem; }
+      .menu-price-card p { margin: 4px 0 0; }
+      .menu-price-card ul { margin: 6px 0 0; padding-left: 18px; }
+      .menu-prices .choice-primary, .menu-prices .choice-secondary { width: 100%; }
+      .premium-invite-overlay {
+        position: fixed; inset: 0; z-index: 57;
+        background: rgba(34,40,26,.45); display: flex;
+        align-items: flex-end; justify-content: center;
+        padding: 14px 14px max(18px, env(safe-area-inset-bottom, 0px));
+      }
+      .premium-invite-overlay[hidden] { display: none; }
+      .premium-invite-card {
+        width: min(100%, 520px); padding: 20px; border-radius: 24px;
+        background: rgba(242,242,239,.94); color: var(--ink);
+        border: 1.5px solid var(--gold); box-shadow: var(--shadow);
+        -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      }
+      .premium-invite-card h2 { margin: 0; font-size: 1.2rem; }
+      .premium-invite-card p { margin: 8px 0 0; line-height: 1.5; color: var(--muted); }
       /* ===== 4.3: compartilhar no topo, ícone/logo do mercado ===== */
       #shareAppBtn {
         flex: none; width: 46px; height: 46px; min-height: 46px;
@@ -1627,6 +1681,28 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             </button>
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
               <button id="menuAccountBtn" type="button" role="menuitem">Entrar / criar conta</button>
+              <button id="menuPricesBtn" type="button" role="menuitem" aria-expanded="false" aria-controls="menuPrices">Preços</button>
+              <div class="menu-prices" id="menuPrices" hidden>
+                <div class="menu-price-card">
+                  <h3>Base · grátis</h3>
+                  <p>Lista por mercado completa, sem conta e sem limite de itens.</p>
+                  <ul>
+                    <li>Leitura de encarte: 1 PDF, 3 imagens e 3 prints por dia</li>
+                    <li>45 páginas de leitura por mês</li>
+                  </ul>
+                </div>
+                <div class="menu-price-card">
+                  <h3>Premium</h3>
+                  <p><strong>Pix R$ 9,99</strong> · boleto ou cartão <strong>R$ 12,99</strong>, até o fim do mês.</p>
+                  <ul>
+                    <li>Leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia</li>
+                    <li>300 páginas de leitura por mês</li>
+                    <li>Relatório de preços com gráfico: <em>em breve</em></li>
+                  </ul>
+                </div>
+                <button class="choice-primary" id="menuSubscribeBtn" type="button">Assinar Premium</button>
+                <button class="choice-secondary" id="menuPremiumDetailsBtn" type="button">Ver detalhes completos</button>
+              </div>
               <button id="menuEncarteBtn" type="button" role="menuitem">Importar encarte</button>
               <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
               <button id="menuFeedbackBtn" type="button" role="menuitem">Enviar feedback</button>
@@ -2012,6 +2088,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <h2 id="accountTitle">Minha conta</h2>
         <p class="account-text" id="accountIntro">Entre ou crie sua conta para guardar seu plano. A lista continua funcionando sem conta, como hoje.</p>
 
+        <div class="premium-benefits" id="premiumBenefits">
+          <h3>Vantagens do Premium</h3>
+          <ul>
+            <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong> (base: 1 PDF, 3 imagens e 3 prints).</li>
+            <li><strong>300 páginas</strong> de leitura por mês (base: 45). Encarte já lido antes não conta.</li>
+            <li>Relatório de preços com gráfico: <em>em breve</em>.</li>
+          </ul>
+          <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês, sem renovação automática.</p>
+          <div class="premium-actions">
+            <button class="choice-primary" id="premiumBenefitsSubscribeBtn" type="button" hidden>Assinar Premium</button>
+            <button class="choice-secondary" id="premiumDetailsBtn" type="button">Ver detalhes completos</button>
+          </div>
+        </div>
+
         <div id="accountAuthView">
           <div class="account-tabs" role="group" aria-label="Entrar ou criar conta">
             <button class="account-tab" id="accountTabLogin" type="button" aria-pressed="true">Entrar</button>
@@ -2046,8 +2136,39 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           </div>
           <p id="accountProfileStatus" role="status" aria-live="polite"></p>
           <div class="choice-actions">
+            <button class="choice-primary" id="accountSubscribeBtn" type="button">Assinar Premium</button>
             <button class="choice-secondary" id="accountRefreshBtn" type="button">Atualizar informações do plano</button>
             <button class="choice-secondary" id="accountLogoutBtn" type="button">Sair da conta</button>
+          </div>
+        </div>
+
+        <div id="accountSubscribeView" hidden>
+          <button class="account-link-btn" id="accountSubscribeBackBtn" type="button">← Voltar para minha conta</button>
+          <h3 id="accountSubscribeTitle">Assinar Premium</h3>
+          <p class="account-text" id="accountSubscribeValidity"></p>
+          <div class="premium-warning">
+            <strong>Atenção à validade:</strong> o Premium vale até o fim do mês, sem carência e sem renovação automática.
+            Quem assina no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço.
+            Pix e cartão liberam após a aprovação; o boleto libera só depois que o pagamento compensar, o que pode levar dias úteis.
+          </div>
+          <div class="premium-methods">
+            <button class="premium-method" type="button" data-metodo="pix">
+              <strong>Pix · R$ 9,99</strong>
+              <span>Libera após a aprovação, em geral na hora.</span>
+            </button>
+            <button class="premium-method" type="button" data-metodo="cartao">
+              <strong>Cartão de crédito · R$ 12,99</strong>
+              <span>Cobrança avulsa em 1x, sem assinatura recorrente. Libera após a aprovação.</span>
+            </button>
+            <button class="premium-method" type="button" data-metodo="boleto">
+              <strong>Boleto · R$ 12,99</strong>
+              <span>Libera só após a compensação do boleto, que pode levar dias úteis.</span>
+            </button>
+          </div>
+          <p class="account-text">O pagamento é feito na tela segura do Mercado Pago, ligado à sua conta. Ao voltar para cá, o plano é conferido automaticamente. Não use saldo da conta do Mercado Pago para pagar.</p>
+          <p id="accountSubscribeStatus" role="status" aria-live="polite"></p>
+          <div class="premium-actions">
+            <button class="choice-secondary" id="premiumSubscribeDetailsBtn" type="button">Ver detalhes completos</button>
           </div>
         </div>
 
@@ -2065,6 +2186,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               <button class="choice-primary" id="accountRecoverySubmitBtn" type="submit">Salvar senha nova</button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="premium-invite-overlay" id="premiumInviteOverlay" hidden>
+      <div class="premium-invite-card" role="dialog" aria-modal="true" aria-labelledby="premiumInviteTitle">
+        <h2 id="premiumInviteTitle">Quer conhecer o Premium?</h2>
+        <p>Mais leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia e 300 páginas por mês. Pix R$ 9,99, boleto ou cartão R$ 12,99, até o fim do mês.</p>
+        <div class="choice-actions">
+          <button class="choice-primary" id="premiumInviteViewBtn" type="button">Ver o Premium</button>
+          <button class="choice-secondary" id="premiumInviteLaterBtn" type="button">Agora não</button>
         </div>
       </div>
     </div>
@@ -7025,6 +7157,21 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Esqueci minha senha. E agora?",
           a: "Abra o menu de três pontinhos, toque em “Entrar / criar conta”, escreva seu e-mail e toque em “Esqueci minha senha”. Você recebe um e-mail com um link para definir uma senha nova. Abra o link, escolha a senha nova na tela que aparece e pronto: você já entra na conta. Se o e-mail não chegar, confira a caixa de spam e se o endereço foi digitado certo.",
           keys: "esqueci senha recuperar redefinir email link conta" },
+        { q: "Quais são as vantagens do Premium?",
+          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, contra 1 PDF, 3 imagens e 3 prints da base, e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. Relatório de preços com gráfico e leitura de nota fiscal estão em breve, ainda não fazem parte do Premium. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
+          keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
+        { q: "Como assino o Premium e quanto custa?",
+          a: "Crie sua conta ou entre pelo menu de três pontinhos, abra “Minha conta” e toque em “Assinar Premium”. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
+          keys: "assinar premium preco pix boleto cartao mercado pago pagar assinatura quanto custa" },
+        { q: "Até quando vale o Premium? Renova sozinho?",
+          a: "O Premium vale até o fim do mês em que o pagamento foi liberado, às 23h59 do último dia, sem carência: venceu e não renovou, a conta volta para a base. Não há renovação automática em nenhum método, nem no cartão, que é cobrança avulsa. Atenção: quem assina no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço; a tela de assinatura mostra a data exata de validade antes de pagar. Renovar ainda Premium estende a validade até o fim do mês seguinte.",
+          keys: "validade fim do mes carencia renovacao automatica renovar vencer premium ate quando" },
+        { q: "Paguei o boleto e o Premium não liberou. E agora?",
+          a: "Boleto só libera depois que o pagamento compensa no Mercado Pago, o que pode levar dias úteis depois que você paga no banco. Enquanto isso, o plano continua base, e isso é normal. Quando compensar, o servidor é avisado e libera sozinho, até o fim do mês da liberação. Ao voltar ao aplicativo, abra “Minha conta” para conferir o plano; se já passaram vários dias úteis da compensação e nada mudou, envie um feedback pelo menu contando a data do pagamento.",
+          keys: "boleto compensacao aguardando nao liberou demora dias uteis premium pagamento" },
+        { q: "Por que aparece um convite para o Premium?",
+          a: "Uma vez por semana, no máximo, quem ainda não é Premium pode ver um cartão discreto convidando a conhecer o Premium. Toque em “Agora não” para dispensar: ele só volta depois de 7 dias. Toque em “Ver o Premium” para abrir as vantagens e a assinatura. O convite nunca interrompe o ditado por voz, um pagamento, um aviso de atualização nem as Novidades, e não usa notificação do Android. Quem já é Premium não recebe o convite.",
+          keys: "convite premium aviso semana semanal agora nao dispensar propaganda anuncio" },
         { q: "Preciso de internet para usar?",
           a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet, e entrar na conta, criar conta e conferir o plano precisam de internet; depois de entrar, a lista continua funcionando sem conexão.",
           keys: "internet offline conexao rede wifi dados" }
@@ -8825,6 +8972,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.40",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.2: Assinar Premium",
+          topics: [
+            { title: "Assinar Premium", text: "em “Minha conta”, agora dá para assinar o Premium pagando no Mercado Pago: Pix R$ 9,99, boleto ou cartão avulso R$ 12,99. A liberação é automática depois da aprovação, sem enviar comprovante." },
+            { title: "Validade até o fim do mês", text: "o Premium vale até o fim do mês, sem carência e sem renovação automática. A tela de assinatura mostra a data exata antes de pagar, e o boleto libera só após a compensação." },
+            { title: "Preços no menu", text: "o menu de três pontinhos ganhou “Preços”, comparando Base grátis e Premium, com limites e vantagens de cada um. As vantagens também aparecem na tela de entrar/criar conta." },
+            { title: "Página de detalhes", text: "a página usedespensa.vercel.app/premium.html traz a comparação completa dos planos e as perguntas de pagamento, ligada pelo botão “Ver detalhes completos”." },
+            { title: "Convite semanal", text: "quem ainda não é Premium pode ver um convite discreto uma vez por semana, com “Ver o Premium” e “Agora não” para adiar por 7 dias. Ele nunca interrompe ditado, pagamento, atualização nem Novidades." }
+          ]
+        },
+        {
           version: "2026-12-18.39",
           date: "18/12/2026",
           title: "DesPENSA! 5.1: minha conta e meu plano",
@@ -9347,7 +9506,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.1";
+      var APP_VERSION = "5.2";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -10208,10 +10367,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var ACCOUNT_API_URL = "https://despensa-api.francis-raffo.workers.dev";
       var ACCOUNT_SESSION_KEY = "despensa-conta-sessao-v1";
       var ACCOUNT_PLAN_KEY = "despensa-conta-plano-v1";
+      var PREMIUM_DETAILS_URL = "https://usedespensa.vercel.app/premium.html";
       var accountOverlay = document.getElementById("accountOverlay");
       var accountAuthView = document.getElementById("accountAuthView");
       var accountProfileView = document.getElementById("accountProfileView");
       var accountRecoveryView = document.getElementById("accountRecoveryView");
+      var accountSubscribeView = document.getElementById("accountSubscribeView");
+      var accountCheckoutPending = false;
       var accountMode = "login";
       var accountReturnFocus = null;
       var accountBusy = false;
@@ -10262,6 +10424,147 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         accountAuthView.hidden = view !== "auth";
         accountProfileView.hidden = view !== "profile";
         accountRecoveryView.hidden = view !== "recovery";
+        accountSubscribeView.hidden = view !== "subscribe";
+        document.getElementById("premiumBenefits").hidden =
+          view === "recovery" || view === "subscribe";
+        var subBtn = document.getElementById("premiumBenefitsSubscribeBtn");
+        if (subBtn) subBtn.hidden = !accountSession();
+      }
+      function accountOpenExternal(url) {
+        // No APK, openInBrowser abre no navegador do aparelho e o
+        // aplicativo fica aberto atras, pronto para conferir o plano
+        // na volta. Na web, abre em outra aba.
+        try {
+          var bridge = window.AndroidNative;
+          if (bridge && typeof bridge.openInBrowser === "function" &&
+              bridge.openInBrowser(url)) return true;
+        } catch (e) {}
+        var win = null;
+        try { win = window.open(url, "_blank", "noopener"); } catch (e) {}
+        if (!win) window.location.href = url;
+        return true;
+      }
+      function accountPremiumValidityDate(plan) {
+        // Regra de Francis: validade ate o fim do mes da liberacao,
+        // sem carencia. Renovar ainda Premium estende ao fim do mes
+        // seguinte ao vencimento atual.
+        var now = new Date();
+        var base = now;
+        if (plan && (plan.plano === "premium" || plan.plano === "super") &&
+            plan.plano_ate) {
+          var ate = new Date(plan.plano_ate);
+          if (!isNaN(ate.getTime()) && ate.getTime() > now.getTime()) {
+            base = new Date(ate.getTime() + 24 * 60 * 60 * 1000);
+          }
+        }
+        return new Date(base.getFullYear(), base.getMonth() + 1, 0);
+      }
+      function accountIsPremium(plan) {
+        return !!(plan && (plan.plano === "premium" || plan.plano === "super") &&
+          (!plan.plano_ate || new Date(plan.plano_ate).getTime() > Date.now()));
+      }
+      function accountRenderSubscribe() {
+        var plan = accountCachedPlan();
+        var premium = accountIsPremium(plan);
+        var validity = accountPremiumValidityDate(plan);
+        document.getElementById("accountSubscribeTitle").textContent =
+          premium ? "Renovar Premium" : "Assinar Premium";
+        document.getElementById("accountSubscribeValidity").textContent =
+          (premium && plan.plano_ate
+            ? "Seu Premium atual vale até " +
+              new Date(plan.plano_ate).toLocaleDateString("pt-BR") +
+              ". Renovar agora estende a validade até "
+            : "Assinando e pagando agora, o Premium vale até ") +
+          validity.toLocaleDateString("pt-BR") + ", às 23h59.";
+        var btn = document.getElementById("accountSubscribeBtn");
+        if (btn) btn.textContent = premium ? "Renovar Premium" : "Assinar Premium";
+        var benBtn = document.getElementById("premiumBenefitsSubscribeBtn");
+        if (benBtn) {
+          benBtn.textContent = premium ? "Renovar Premium" : "Assinar Premium";
+          benBtn.hidden = !accountSession();
+        }
+      }
+      function accountOpenSubscribe() {
+        if (!accountSession()) {
+          accountShow("auth");
+          accountSetMode("signup");
+          accountSetStatus("accountStatus",
+            "Crie sua conta ou entre para assinar o Premium. " +
+            "As vantagens estão logo acima.", "ok");
+          return;
+        }
+        accountRenderSubscribe();
+        accountShow("subscribe");
+        accountSetStatus("accountSubscribeStatus", "", "");
+        accountFetchPlan().then(accountRenderSubscribe);
+      }
+      function accountSubscribe(metodo) {
+        if (accountBusy) return;
+        accountBusy = true;
+        var buttons = accountSubscribeView.querySelectorAll(".premium-method");
+        buttons.forEach(function (b) { b.disabled = true; });
+        accountSetStatus("accountSubscribeStatus",
+          "Preparando seu pagamento no Mercado Pago…", "");
+        function done() {
+          accountBusy = false;
+          buttons.forEach(function (b) { b.disabled = false; });
+        }
+        accountEnsureFresh().then(function (session) {
+          if (!session) {
+            done();
+            accountShow("auth");
+            accountSetStatus("accountStatus",
+              "Sua sessão venceu. Entre de novo para assinar.", "err");
+            return null;
+          }
+          return fetch(ACCOUNT_API_URL + "/assinar", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + session.access_token,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ metodo: metodo })
+          }).then(function (res) {
+            return res.json().catch(function () { return null; })
+              .then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+          });
+        }).then(function (result) {
+          if (!result) return;
+          done();
+          var data = result.data || {};
+          // O servidor devolve link_pagamento_sandbox quando a
+          // credencial e de teste (ambiente de teste) e
+          // link_pagamento sempre; em producao o sandbox vem vazio
+          // e o link usado e o de producao.
+          var link = data.link_pagamento_sandbox || data.link_pagamento ||
+            data.sandbox_init_point || data.init_point || "";
+          if (result.ok && data.ok && link) {
+            accountCheckoutPending = true;
+            accountSetStatus("accountSubscribeStatus",
+              metodo === "boleto"
+                ? "Abrindo o boleto no Mercado Pago. Depois de pagar, " +
+                  "o Premium libera sozinho quando o boleto compensar."
+                : "Abrindo o pagamento no Mercado Pago. Ao voltar, " +
+                  "o plano é conferido automaticamente.", "ok");
+            accountOpenExternal(link);
+            return;
+          }
+          if (result.status === 401) {
+            accountShow("auth");
+            accountSetStatus("accountStatus",
+              "Sua sessão venceu. Entre de novo para assinar.", "err");
+            return;
+          }
+          accountSetStatus("accountSubscribeStatus",
+            (data && data.erro) ||
+            "Não consegui preparar o pagamento agora. Confira a " +
+            "internet e tente de novo; nada foi cobrado.", "err");
+        }).catch(function () {
+          done();
+          accountSetStatus("accountSubscribeStatus",
+            "Sem internet para preparar o pagamento agora. " +
+            "Nada foi cobrado; tente de novo quando a conexão voltar.", "err");
+        });
       }
       function accountSetMode(mode) {
         accountMode = mode;
@@ -10441,6 +10744,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           li.textContent = row;
           limitsEl.appendChild(li);
         });
+        accountRenderSubscribe();
       }
       function accountFetchPlan() {
         return accountEnsureFresh().then(function (session) {
@@ -10483,6 +10787,67 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           closeAppMenu();
           accountOpen();
         });
+      document.getElementById("menuPricesBtn")
+        .addEventListener("click", function () {
+          var box = document.getElementById("menuPrices");
+          var opening = box.hidden;
+          box.hidden = !opening;
+          this.setAttribute("aria-expanded", opening ? "true" : "false");
+        });
+      document.getElementById("menuSubscribeBtn")
+        .addEventListener("click", function () {
+          closeAppMenu();
+          accountOpen();
+          accountOpenSubscribe();
+        });
+      ["menuPremiumDetailsBtn", "premiumDetailsBtn",
+       "premiumSubscribeDetailsBtn"].forEach(function (id) {
+        document.getElementById(id).addEventListener("click", function () {
+          closeAppMenu();
+          accountOpenExternal(PREMIUM_DETAILS_URL);
+        });
+      });
+      document.getElementById("accountSubscribeBtn")
+        .addEventListener("click", accountOpenSubscribe);
+      document.getElementById("premiumBenefitsSubscribeBtn")
+        .addEventListener("click", accountOpenSubscribe);
+      document.getElementById("accountSubscribeBackBtn")
+        .addEventListener("click", function () {
+          accountShow("profile");
+          accountRenderProfile(accountCachedPlan(), "");
+          accountFetchPlan();
+        });
+      accountSubscribeView.querySelectorAll(".premium-method")
+        .forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            accountSubscribe(btn.getAttribute("data-metodo"));
+          });
+        });
+      // Voltou do checkout (outra aba ou navegador do aparelho):
+      // confere o plano e atualiza perfil/assinatura na hora.
+      function accountCheckPlanOnReturn() {
+        if (!accountSession()) return;
+        if (!accountCheckoutPending && accountOverlay.hidden) return;
+        accountFetchPlan().then(function (plan) {
+          accountRenderSubscribe();
+          if (plan && accountIsPremium(plan)) {
+            accountCheckoutPending = false;
+            accountSetStatus("accountSubscribeStatus",
+              "Premium liberado na sua conta. Bom proveito!", "ok");
+            accountSetStatus("accountProfileStatus",
+              "Premium liberado na sua conta.", "ok");
+          } else if (accountCheckoutPending) {
+            accountSetStatus("accountSubscribeStatus",
+              "Pagamento ainda não confirmado. Pix e cartão liberam " +
+              "após a aprovação; boleto, só após compensar. " +
+              "Você pode fechar e conferir depois em Minha conta.", "");
+          }
+        });
+      }
+      window.addEventListener("focus", accountCheckPlanOnReturn);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) accountCheckPlanOnReturn();
+      });
       document.getElementById("accountCloseBtn")
         .addEventListener("click", accountClose);
       accountOverlay.addEventListener("click", function (ev) {
@@ -10722,6 +11087,51 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         }
       })();
 
+      // ---- Convite semanal do Premium (5.2) ----
+      // Uma vez a cada 7 dias, so para quem nao e Premium. A ultima
+      // exibicao fica guardada no aparelho; "Agora nao" adia 7 dias.
+      // Novidades, atualizacao, pagamento, conta aberta e ditado tem
+      // prioridade: se algo disso estiver na tela, o convite nao
+      // aparece nesta abertura e espera a proxima, sem marcar nada.
+      var PREMIUM_INVITE_KEY = "despensa-premium-convite-v1";
+      var premiumInviteOverlay =
+        document.getElementById("premiumInviteOverlay");
+      function premiumInviteDismiss() {
+        premiumInviteOverlay.hidden = true;
+      }
+      function maybeShowPremiumInvite() {
+        if (accountIsPremium(accountCachedPlan())) return;
+        var last = 0;
+        try { last = Number(localStorage.getItem(PREMIUM_INVITE_KEY)) || 0; }
+        catch (e) {}
+        if (Date.now() - last < 7 * 24 * 60 * 60 * 1000) return;
+        var mic = document.getElementById("micBtn");
+        if (mic && mic.classList.contains("listening")) return;
+        if (!accountOverlay.hidden || accountCheckoutPending) return;
+        var blockers = ["updatesOverlay", "upgradeOverlay", "pixOverlay",
+          "faqOverlay", "feedbackOverlay", "compareOverlay"];
+        for (var i = 0; i < blockers.length; i++) {
+          var elx = document.getElementById(blockers[i]);
+          if (elx && !elx.hidden) return;
+        }
+        try {
+          localStorage.setItem(PREMIUM_INVITE_KEY, String(Date.now()));
+        } catch (e) {}
+        premiumInviteOverlay.hidden = false;
+        document.getElementById("premiumInviteLaterBtn").focus();
+      }
+      document.getElementById("premiumInviteLaterBtn")
+        .addEventListener("click", premiumInviteDismiss);
+      document.getElementById("premiumInviteViewBtn")
+        .addEventListener("click", function () {
+          premiumInviteDismiss();
+          accountOpen();
+          accountOpenSubscribe();
+        });
+      premiumInviteOverlay.addEventListener("click", function (ev) {
+        if (ev.target === premiumInviteOverlay) premiumInviteDismiss();
+      });
+
       render();
       renderHistory();
 
@@ -10741,6 +11151,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização, se houver versão ainda mais nova, só aparece
       // depois de fechá-las.
       maybeShowUpdatesPopup();
+      // Convite semanal do Premium: espera um pouco para as
+      // Novidades/atualizacao aparecerem primeiro; se elas estiverem
+      // na tela, ele nao aparece nesta abertura.
+      setTimeout(maybeShowPremiumInvite, 3500);
     </script>
   </body>
 </html>

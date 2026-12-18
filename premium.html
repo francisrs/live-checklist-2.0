@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DesPENSA! Premium: planos e preços</title>
+<meta name="description" content="Compare a DesPENSA! Base grátis com o Premium: Pix R$ 9,99, boleto ou cartão R$ 12,99, válido até o fim do mês, com mais leitura de encarte." />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#E7EBCF; --surface:#FFFDF4; --surface-2:#EFF2DC;
+    --ink:#33301F; --muted:#66684F; --line:#D3D9B4;
+    --green:#234426; --green-ink:#FEF9EC; --gold:#CD4D29;
+    --shadow:0 1px 3px rgba(58,42,33,.08),0 10px 28px rgba(58,42,33,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#22281A; --surface:#2E3624; --surface-2:#3A442D;
+      --ink:#F2F3E2; --muted:#C2C8AA; --line:#4D5A3E;
+      --green:#8FC49A; --green-ink:#14250F; --gold:#F0936F; }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(circle at 8% 4%, rgba(205,77,41,.16) 0 10px, transparent 11px),
+      radial-gradient(circle at 14% 8%, rgba(205,77,41,.12) 0 7px, transparent 8px),
+      radial-gradient(circle at 92% 6%, rgba(205,77,41,.14) 0 9px, transparent 10px),
+      radial-gradient(circle at 88% 92%, rgba(35,68,38,.14) 0 12px, transparent 13px),
+      repeating-linear-gradient(0deg, rgba(58,42,33,.035) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(90deg, rgba(58,42,33,.035) 0 1px, transparent 1px 5px),
+      var(--bg);
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:28px 16px 44px}
+  header{text-align:center;margin-bottom:22px}
+  .logo{width:64px;height:64px}
+  h1{margin:6px 0 4px;font-size:clamp(1.8rem,6vw,2.6rem);letter-spacing:.04em}
+  .sub{margin:0 auto;max-width:640px;color:var(--muted)}
+  .plans{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+  .card{
+    background:color-mix(in srgb,var(--surface) 88%,transparent);
+    border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);
+    padding:22px 20px;
+  }
+  .card.premium{border:2px solid var(--gold)}
+  .badge{
+    display:inline-block;padding:3px 12px;border-radius:999px;
+    background:var(--gold);color:#FFF7EA;font-weight:800;font-size:.82rem;
+    letter-spacing:.05em;text-transform:uppercase;
+  }
+  .card h2{margin:8px 0 2px;font-size:1.5rem}
+  .price{margin:6px 0 0;font-size:1.15rem}
+  .price strong{font-size:1.5rem}
+  .card ul{margin:14px 0 0;padding-left:20px}
+  .card li{margin:6px 0}
+  .soon{color:var(--muted)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:52px;padding:12px 26px;border-radius:999px;border:0;
+    background:var(--green);color:var(--green-ink);
+    font-weight:800;font-size:1.02rem;text-decoration:none;width:100%;
+    margin-top:18px;
+  }
+  .btn.secondary{background:transparent;color:var(--ink);border:2px solid var(--green)}
+  section.card{margin-top:16px}
+  section.card h2{margin-top:0}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font-size:.9rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  details{border-bottom:1px solid var(--line);padding:10px 2px}
+  summary{font-weight:700;cursor:pointer}
+  details p{margin:8px 0 4px;color:var(--muted)}
+  .warn{
+    border:1.5px solid var(--gold);border-radius:18px;padding:14px 16px;
+    background:color-mix(in srgb,var(--gold) 10%,var(--surface));margin-top:14px;
+  }
+  footer{text-align:center;color:var(--muted);margin-top:26px;font-size:.92rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 17h28c1 3 4 5 4 9v24c0 5-3 8-8 8H22c-5 0-8-3-8-8V26c0-4 3-6 4-9Z" fill="#FFFDF4" stroke="#4A2C1A" stroke-width="3" stroke-linejoin="round"/><rect x="21" y="27" width="22" height="24" rx="2" fill="#F7EED6" stroke="#4A2C1A" stroke-width="2.4"/><path d="m23.5 33 2 2 3.5-4M23.5 39.5l2 2 3.5-4M23.5 46l2 2 3.5-4" fill="none" stroke="#234426" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 32.5h8M32 39h8M32 45.5h6" stroke="#9AA07E" stroke-width="2.2" stroke-linecap="round"/><rect x="15" y="6" width="34" height="11" rx="5" fill="#234426" stroke="#4A2C1A" stroke-width="3"/></svg>
+    <h1>DesPENSA! Premium</h1>
+    <p class="sub">A lista de compras por mercado continua completa e grátis na base.
+    O Premium é para quem lê muito encarte e quer folga nos limites de leitura.</p>
+  </header>
+
+  <div class="plans">
+    <article class="card">
+      <h2>Base</h2>
+      <p class="price"><strong>Grátis</strong>, sem conta</p>
+      <ul>
+        <li>Lista por mercado falando, digitando ou fotografando o produto com o preço</li>
+        <li>Subtotal por mercado, total geral e comparação de preços entre mercados</li>
+        <li>Histórico de compras com variação de preços</li>
+        <li>Importar encarte por PDF, imagem ou print compartilhado</li>
+        <li>Leitura de encarte: <strong>1 PDF, 3 imagens e 3 prints por dia</strong></li>
+        <li>Orçamento de leitura: <strong>45 páginas por mês</strong></li>
+      </ul>
+      <a class="btn secondary" href="https://usedespensa.vercel.app/">Abrir o aplicativo grátis</a>
+    </article>
+
+    <article class="card premium">
+      <span class="badge">Premium</span>
+      <h2>Premium</h2>
+      <p class="price"><strong>Pix R$ 9,99</strong><br />boleto ou cartão <strong>R$ 12,99</strong></p>
+      <ul>
+        <li>Tudo o que a base tem, no mesmo aplicativo e na mesma versão</li>
+        <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong></li>
+        <li>Orçamento de leitura: <strong>300 páginas por mês</strong></li>
+        <li>Encarte já lido antes, vindo do acervo compartilhado, não conta no orçamento</li>
+        <li>Liberação automática após a aprovação do pagamento, sem enviar comprovante</li>
+        <li class="soon">Relatório de preços com gráfico: <em>em breve</em></li>
+        <li class="soon">Leitura de nota fiscal: <em>em breve</em></li>
+      </ul>
+      <a class="btn" href="https://usedespensa.vercel.app/">Assinar no aplicativo</a>
+      <p style="color:var(--muted);margin:10px 0 0">No aplicativo: menu de três pontinhos, “Minha conta”, “Assinar Premium”.</p>
+    </article>
+  </div>
+
+  <section class="card">
+    <h2>Comparando</h2>
+    <table>
+      <tr><th></th><th>Base</th><th>Premium</th></tr>
+      <tr><td>Preço</td><td>Grátis</td><td>Pix R$ 9,99 · boleto/cartão R$ 12,99</td></tr>
+      <tr><td>Conta</td><td>Não precisa</td><td>Precisa, para guardar o plano</td></tr>
+      <tr><td>PDF de encarte por dia</td><td>1</td><td>3</td></tr>
+      <tr><td>Imagens e prints por dia</td><td>3 + 3</td><td>3 + 3</td></tr>
+      <tr><td>Páginas de leitura por mês</td><td>45</td><td>300</td></tr>
+      <tr><td>Lista, mercados, histórico e comparação</td><td>Completo</td><td>Completo</td></tr>
+      <tr><td>Relatório de preços com gráfico</td><td>Não</td><td><em>Em breve</em></td></tr>
+    </table>
+    <div class="warn">
+      <strong>Validade:</strong> o Premium vale até o fim do mês em que o pagamento foi liberado,
+      às 23h59 do último dia, sem carência e sem renovação automática.
+      Quem assina no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço.
+      A tela de assinatura mostra a data exata de validade antes de pagar.
+      Renovar ainda Premium estende a validade até o fim do mês seguinte.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Perguntas de pagamento</h2>
+    <details>
+      <summary>Como assino?</summary>
+      <p>Abra o aplicativo, crie sua conta ou entre pelo menu de três pontinhos, abra “Minha conta”
+      e toque em “Assinar Premium”. Escolha Pix, boleto ou cartão e pague na tela segura do
+      Mercado Pago. A liberação é automática depois da aprovação, sem enviar comprovante.</p>
+    </details>
+    <details>
+      <summary>Por que Pix é mais barato que boleto e cartão?</summary>
+      <p>O Pix tem custo menor e libera na hora. Boleto tem custo fixo por emissão e demora para
+      compensar; cartão tem taxa maior e risco de contestação. Por isso Pix é R$ 9,99 e
+      boleto/cartão são R$ 12,99.</p>
+    </details>
+    <details>
+      <summary>Quando o Premium libera em cada método?</summary>
+      <p>Pix e cartão liberam após a aprovação, em geral na hora. O boleto libera só depois que o
+      pagamento compensa no Mercado Pago, o que pode levar dias úteis depois de pagar no banco.
+      A validade conta até o fim do mês da liberação.</p>
+    </details>
+    <details>
+      <summary>Renova sozinho todo mês?</summary>
+      <p>Não. Nenhum método renova automaticamente, nem o cartão, que é cobrança avulsa em 1x.
+      Venceu e não renovou, a conta volta para a base, sem perder listas nem histórico.</p>
+    </details>
+    <details>
+      <summary>Posso pagar com saldo do Mercado Pago?</summary>
+      <p>Não use saldo da conta do Mercado Pago: esse método não libera o Premium.
+      Pague com Pix, boleto ou cartão de crédito na tela do checkout.</p>
+    </details>
+    <details>
+      <summary>E se eu estornar ou contestar o pagamento?</summary>
+      <p>Estorno ou contestação aprovada derruba o Premium e a conta volta para a base.
+      As listas e o histórico continuam guardados.</p>
+    </details>
+    <details>
+      <summary>Preciso de conta para usar a DesPENSA!?</summary>
+      <p>Não. A base funciona sem conta, como sempre. A conta serve para guardar o plano Premium
+      e conferir os limites no servidor.</p>
+    </details>
+  </section>
+
+  <footer>Criado por Francis Helbig · 2026</footer>
+</main>
+</body>
+</html>
