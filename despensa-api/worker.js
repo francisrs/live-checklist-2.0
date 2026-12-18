@@ -441,10 +441,16 @@ async function assinar(request, env) {
   }
   const criada = await resposta.json();
 
-  // Registro da preferencia para auditoria. Se falhar, o webhook ainda
-  // cria a linha pelo mp_payment_id; nao bloqueia o pagamento.
+  // Registro pendente ligando usuario e preferencia (tabela pagamentos
+  // ja existente, sem SQL novo): nasce com usuario_id, mp_preference_id,
+  // metodo, valor e external_reference. Se falhar, nao bloqueia o
+  // pagamento: o webhook cria a linha pelo mp_payment_id e, se o
+  // pagamento aprovado voltar sem external_reference/metadata (caso
+  // real de 2026-12-18: busca da conta 0, busca geral 5, aprovados da
+  // conta 0), a reivindicacao segura na reconciliacao em /meu-plano e
+  // o caminho de reserva.
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/pagamentos`, {
+    const registro = await fetch(`${SUPABASE_URL}/rest/v1/pagamentos`, {
       method: "POST",
       headers: cabecalhosServidor(env, { Prefer: "return=minimal" }),
       body: JSON.stringify({
@@ -457,7 +463,11 @@ async function assinar(request, env) {
         external_reference: usuarioId,
       }),
     });
-  } catch {
+    if (!registro.ok) {
+      console.log("registro pendente da preferencia falhou", registro.status);
+    }
+  } catch (erro) {
+    console.log("registro pendente da preferencia falhou", erro);
     // Segue: a fonte da verdade e o pagamento conferido no webhook.
   }
 
@@ -683,18 +693,32 @@ async function webhookMercadoPago(request, env) {
 // Processa um pagamento ja conferido na API do Mercado Pago (veio do
 // webhook ou da reconciliacao em /meu-plano). Idempotente pela tabela
 // pagamentos (mp_payment_id unico): repeticao nao dobra o prazo.
-async function processarPagamentoConferido(env, pagamento) {
+async function processarPagamentoConferido(env, pagamento, opcoes = {}) {
   // A conta vem da preferencia: external_reference e, como reserva,
   // metadata.usuario_id. Nunca do e-mail do pagador: quem paga pode
   // usar outro e-mail (ex.: universitario) e mesmo assim e a assinatura
   // desta conta.
-  const usuarioId =
+  // Reivindicacao segura (2026-12-18): pagamento aprovado que voltou
+  // SEM external_reference/metadata pode ser reivindicado pelo usuario
+  // logado que esta conferindo o plano (opcoes.usuarioReivindicante),
+  // desde que valor, moeda e metodo confiram e ele ainda nao esteja
+  // registrado para outra conta (conferido abaixo, antes de gravar).
+  const usuarioAmarrado =
     pagamento.external_reference ||
-    (pagamento.metadata && pagamento.metadata.usuario_id);
+    (pagamento.metadata && pagamento.metadata.usuario_id) ||
+    null;
+  const usuarioId = usuarioAmarrado || opcoes.usuarioReivindicante || null;
   const metodo = metodoDoPagamento(pagamento);
   const valorPago = Number(pagamento.transaction_amount);
 
   const motivos = [];
+  if (
+    opcoes.usuarioReivindicante &&
+    usuarioAmarrado &&
+    usuarioAmarrado !== opcoes.usuarioReivindicante
+  ) {
+    motivos.push("conta_outra");
+  }
   if (!usuarioId || !UUID_RE.test(usuarioId)) motivos.push("conta_invalida");
   if (!metodo) motivos.push("metodo_nao_reconhecido");
   if (pagamento.currency_id !== "BRL") motivos.push("moeda_diferente");
@@ -739,6 +763,21 @@ async function processarPagamentoConferido(env, pagamento) {
     );
     const existente =
       Array.isArray(existentes) && existentes.length ? existentes[0] : null;
+    if (existente && existente.usuario_id && existente.usuario_id !== usuarioId) {
+      // Ja registrado para outra conta: nunca reivindicar nem
+      // sobrescrever pelo upsert.
+      if (pagamento.status === "approved") {
+        console.log(
+          "pagamento aprovado ignorado",
+          JSON.stringify({ motivos: ["ja_registrado_outra_conta"] }),
+        );
+      }
+      return {
+        ok: true,
+        ignorado: "pagamento ja registrado para outra conta",
+        motivos: ["ja_registrado_outra_conta"],
+      };
+    }
 
     const perfis = await servidorBuscar(
       env,
@@ -772,6 +811,7 @@ async function processarPagamentoConferido(env, pagamento) {
         transaction_amount_refunded:
           pagamento.transaction_amount_refunded || 0,
         live_mode: pagamento.live_mode ?? null,
+        reivindicado_sem_vinculo: !usuarioAmarrado,
       },
     };
 
@@ -921,8 +961,11 @@ async function reconciliarPlano(env, perfil) {
     achados_busca_conta: 0,
     achados_busca_geral: 0,
     aprovados_da_conta: 0,
+    candidatos_nao_amarrados_examinados: 0,
+    reivindicou_sem_vinculo: false,
     liberou: false,
     motivos_recusa: [],
+    motivos_recusa_candidatos: [],
     erro: null,
   };
   if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -970,14 +1013,11 @@ async function reconciliarPlano(env, perfil) {
       String(a.date_approved || a.date_created || ""),
     ),
   );
+  // Busca o pagamento completo de cada resultado aprovado: a busca
+  // pode devolver o resumo sem metadata/external_reference completos.
+  const pagamentos = [];
   for (const resumo of resultados) {
-    const contaResumo =
-      resumo.external_reference ||
-      (resumo.metadata && resumo.metadata.usuario_id);
-    if (contaResumo && contaResumo !== perfil.id) continue;
     if (resumo.status && resumo.status !== "approved") continue;
-    // A busca pode devolver o pagamento sem metadata/external_reference
-    // completos: busca o pagamento inteiro por id antes de processar.
     let pagamento = resumo;
     try {
       const completa = await fetch(
@@ -995,31 +1035,66 @@ async function reconciliarPlano(env, perfil) {
     } catch (erro) {
       console.log("reconciliacao: erro ao buscar pagamento completo", erro);
     }
+    if (pagamento.status === "approved") pagamentos.push(pagamento);
+  }
+
+  async function liberarEDevolverPerfil() {
+    diagnostico.liberou = true;
+    const perfis = await servidorBuscar(
+      env,
+      `perfis?id=eq.${encodeURIComponent(perfil.id)}` +
+        `&select=id,email,nome,plano,plano_ate`,
+    );
+    return {
+      perfil: Array.isArray(perfis) && perfis.length ? perfis[0] : perfil,
+      diagnostico,
+    };
+  }
+
+  // 1) Pagamentos amarrados a esta conta (external_reference/metadata).
+  // E-mail do pagador diferente nao impede nem libera sozinho.
+  for (const pagamento of pagamentos) {
     const contaPagamento =
       pagamento.external_reference ||
       (pagamento.metadata && pagamento.metadata.usuario_id);
-    // So libera a conta amarrada na preferencia. E-mail do pagador
-    // diferente nao impede nem libera sozinho.
     if (contaPagamento !== perfil.id) continue;
-    if (pagamento.status !== "approved") continue;
     diagnostico.aprovados_da_conta += 1;
     const resultado = await processarPagamentoConferido(env, pagamento);
     if (resultado.liberado || resultado.ja_processado) {
-      diagnostico.liberou = true;
-      const perfis = await servidorBuscar(
-        env,
-        `perfis?id=eq.${encodeURIComponent(perfil.id)}` +
-          `&select=id,email,nome,plano,plano_ate`,
-      );
-      return {
-        perfil: Array.isArray(perfis) && perfis.length ? perfis[0] : perfil,
-        diagnostico,
-      };
+      return await liberarEDevolverPerfil();
     }
     if (Array.isArray(resultado.motivos)) {
       diagnostico.motivos_recusa.push(...resultado.motivos);
     }
     // Pagamento fora do padrao ou de mes encerrado: tenta o proximo.
+  }
+
+  // 2) Reivindicacao segura de pagamento aprovado NAO amarrado.
+  // Caso real 2026-12-18: busca da conta 0, busca geral 5, aprovados
+  // da conta 0, mesmo com o pagamento aprovado na conta do Mercado
+  // Pago. Se nenhum pagamento da conta liberou, examina os aprovados
+  // recentes sem external_reference/metadata e aceita um que confira
+  // valor do plano (incluindo a excecao Pix R$ 8,00 datada), moeda
+  // BRL e metodo compativel, ainda nao registrado para outra conta.
+  // A concessao grava o pagamento com o external_reference do usuario
+  // logado, entao a repeticao cai na idempotencia e nao dobra prazo.
+  for (const pagamento of pagamentos) {
+    const contaPagamento =
+      pagamento.external_reference ||
+      (pagamento.metadata && pagamento.metadata.usuario_id);
+    if (contaPagamento) continue; // amarrado a alguem: nao reivindica
+    diagnostico.candidatos_nao_amarrados_examinados += 1;
+    const resultado = await processarPagamentoConferido(env, pagamento, {
+      usuarioReivindicante: perfil.id,
+    });
+    if (resultado.liberado || resultado.ja_processado) {
+      diagnostico.reivindicou_sem_vinculo = true;
+      console.log("reconciliacao: pagamento sem vinculo reivindicado");
+      return await liberarEDevolverPerfil();
+    }
+    if (Array.isArray(resultado.motivos)) {
+      diagnostico.motivos_recusa_candidatos.push(...resultado.motivos);
+    }
   }
   return { perfil, diagnostico };
 }
