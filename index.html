@@ -1703,7 +1703,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                   <h3>Base · grátis</h3>
                   <p>Lista por mercado completa, sem conta e sem limite de itens.</p>
                   <ul>
-                    <li>Leitura de encarte: 1 PDF, 3 imagens e 3 prints por dia</li>
+                    <li>Leitura de encarte: até 5 itens por dia no total (PDF, imagem ou print)</li>
                     <li>45 páginas de leitura por mês</li>
                   </ul>
                 </div>
@@ -2083,7 +2083,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <div class="premium-benefits" id="premiumBenefits">
           <h3>Vantagens do Premium</h3>
           <ul>
-            <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong> (base: 1 PDF, 3 imagens e 3 prints).</li>
+            <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong>, sem o teto de 5 itens por dia do base.</li>
             <li><strong>300 páginas</strong> de leitura por mês (base: 45). Encarte já lido antes não conta.</li>
             <li>Relatório de preços com gráfico: <em>em breve</em>.</li>
           </ul>
@@ -2187,7 +2187,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
     <div class="premium-invite-overlay" id="premiumInviteOverlay" hidden>
       <div class="premium-invite-card" role="dialog" aria-modal="true" aria-labelledby="premiumInviteTitle">
         <h2 id="premiumInviteTitle">Quer conhecer o Premium?</h2>
-        <p>Mais leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia e 300 páginas por mês. Pix R$ 9,99, boleto ou cartão R$ 12,99, até o fim do mês.</p>
+        <p>Mais leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto de 5 itens por dia do base, e 300 páginas por mês. Pix R$ 9,99, boleto ou cartão R$ 12,99, até o fim do mês.</p>
         <div class="choice-actions">
           <button class="choice-primary" id="premiumInviteViewBtn" type="button">Ver o Premium</button>
           <button class="choice-secondary" id="premiumInviteLaterBtn" type="button">Agora não</button>
@@ -5576,6 +5576,49 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           " de " + rows.length + " · total do encarte "));
         encarteSummary.appendChild(el("b", null, money.format(total)));
       }
+
+      // Teto do plano base (regra de Francis, 2026-12-18): leitura
+      // de encarte mostra no maximo 5 itens por dia no total, venham
+      // de PDF, imagem ou print. Premium/Super nao tem esse teto.
+      // Foto de produto pela camera nao entra aqui. Contagem
+      // persistente neste aparelho, zera na virada do dia.
+      var ENCARTE_BASE_DAILY_ITEMS = 5;
+      var ENCARTE_DAILY_KEY = "despensa-encarte-itens-dia-v1";
+      function encarteIsPremiumCached() {
+        try {
+          var plan = JSON.parse(
+            localStorage.getItem("despensa-conta-plano-v1") || "null");
+          return !!(plan && (plan.plano === "premium" ||
+            plan.plano === "super") &&
+            (!plan.plano_ate ||
+              new Date(plan.plano_ate).getTime() > Date.now()));
+        } catch (e) { return false; }
+      }
+      function encarteDailyUsed() {
+        try {
+          var saved = JSON.parse(
+            localStorage.getItem(ENCARTE_DAILY_KEY) || "null");
+          var today = new Date().toDateString();
+          if (saved && saved.dia === today) {
+            return Math.max(0, Number(saved.itens) || 0);
+          }
+        } catch (e) {}
+        return 0;
+      }
+      function encarteDailyAdd(count) {
+        try {
+          localStorage.setItem(ENCARTE_DAILY_KEY, JSON.stringify({
+            dia: new Date().toDateString(),
+            itens: encarteDailyUsed() + count
+          }));
+        } catch (e) {}
+      }
+      function encarteBaseLimitMessage() {
+        return "Você já leu os 5 itens de encarte de hoje do plano " +
+          "base. Amanhã libera de novo, ou assine o Premium para " +
+          "ler o encarte inteiro sem esse teto de 5 itens por dia. " +
+          "Sua lista continua funcionando normalmente.";
+      }
       function renderEncarteSelection(products, sourceLabel, trusted, validity, logo) {
         encarteValidity = normalizePromo(validity);
         encarteExpiredConfirmed = false;
@@ -5595,6 +5638,22 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           }).catch(function () { /* sem logo: a seleção segue igual */ });
         }
         products = dedupeEncarteProducts(products, trusted);
+        var encarteLeftOut = 0;
+        if (products.length && !encarteIsPremiumCached()) {
+          var remainingToday = ENCARTE_BASE_DAILY_ITEMS -
+            encarteDailyUsed();
+          if (remainingToday <= 0) {
+            encarteList.innerHTML = "";
+            encarteSelection.hidden = true;
+            setEncarteStatus(encarteBaseLimitMessage(), "err");
+            return 0;
+          }
+          if (products.length > remainingToday) {
+            encarteLeftOut = products.length - remainingToday;
+            products = products.slice(0, remainingToday);
+          }
+          encarteDailyAdd(products.length);
+        }
         encarteList.innerHTML = "";
         if (!products.length) {
           encarteSelection.hidden = true;
@@ -5667,6 +5726,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           (logo
             ? " Acima da lista dá para confirmar o uso do logo do " +
               "encarte como ícone do mercado, ou trocar por outra imagem."
+            : "") +
+          (encarteLeftOut
+            ? " No plano base são 5 itens de encarte por dia: " +
+              encarteLeftOut +
+              (encarteLeftOut === 1 ? " item ficou" : " itens ficaram") +
+              " de fora hoje. No Premium, o encarte inteiro entra " +
+              "sem esse teto."
             : ""), "ok");
         encarteSelection.scrollIntoView({ behavior: "smooth", block: "start" });
         return products.length;
@@ -7155,7 +7221,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Abra o menu de três pontinhos, toque em “Entrar / criar conta”, escreva seu e-mail e toque em “Esqueci minha senha”. Você recebe um e-mail com um link para definir uma senha nova. Abra o link, escolha a senha nova na tela que aparece e pronto: você já entra na conta. Se o e-mail não chegar, confira a caixa de spam e se o endereço foi digitado certo.",
           keys: "esqueci senha recuperar redefinir email link conta" },
         { q: "Quais são as vantagens do Premium?",
-          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, contra 1 PDF, 3 imagens e 3 prints da base, e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. Relatório de preços com gráfico e leitura de nota fiscal estão em breve, ainda não fazem parte do Premium. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
+          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. Relatório de preços com gráfico e leitura de nota fiscal estão em breve, ainda não fazem parte do Premium. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
           a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
@@ -7166,6 +7232,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Paguei o boleto e o Premium não liberou. E agora?",
           a: "Boleto só libera depois que o pagamento compensa no Mercado Pago, o que pode levar dias úteis depois que você paga no banco. Enquanto isso, o plano continua base, e isso é normal. Quando compensar, o servidor é avisado e libera sozinho, até o fim do mês da liberação. Ao voltar ao aplicativo, abra “Minha conta” para conferir o plano; se já passaram vários dias úteis da compensação e nada mudou, envie um feedback pelo menu contando a data do pagamento.",
           keys: "boleto compensacao aguardando nao liberou demora dias uteis premium pagamento" },
+                { q: "Quantos itens de encarte o plano base lê por dia?",
+          a: "No plano base, a leitura de encarte mostra até 5 itens por dia no total, independente de vir por PDF, imagem ou print. Se uma leitura trouxer mais itens que o restante do dia, entram só os que cabem e o aplicativo avisa quantos ficaram de fora. Ao atingir os 5, novas leituras de encarte avisam e convidam ao Premium, sem travar o resto da lista. A contagem zera na virada do dia. No Premium não tem esse teto de 5 itens. A foto de produto pela câmera não entra nessa conta.",
+          keys: "base cinco 5 itens dia encarte limite teto pdf imagem print premium" },
         { q: "Paguei por Open Finance e o Premium não liberou. E agora?",
           a: "Pagar por Open Finance com um banco ou e-mail diferente do da sua conta pode não contabilizar para o plano, e o Premium pode não liberar. O certo é pagar pelo Pix direto da tela de assinatura: toque em “Assinar Premium”, escolha Pix e pague o código gerado naquela tela, sem trocar de banco pelo Open Finance. Se você já pagou por Open Finance e o plano continua base, abra “Minha conta”, toque em “Atualizar informações do plano” e, se não liberar, envie um feedback pelo menu contando a data e o valor do pagamento.",
           keys: "open finance banco email diferente nao liberou nao contabiliza pix direto assinatura premium pagamento" },
@@ -8972,6 +9041,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.43",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.5: encarte no base e avisos no celular",
+          topics: [
+            { title: "Base: 5 itens de encarte por dia", text: "no plano base, a leitura de encarte mostra até 5 itens por dia no total, venham de PDF, imagem ou print. Se a leitura trouxer mais, entram os que cabem no dia e o aplicativo avisa quantos ficaram de fora. No Premium não tem esse teto de 5. A foto de produto pela câmera não entra nessa conta." },
+            { title: "Aviso na barra de notificações", text: "no aplicativo Android, quando o plano atualizar ao confirmar o pagamento e quando houver atualização do aplicativo, chega notificação na barra de notificações do celular, com som, se você permitiu notificações." }
+          ]
+        },
+        {
           version: "2026-12-18.42",
           date: "18/12/2026",
           title: "DesPENSA! 5.4: foto do produto lida pela internet",
@@ -9526,7 +9604,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.4";
+      var APP_VERSION = "5.5";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -10796,7 +10874,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         detailEl.textContent = note ? note + (detail ? " " + detail : "") : detail;
         var lim = plan.limites || {};
         var rows = [];
-        if (lim.pdf_dia != null) {
+        if (plan.plano === "base") {
+          rows.push("Leitura de encarte: até 5 itens por dia no " +
+            "total, venham de PDF, imagem ou print. A foto de " +
+            "produto pela câmera não entra nessa conta.");
+        } else if (lim.pdf_dia != null) {
           rows.push("Leitura de encarte por dia: " + lim.pdf_dia +
             (lim.pdf_dia === 1 ? " PDF" : " PDFs") + ", " +
             lim.imagens_dia + " imagens e " + lim.prints_dia + " prints.");
@@ -10827,6 +10909,34 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               .then(function (data) { return { ok: res.ok, data: data }; });
           }).then(function (result) {
             if (result.ok && result.data && result.data.ok) {
+              var previousPlan = accountCachedPlan();
+              var wasPremium = accountIsPremium(previousPlan);
+              var previousUntil = previousPlan && previousPlan.plano_ate
+                ? new Date(previousPlan.plano_ate).getTime() : 0;
+              var newUntil = result.data.plano_ate
+                ? new Date(result.data.plano_ate).getTime() : 0;
+              if (accountIsPremium(result.data) &&
+                  (!wasPremium || newUntil > previousUntil)) {
+                try {
+                  var bridge = window.AndroidNative;
+                  if (bridge &&
+                      typeof bridge.notifyPlanUpdated === "function") {
+                    bridge.notifyPlanUpdated(
+                      "Plano atualizado na DesPENSA!",
+                      "Pagamento confirmado: seu plano agora é " +
+                      accountPlanLabel(result.data.plano) +
+                      (result.data.plano_ate
+                        ? ", válido até " + new Date(result.data.plano_ate)
+                            .toLocaleDateString("pt-BR") + "."
+                        : "."));
+                  } else if ("Notification" in window &&
+                      Notification.permission === "granted") {
+                    new Notification("Plano atualizado na DesPENSA!", {
+                      body: "Pagamento confirmado: seu Premium está ativo."
+                    });
+                  }
+                } catch (e) {}
+              }
               try {
                 localStorage.setItem(ACCOUNT_PLAN_KEY,
                   JSON.stringify(result.data));

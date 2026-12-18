@@ -1,3 +1,8 @@
+## 5.5 (18/12/2026)
+- Base: leitura de encarte limitada a 5 itens por dia no total (PDF, imagem ou print), com aviso de quantos ficaram de fora e convite ao Premium; Premium sem esse teto; foto de produto pela câmera fora da conta.
+- Notificação na barra de notificações do celular, com som, quando o plano atualizar ao confirmar pagamento e quando houver atualização do aplicativo (Android).
+- Textos de limites atualizados em Minha conta, Preços, vantagens, landing page e Perguntas Frequentes.
+
 # DESPENSA - Atualizações
 
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
