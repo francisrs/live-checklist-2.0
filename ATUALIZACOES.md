@@ -1,3 +1,8 @@
+## 5.7 (18/12/2026)
+- Premium: sincronização entre aparelhos pela conta (tabelas listas/historico_compras do Supabase, RLS por usuário; plano conferido no servidor despensa-api). Listas por mercado, mercados cadastrados e ativo, histórico e teto de gastos sincronizam; base só local e vê convite Premium ao tentar sincronizar; Acesso de Desenvolvedor ativa Premium para testes.
+- Offline primeiro: salva local sem internet e sincroniza ao voltar online; entrar em outro aparelho baixa as listas da conta. Conflito mesclado por item/última alteração com carimbo, mantendo o mais recente e avisando com modal próprio; exclusões e limpezas sincronizam sem ressuscitar, sem apagar login, mercados, plano nem teto. Indicador discreto sincronizado/sincronizando/pendente. Senha e pagamento não sincronizam.
+- Landing Premium ganha "Suas listas em todos os aparelhos"; Novidades 5.7 só após Entendi; FAQ/busca atualizados; versao.json 5.7 e cache despensa-v5.7.
+
 ## 5.6 (18/12/2026)
 - Nova landing page promo.html (clara, estampa de tomatinhos/ramos, cartões translúcidos flutuantes): hero, funcionalidades, Base Grátis, Premium (Mais Popular) com todas as funcionalidades, Super Premium dourado em largura total "Em breve" com botão desabilitado, Open Graph com icon-512.png; links em usedespensa.vercel.app (Entrar ?entrar=1, Assinar ?plano=premium, APK v5.6).
 - App: ?plano=premium abre conta/assinatura com Premium selecionado (deslogado cria conta/entra e cai no pagamento), ?entrar=1 abre login/criação, ?assinar=1 mantido. Sem confirm/alert nativos (modais próprios).

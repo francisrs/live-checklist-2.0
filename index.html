@@ -1716,6 +1716,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       #whatsStatus:empty { display: none; }
       #whatsStatus.ok { color: var(--ok); font-weight: 650; }
       #clearHistoryBtn.armed { border-color: var(--danger); color: var(--danger); font-weight: 800; }
+      /* 5.7: indicador discreto de sincronização Premium */
+      .sync-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        justify-content: space-between; margin: 10px 0 0; padding: 8px 12px;
+        border-radius: 16px; background: rgba(250,250,247,.55);
+        border: 1px solid var(--line); font-size: .92rem; }
+      .sync-bar span { font-weight: 650; }
+      .sync-bar button { border: 1.5px solid #10B981; color: inherit;
+        background: rgba(16,185,129,.14); border-radius: 999px;
+        padding: 6px 14px; font: inherit; font-weight: 750; min-height: 36px; }
+      .sync-bar button:disabled { opacity: .6; }
     </style>
   </head>
   <body>
@@ -1755,6 +1765,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia</li>
                     <li>300 páginas de leitura por mês</li>
                     <li>Exportar PDF incluído, sem custo adicional</li>
+                    <li>Suas listas em todos os aparelhos: mesma conta no celular e na web, listas, mercados e histórico sincronizados</li>
                     <li>Compartilhar a lista no WhatsApp</li>
                     <li>Teto de gastos com alerta visual</li>
                     <li>Relatório simples incluído; gráfico é do Super Premium, <em>em breve</em></li>
@@ -1780,6 +1791,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         </div>
         <p>Sua lista de compras por mercado: falando, digitando ou fotografando o produto com o preço.</p>
         <p id="shareStatus" role="status" aria-live="polite"></p>
+        <div class="sync-bar" aria-label="Sincronização entre aparelhos">
+          <span id="syncStatus" role="status" aria-live="polite">Listas neste aparelho</span>
+          <button id="syncBtn" type="button">Sincronizar</button>
+        </div>
       </header>
 
       <div class="faq-search" role="search">
@@ -2162,6 +2177,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong>, sem o teto de 5 itens por dia do base.</li>
             <li><strong>300 páginas</strong> de leitura por mês (base: 45). Encarte já lido antes não conta.</li>
             <li>Exportar PDF <strong>incluído</strong>, sem custo adicional (base: R$ 1,00 por PDF).</li>
+            <li><strong>Suas listas em todos os aparelhos</strong>: mesma conta no celular e na web, listas, mercados e histórico sincronizados.</li>
             <li>Compartilhar a lista no <strong>WhatsApp</strong>, formatada por mercado.</li>
             <li><strong>Teto de gastos</strong> com barra de alerta junto ao total geral.</li>
             <li>Relatório simples incluído; o relatório com gráfico é do Super Premium, <em>em breve</em>.</li>
@@ -2211,10 +2227,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <ul class="account-limits" id="accountLimits"></ul>
           </div>
           <p id="accountProfileStatus" role="status" aria-live="polite"></p>
+          <p class="account-text" id="accountSyncStatus" role="status" aria-live="polite"></p>
           <p class="account-diagnostic" id="accountDiagnostic"></p>
           <button class="account-diagnostic-copy" id="accountDiagnosticCopyBtn" type="button" hidden>Copiar diagnóstico</button>
           <div class="choice-actions">
             <button class="choice-primary" id="accountSubscribeBtn" type="button">Assinar Premium</button>
+            <button class="choice-secondary" id="accountSyncBtn" type="button">Sincronizar agora</button>
             <button class="choice-secondary" id="accountRefreshBtn" type="button">Atualizar informações do plano</button>
             <button class="choice-secondary" id="accountLogoutBtn" type="button">Sair da conta</button>
           </div>
@@ -2294,6 +2312,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <button class="choice-primary" id="whatsSendBtn" type="button">Enviar no WhatsApp</button>
           <button class="choice-secondary" id="whatsCopyBtn" type="button">Copiar lista</button>
           <button class="choice-secondary" id="whatsCancelBtn" type="button">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="gate-overlay" id="syncOverlay" hidden>
+      <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+        <h2 id="syncModalTitle">Sincronização</h2>
+        <p id="syncModalText"></p>
+        <div class="choice-actions">
+          <button class="choice-primary" id="syncModalActionBtn" type="button" hidden></button>
+          <button class="choice-secondary" id="syncModalOkBtn" type="button">Entendi</button>
         </div>
       </div>
     </div>
@@ -2419,6 +2448,361 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var ACTIVE_MARKET_KEY = "compras-por-mercado-ativo-v1";
       var STORAGE_KEY = "compras-por-mercado-v1";
 
+      // ---- 5.7: sincronização Premium entre aparelhos ----
+      // Offline primeiro: tudo continua salvo neste aparelho como
+      // sempre. No Premium logado, listas por mercado, mercados,
+      // mercado ativo, histórico e teto de gastos sincronizam pela
+      // conta (tabelas listas/historico_compras do Supabase, RLS por
+      // usuário). Cada item/mercado/compra tem carimbo da última
+      // alteração; exclusões e limpezas viram registros de exclusão
+      // (tombstones) para não ressuscitarem de outro aparelho.
+      // Senha e pagamento nunca sincronizam.
+      var SYNC_META_KEY = "despensa-sincronizacao-v1";
+      var syncApplying = false;
+      var syncMeta = null;
+      function syncNowIso() { return new Date().toISOString(); }
+      function syncStampMs(value) {
+        var ms = value ? new Date(value).getTime() : 0;
+        return isFinite(ms) && ms > 0 ? ms : 0;
+      }
+      function syncHash(text) {
+        var h = 2166136261;
+        for (var i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36) + ":" + text.length;
+      }
+      function syncEntityHash(entity) {
+        var copy = {};
+        Object.keys(entity || {}).sort().forEach(function (key) {
+          if (key !== "updatedAt") copy[key] = entity[key];
+        });
+        return syncHash(JSON.stringify(copy));
+      }
+      function syncLoadMeta() {
+        var meta = null;
+        try { meta = JSON.parse(localStorage.getItem(SYNC_META_KEY) || "null"); }
+        catch (e) { meta = null; }
+        if (!meta || typeof meta !== "object") meta = {};
+        meta.deviceId = meta.deviceId ||
+          (Date.now().toString(36) + Math.random().toString(36).slice(2, 9));
+        meta.ownerId = meta.ownerId || "";
+        meta.pending = !!meta.pending;
+        meta.lastSyncAt = meta.lastSyncAt || "";
+        meta.items = meta.items || {};
+        meta.markets = meta.markets || {};
+        meta.history = meta.history || {};
+        meta.historyRows = meta.historyRows || {};
+        meta.active = meta.active || { value: null, updatedAt: "" };
+        meta.budget = meta.budget || { value: 0, updatedAt: "" };
+        meta.listsClearedAt = meta.listsClearedAt || "";
+        meta.historyClearedAt = meta.historyClearedAt || "";
+        return meta;
+      }
+      syncMeta = syncLoadMeta();
+      function syncSaveMeta() {
+        try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); }
+        catch (e) { /* sem armazenamento */ }
+      }
+      function syncSetPending(value) {
+        syncMeta.pending = !!value;
+        syncSaveMeta();
+        if (typeof syncRenderIndicator === "function") syncRenderIndicator();
+      }
+      // Registra alterações locais comparando o conteúdo atual com o
+      // último carimbo conhecido. Chamado pelos persist* existentes.
+      function syncTouchEntities(kind, list) {
+        if (syncApplying || !Array.isArray(list)) return;
+        var stamps = syncMeta[kind];
+        var seen = {};
+        var changed = false;
+        var now = syncNowIso();
+        list.forEach(function (entity) {
+          if (!entity || !entity.id) return;
+          seen[entity.id] = 1;
+          var hash = syncEntityHash(entity);
+          var stamp = stamps[entity.id];
+          if (!stamp) {
+            entity.updatedAt = entity.updatedAt || now;
+            stamps[entity.id] = { hash: hash, updatedAt: entity.updatedAt,
+                                  deletedAt: "" };
+            changed = true;
+          } else if (stamp.deletedAt || stamp.hash !== hash) {
+            entity.updatedAt = now;
+            stamps[entity.id] = { hash: hash, updatedAt: now, deletedAt: "" };
+            changed = true;
+          } else if (!entity.updatedAt) {
+            entity.updatedAt = stamp.updatedAt || "";
+          }
+        });
+        Object.keys(stamps).forEach(function (id) {
+          if (!seen[id] && !stamps[id].deletedAt) {
+            stamps[id].deletedAt = now;
+            stamps[id].updatedAt = now;
+            changed = true;
+          }
+        });
+        if (changed) {
+          syncMeta.pending = true;
+          syncSaveMeta();
+          if (typeof syncSchedule === "function") syncSchedule(1200);
+          if (typeof syncRenderIndicator === "function") syncRenderIndicator();
+        }
+      }
+      function syncTouchItems() {
+        if (typeof items !== "undefined") syncTouchEntities("items", items);
+      }
+      function syncTouchMarkets() {
+        if (typeof MARKETS !== "undefined") syncTouchEntities("markets", MARKETS);
+      }
+      function syncTouchHistory() {
+        if (typeof purchaseHistory !== "undefined") {
+          syncTouchEntities("history", purchaseHistory);
+        }
+      }
+      function syncTouchActive() {
+        if (syncApplying) return;
+        var value = (typeof activeMarketId !== "undefined")
+          ? activeMarketId : null;
+        if (syncMeta.active.value !== value) {
+          syncMeta.active = { value: value, updatedAt: syncNowIso() };
+          syncMeta.pending = true;
+          syncSaveMeta();
+          if (typeof syncSchedule === "function") syncSchedule(1200);
+        }
+      }
+      function syncTouchBudget(value) {
+        if (syncApplying) return;
+        var v = Number(value) > 0 ? Number(value) : 0;
+        if (Number(syncMeta.budget.value || 0) !== v) {
+          syncMeta.budget = { value: v, updatedAt: syncNowIso() };
+          syncMeta.pending = true;
+          syncSaveMeta();
+          if (typeof syncSchedule === "function") syncSchedule(1200);
+          if (typeof syncRenderIndicator === "function") syncRenderIndicator();
+        }
+      }
+      function syncMarkClear(kind) {
+        var now = syncNowIso();
+        if (kind === "lists") syncMeta.listsClearedAt = now;
+        if (kind === "history") syncMeta.historyClearedAt = now;
+        syncMeta.pending = true;
+        syncSaveMeta();
+        if (typeof syncSchedule === "function") syncSchedule(600);
+      }
+      // Linha de base na abertura: o que já existia neste aparelho
+      // ganha carimbo antigo (não "agora"), para a primeira
+      // sincronização não atropelar alterações mais novas de outro
+      // aparelho. Alterações daqui para frente carimbam na hora.
+      function syncBaseline() {
+        function base(kind, list) {
+          if (!Array.isArray(list)) return;
+          list.forEach(function (entity) {
+            if (!entity || !entity.id) return;
+            if (!syncMeta[kind][entity.id]) {
+              syncMeta[kind][entity.id] = {
+                hash: syncEntityHash(entity),
+                updatedAt: entity.updatedAt || "",
+                deletedAt: ""
+              };
+            }
+          });
+        }
+        base("items", typeof items !== "undefined" ? items : []);
+        base("markets", typeof MARKETS !== "undefined" ? MARKETS : []);
+        base("history",
+          typeof purchaseHistory !== "undefined" ? purchaseHistory : []);
+        syncSaveMeta();
+      }
+      function syncTombstones(kind) {
+        var out = {};
+        Object.keys(syncMeta[kind]).forEach(function (id) {
+          var stamp = syncMeta[kind][id];
+          if (stamp && stamp.deletedAt) out[id] = stamp.deletedAt;
+        });
+        return out;
+      }
+      function syncLocalPayload() {
+        return {
+          schema: 1,
+          deviceId: syncMeta.deviceId,
+          updatedAt: syncNowIso(),
+          items: (typeof items !== "undefined" ? items : []).map(function (it) {
+            return { id: it.id, market: it.market, name: it.name,
+                     qty: it.qty, unit: it.unit, unitPrice: it.unitPrice,
+                     done: !!it.done, updatedAt: it.updatedAt || "" };
+          }),
+          markets: (typeof MARKETS !== "undefined" ? MARKETS : []).map(function (m) {
+            return { id: m.id, name: m.name, say: m.say, accent: m.accent,
+                     pdfColor: m.pdfColor, builtin: !!m.builtin,
+                     promo: normalizePromo(m.promo),
+                     icon: normalizeMarketIcon(m.icon),
+                     updatedAt: m.updatedAt || "" };
+          }),
+          activeMarketId: syncMeta.active.value,
+          activeUpdatedAt: syncMeta.active.updatedAt || "",
+          budget: Number(syncMeta.budget.value || 0),
+          budgetUpdatedAt: syncMeta.budget.updatedAt || "",
+          listsClearedAt: syncMeta.listsClearedAt || "",
+          historyClearedAt: syncMeta.historyClearedAt || "",
+          deletedItems: syncTombstones("items"),
+          deletedMarkets: syncTombstones("markets"),
+          deletedHistory: syncTombstones("history")
+        };
+      }
+      // SYNC MERGE START (funções puras, testáveis fora do navegador)
+      function syncMergeEntities(localList, remoteList, localDeleted,
+                                 remoteDeleted, lastSyncAt, clearedAt) {
+        var byId = {};
+        var conflicts = 0;
+        var lastSyncMs = syncStampMs(lastSyncAt);
+        var clearedMs = syncStampMs(clearedAt);
+        function consider(entity, deletedAt, side) {
+          if (!entity || !entity.id) return;
+          var stampMs = Math.max(syncStampMs(entity.updatedAt),
+                                 syncStampMs(deletedAt));
+          var entry = byId[entity.id];
+          if (!entry) {
+            byId[entity.id] = { entity: entity, deletedAt: deletedAt || "",
+                                stampMs: stampMs, side: side };
+            return;
+          }
+          var sameContent = JSON.stringify(entry.entity) ===
+            JSON.stringify(entity) &&
+            (!!entry.deletedAt) === (!!deletedAt);
+          if (!sameContent && lastSyncMs &&
+              entry.stampMs > lastSyncMs && stampMs > lastSyncMs) {
+            conflicts++;
+          }
+          if (stampMs > entry.stampMs ||
+              (stampMs === entry.stampMs && side === "local" && !sameContent)) {
+            if (stampMs === entry.stampMs && !sameContent && !lastSyncMs) {
+              conflicts++;
+            }
+            byId[entity.id] = { entity: entity, deletedAt: deletedAt || "",
+                                stampMs: stampMs, side: side };
+          }
+        }
+        (remoteList || []).forEach(function (entity) {
+          consider(entity, (remoteDeleted || {})[entity.id], "remote");
+        });
+        Object.keys(remoteDeleted || {}).forEach(function (id) {
+          if (!(remoteList || []).some(function (e) { return e.id === id; })) {
+            consider({ id: id, updatedAt: remoteDeleted[id] },
+                     remoteDeleted[id], "remote");
+          }
+        });
+        (localList || []).forEach(function (entity) {
+          consider(entity, (localDeleted || {})[entity.id], "local");
+        });
+        Object.keys(localDeleted || {}).forEach(function (id) {
+          if (!(localList || []).some(function (e) { return e.id === id; })) {
+            consider({ id: id, updatedAt: localDeleted[id] },
+                     localDeleted[id], "local");
+          }
+        });
+        var list = [];
+        var deleted = {};
+        Object.keys(byId).forEach(function (id) {
+          var entry = byId[id];
+          if (entry.deletedAt &&
+              syncStampMs(entry.deletedAt) >= syncStampMs(entry.entity.updatedAt)) {
+            deleted[id] = entry.deletedAt;
+            return;
+          }
+          if (clearedMs && entry.stampMs <= clearedMs) {
+            deleted[id] = clearedAt;
+            return;
+          }
+          list.push(entry.entity);
+        });
+        return { list: list, deleted: deleted, conflicts: conflicts };
+      }
+      function syncMergeScalar(localValue, localAt, remoteValue, remoteAt,
+                               lastSyncAt) {
+        var localMs = syncStampMs(localAt);
+        var remoteMs = syncStampMs(remoteAt);
+        var conflict = localValue !== remoteValue && syncStampMs(lastSyncAt) &&
+          localMs > syncStampMs(lastSyncAt) &&
+          remoteMs > syncStampMs(lastSyncAt);
+        if (remoteMs > localMs) {
+          return { value: remoteValue, updatedAt: remoteAt || "",
+                   conflict: !!conflict };
+        }
+        return { value: localValue, updatedAt: localAt || "",
+                 conflict: !!conflict };
+      }
+      function syncMergePayloads(local, remote, localHistory, remoteHistory,
+                                 lastSyncAt) {
+        remote = remote || {};
+        var listsClearedAt = syncStampMs(local.listsClearedAt) >=
+          syncStampMs(remote.listsClearedAt)
+          ? (local.listsClearedAt || "") : (remote.listsClearedAt || "");
+        var historyClearedAt = syncStampMs(local.historyClearedAt) >=
+          syncStampMs(remote.historyClearedAt)
+          ? (local.historyClearedAt || "") : (remote.historyClearedAt || "");
+        var itemsMerged = syncMergeEntities(
+          local.items, remote.items, local.deletedItems,
+          remote.deletedItems, lastSyncAt, listsClearedAt);
+        var marketsMerged = syncMergeEntities(
+          local.markets, remote.markets, local.deletedMarkets,
+          remote.deletedMarkets, lastSyncAt, "");
+        var historyMerged = syncMergeEntities(
+          localHistory, remoteHistory, local.deletedHistory,
+          remote.deletedHistory, lastSyncAt, historyClearedAt);
+        var active = syncMergeScalar(
+          local.activeMarketId, local.activeUpdatedAt,
+          remote.activeMarketId, remote.activeUpdatedAt, lastSyncAt);
+        var budget = syncMergeScalar(
+          Number(local.budget || 0), local.budgetUpdatedAt,
+          Number(remote.budget || 0), remote.budgetUpdatedAt, lastSyncAt);
+        // Item sobrevivente de mercado excluído em outro aparelho:
+        // o mercado volta como cartão simples para a lista não sumir.
+        var marketIds = {};
+        marketsMerged.list.forEach(function (m) { marketIds[m.id] = 1; });
+        itemsMerged.list.forEach(function (it) {
+          if (it.market && !marketIds[it.market]) {
+            var deletedAt = marketsMerged.deleted[it.market];
+            if (!deletedAt ||
+                syncStampMs(it.updatedAt) > syncStampMs(deletedAt)) {
+              marketsMerged.list.push({
+                id: it.market, name: it.market, say: it.market,
+                accent: "", pdfColor: null, builtin: false, promo: null,
+                icon: "", updatedAt: it.updatedAt || ""
+              });
+              delete marketsMerged.deleted[it.market];
+              marketIds[it.market] = 1;
+            }
+          }
+        });
+        if (active.value && !marketIds[active.value]) active.value = null;
+        return {
+          payload: {
+            schema: 1,
+            deviceId: local.deviceId,
+            updatedAt: new Date().toISOString(),
+            items: itemsMerged.list,
+            markets: marketsMerged.list,
+            activeMarketId: active.value,
+            activeUpdatedAt: active.updatedAt,
+            budget: budget.value,
+            budgetUpdatedAt: budget.updatedAt,
+            listsClearedAt: listsClearedAt,
+            historyClearedAt: historyClearedAt,
+            deletedItems: itemsMerged.deleted,
+            deletedMarkets: marketsMerged.deleted,
+            deletedHistory: historyMerged.deleted
+          },
+          history: historyMerged.list,
+          conflicts: itemsMerged.conflicts + marketsMerged.conflicts +
+            historyMerged.conflicts + (active.conflict ? 1 : 0) +
+            (budget.conflict ? 1 : 0)
+        };
+      }
+      // SYNC MERGE END
+
+
       // Validade das promoções do encarte lido para um mercado:
       // { inicio: "AAAA-MM-DD", fim: "AAAA-MM-DD" }, qualquer uma das
       // datas podendo faltar. Sem nenhuma data válida, não há alerta.
@@ -2525,7 +2909,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                  pdfColor: m.pdfColor, builtin: !!m.builtin,
                  example: m.example || "", itemExample: m.itemExample || "",
                  promo: normalizePromo(m.promo),
-                 icon: normalizeMarketIcon(m.icon) };
+                 icon: normalizeMarketIcon(m.icon),
+                 updatedAt: m.updatedAt || "" };
       }
       function validPdfColor(c) {
         return Array.isArray(c) && c.length === 3 &&
@@ -2560,7 +2945,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               example: builtin ? builtin.example : "",
               itemExample: builtin ? builtin.itemExample : "",
               promo: normalizePromo(m.promo),
-              icon: normalizeMarketIcon(m.icon)
+              icon: normalizeMarketIcon(m.icon),
+              updatedAt: m.updatedAt || ""
             };
           });
         } catch (e) { return BUILTIN_MARKETS.map(cloneMarket); }
@@ -2585,15 +2971,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             return { id: m.id, name: m.name, say: m.say, accent: m.accent,
                      pdfColor: m.pdfColor, builtin: !!m.builtin,
                      promo: normalizePromo(m.promo),
-                     icon: normalizeMarketIcon(m.icon) };
+                     icon: normalizeMarketIcon(m.icon),
+                     updatedAt: m.updatedAt || "" };
           })));
         } catch (e) { /* armazenamento cheio/bloqueado */ }
+        syncTouchMarkets();
       }
       function persistActiveMarket() {
         try {
           if (activeMarketId) localStorage.setItem(ACTIVE_MARKET_KEY, activeMarketId);
           else localStorage.removeItem(ACTIVE_MARKET_KEY);
         } catch (e) { /* sem armazenamento */ }
+        syncTouchActive();
       }
       function setActiveMarket(id) {
         activeMarketId = (id && marketById(id)) ? id : null;
@@ -3105,6 +3494,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       } catch (e) { items = []; }
 
       function persist() {
+        syncTouchItems();
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) { /* storage full/blocked */ }
       }
 
@@ -7330,8 +7720,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "No cartão do mercado, toque em “Ícone/logo” (ou “Trocar ícone/logo”), escolha uma imagem do logo e salve o mercado: o ícone aparece no cabeçalho dele, ao lado do nome, guardado reduzido neste aparelho. Para tirar, no mesmo formulário toque em “Remover ícone” e salve. Ao importar um encarte, se a leitura trouxer o logo do mercado ou a imagem da primeira página, o aplicativo oferece usar como ícone do mercado de destino, com confirmação e opção de trocar por outra imagem antes de adicionar os produtos.",
           keys: "icone logo imagem mercado cabecalho foto trocar remover encarte" },
         { q: "Preciso de conta para usar a DesPENSA!?",
-          a: "Não. A lista de compras por mercado continua funcionando sem conta, como sempre. A conta serve para guardar o seu plano (base, Premium ou Super Premium) e, nas próximas fases, sincronizar suas informações e controlar os limites de leitura de encarte pelo servidor. Para criar a conta ou entrar, toque no menu de três pontinhos e em “Entrar / criar conta”, com e-mail e senha.",
-          keys: "conta login entrar cadastrar cadastro senha email plano premium" },
+          a: "Não. A lista de compras por mercado continua funcionando sem conta, como sempre. A conta guarda o seu plano (base, Premium ou Super Premium); no Premium, ela também sincroniza suas listas, mercados, histórico e teto de gastos entre aparelhos. Para criar a conta ou entrar, toque no menu de três pontinhos e em “Entrar / criar conta”, com e-mail e senha.",
+          keys: "conta login entrar cadastrar cadastro senha email plano premium sincronizar aparelhos" },
+        { q: "Como sincronizo minhas listas entre aparelhos?",
+          a: "No Premium, entre com a mesma conta no celular e na web: listas por mercado, mercados cadastrados e ativo, histórico de compras e teto de gastos sincronizam pela conta. O indicador no topo mostra sincronizado, sincronizando ou aguardando. Sem internet, tudo continua guardado no aparelho e sincroniza sozinho quando a conexão voltar; dá para tocar em “Sincronizar” para conferir na hora. Se o mesmo item for alterado em dois aparelhos antes de sincronizar, vale a alteração mais recente e o aplicativo avisa do conflito. Limpar listas ou histórico sincroniza a limpeza, sem apagar login, mercados, plano nem teto. No plano base as listas ficam só neste aparelho e o botão mostra o convite ao Premium. Senha e pagamento nunca sincronizam.",
+          keys: "sincronizar sincronizacao aparelhos celular web conta premium listas mercados historico teto offline conflito outro aparelho" },
         { q: "Como vejo qual é o meu plano?",
           a: "Entre na sua conta pelo menu de três pontinhos, em “Minha conta”. A tela mostra o plano conferido no servidor (base, Premium ou Super Premium), até quando ele vale, quando houver data, e os limites de leitura de encarte desse plano. O número da versão do aplicativo é o mesmo para todo mundo: o que muda é o plano da conta. Sem internet, o aplicativo mostra a última informação guardada e avisa que não conseguiu conferir na hora.",
           keys: "plano base premium super minha conta limites validade servidor versao" },
@@ -7339,7 +7732,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Abra o menu de três pontinhos, toque em “Entrar / criar conta”, escreva seu e-mail e toque em “Esqueci minha senha”. Você recebe um e-mail com um link para definir uma senha nova. Abra o link, escolha a senha nova na tela que aparece e pronto: você já entra na conta. Se o e-mail não chegar, confira a caixa de spam e se o endereço foi digitado certo.",
           keys: "esqueci senha recuperar redefinir email link conta" },
         { q: "Quais são as vantagens do Premium?",
-          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório simples, sem gráfico, já existe no base e no Premium, no menu de três pontinhos em “Relatório”. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
+          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. No Premium, suas listas ficam em todos os aparelhos: mesma conta no celular e na web, com listas, mercados e histórico sincronizados. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório simples, sem gráfico, já existe no base e no Premium, no menu de três pontinhos em “Relatório”. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
           a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
@@ -7366,7 +7759,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "No Premium, toque em “Compartilhar no WhatsApp” no final da página: a lista sai formatada por mercado, com quantidades, preços unitários, subtotais e total geral. No celular abre o compartilhamento ou o WhatsApp; no computador abre o WhatsApp Web. Também dá para tocar em “Copiar lista” e colar onde quiser. No plano base o botão mostra o convite para o Premium.",
           keys: "whatsapp compartilhar lista enviar familia premium copiar" },
         { q: "Como funciona o teto de gastos?",
-          a: "No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em “Salvar teto”. A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo neste aparelho e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.",
+          a: "No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em “Salvar teto”. A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo no aparelho, sincroniza no Premium e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.",
           keys: "teto gastos orcamento maximo limite barra alerta premium verde amarelo vermelho" },
         { q: "O que é o Super Premium?",
           a: "É o próximo plano, ainda em breve e sem preço definido: Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico. Quando abrir, ele aparece nos planos; por enquanto o botão fica desabilitado na página de apresentação.",
@@ -7375,7 +7768,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Na página usedespensa.vercel.app/promo.html: ela mostra as funcionalidades, os planos Base, Premium e Super Premium (em breve), o botão para usar na web e o download do aplicativo Android. Os links “Crie sua conta agora” e “Assinar Premium” de lá abrem o aplicativo já na tela certa.",
           keys: "landing pagina apresentacao promo planos baixar apk android web" },
         { q: "Preciso de internet para usar?",
-          a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet, e entrar na conta, criar conta e conferir o plano precisam de internet; depois de entrar, a lista continua funcionando sem conexão.",
+          a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. No Premium, as alterações feitas sem internet ficam guardadas e sincronizam quando a conexão voltar. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet, e entrar na conta, criar conta e conferir o plano precisam de internet; depois de entrar, a lista continua funcionando sem conexão.",
           keys: "internet offline conexao rede wifi dados" }
       ];
       var faqSearch = document.getElementById("faqSearch");
@@ -7895,6 +8288,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           feature === "Compartilhar no WhatsApp"
             ? "Envie a lista formatada por mercado, com quantidades, " +
               "preços, subtotais e total, direto para a família."
+            : feature === "Sincronização entre aparelhos"
+            ? "Entre com a mesma conta no celular e na web e tenha " +
+              "listas, mercados, histórico e teto de gastos " +
+              "sincronizados. Sem internet, tudo continua guardado " +
+              "no aparelho e sincroniza ao voltar a conexão."
             : "Defina o orçamento máximo da compra e veja a barra " +
               "mudar de verde para amarelo e vermelho junto ao total.";
         overlay.hidden = false;
@@ -7987,12 +8385,14 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             return;
           }
           try { localStorage.setItem(BUDGET_KEY, String(v)); } catch (e) {}
+          syncTouchBudget(v);
           refreshBudget();
           setStatus("Teto de gastos salvo: " + money.format(v) + ".", "ok");
         });
       document.getElementById("budgetClearBtn")
         .addEventListener("click", function () {
           try { localStorage.removeItem(BUDGET_KEY); } catch (e) {}
+          syncTouchBudget(0);
           refreshBudget();
           setStatus("Teto de gastos removido.", "ok");
         });
@@ -8132,6 +8532,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           btn.textContent = "Limpar histórico";
           btn.classList.remove("armed");
           purchaseHistory = [];
+          syncMarkClear("history");
           persistHistory();
           renderHistory();
           if (typeof renderReport === "function") renderReport();
@@ -8160,6 +8561,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         clearBtn.classList.remove("armed");
         saveToHistory("limpar");
         items = [];
+        syncMarkClear("lists");
         persist(); render();
         setStatus("Listas limpas. A compra ficou guardada no histórico. Login, mercados, plano e teto de gastos foram mantidos.", "ok");
       });
@@ -8179,6 +8581,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       } catch (e) { purchaseHistory = []; }
 
       function persistHistory() {
+        syncTouchHistory();
         try { localStorage.setItem(HISTORY_KEY, JSON.stringify(purchaseHistory)); }
         catch (e) {
           // Sem espaço: descarta as compras mais antigas e tenta de novo.
@@ -9178,7 +9581,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               finishDevCheck();
               try { localStorage.setItem("despensa-dev-premium-v1", "1"); } catch (e) {}
               if (typeof render === "function") render();
-              setPdfStatus("Acesso de desenvolvedor ativo: Premium liberado para testes (WhatsApp, teto de gastos e PDF).", "ok");
+              setPdfStatus("Acesso de desenvolvedor ativo: Premium liberado para testes (sincronização, WhatsApp, teto de gastos e PDF).", "ok");
               try { closePixPayment(); } catch (e) { /* exportar mesmo assim */ }
               try { exportPdfNow(); }
               catch (e) {
@@ -9520,6 +9923,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // novidades voltam na próxima abertura. O botão "Ver atualizações",
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
+        {
+          version: "2026-12-18.45",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.7: suas listas em todos os aparelhos",
+          topics: [
+            { title: "Sincronização Premium entre aparelhos", text: "entre com a mesma conta no celular e na web: listas por mercado, mercados cadastrados e ativo, histórico de compras e teto de gastos sincronizam pela conta. O indicador no topo mostra sincronizado, sincronizando ou aguardando." },
+            { title: "Offline primeiro", text: "sem internet no supermercado, tudo continua guardado no aparelho e sincroniza sozinho quando a conexão voltar. Entrar em outro aparelho baixa as listas da sua conta." },
+            { title: "Conflito sem susto", text: "se o mesmo item for alterado em dois aparelhos antes de sincronizar, vale a alteração mais recente e o aplicativo avisa. Limpar listas ou histórico sincroniza a limpeza, sem apagar login, mercados, plano nem teto." },
+            { title: "Base continua local", text: "no plano base, as listas ficam só neste aparelho, como sempre; o botão Sincronizar mostra o convite ao Premium. Senha e pagamento nunca sincronizam." }
+          ]
+        },
         {
           version: "2026-12-18.44",
           date: "18/12/2026",
@@ -10098,7 +10512,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.6";
+      var APP_VERSION = "5.7";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -11271,6 +11685,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (!data || !data.access_token) return false;
         var user = data.user || {};
         accountSaveSession({
+          id: user.id || "",
           access_token: data.access_token,
           refresh_token: data.refresh_token || "",
           expires_at: data.expires_at ||
@@ -11611,7 +12026,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                 accountMode === "signup"
                   ? "Conta criada. Você já está dentro."
                   : "Você entrou na sua conta.", "ok");
-              accountFetchPlan();
+              accountFetchPlan().then(function () {
+                if (typeof syncSchedule === "function") syncSchedule(500);
+              });
               return;
             }
             if (result.ok && accountMode === "signup") {
@@ -11718,6 +12135,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             accountSetStatus("accountStatus",
               "Você saiu da conta. Suas listas continuam neste aparelho.",
               "ok");
+            if (typeof syncRenderIndicator === "function") {
+              syncRenderIndicator();
+            }
           }
           if (!session) { finish(); return; }
           accountAuthFetch("/auth/v1/logout", {
@@ -11862,6 +12282,473 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       premiumInviteOverlay.addEventListener("click", function (ev) {
         if (ev.target === premiumInviteOverlay) premiumInviteDismiss();
       });
+
+
+      // ---- 5.7: rede e indicador da sincronização Premium ----
+      var syncRunning = false;
+      var syncTimer = null;
+      var syncBlockedOtherAccount = false;
+      var syncLastError = "";
+      function syncIsDevPremium() {
+        try { return localStorage.getItem("despensa-dev-premium-v1") === "1"; }
+        catch (e) { return false; }
+      }
+      function syncPlanPremium() {
+        return accountIsPremium(accountCachedPlan()) || syncIsDevPremium();
+      }
+      function syncRenderIndicator() {
+        var elx = document.getElementById("syncStatus");
+        var btn = document.getElementById("syncBtn");
+        if (!elx || !btn) return;
+        var session = accountSession();
+        var text;
+        if (syncRunning) text = "Sincronizando…";
+        else if (!session) {
+          text = "Listas neste aparelho · sincronização entre aparelhos é Premium";
+        } else if (!syncPlanPremium()) {
+          text = "Plano base: listas só neste aparelho · sincronização é Premium";
+        } else if (syncBlockedOtherAccount) {
+          text = "Sincronização pausada: outra conta entrou neste aparelho";
+        } else if (!navigator.onLine) {
+          text = syncMeta.pending
+            ? "Sem internet: alterações guardadas, sincroniza ao voltar"
+            : "Sem internet: listas guardadas neste aparelho";
+        } else if (syncMeta.pending) {
+          text = "Alterações aguardando sincronização";
+        } else if (syncMeta.lastSyncAt) {
+          text = "Sincronizado às " + new Date(syncMeta.lastSyncAt)
+            .toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        } else text = "Premium: toque para sincronizar entre aparelhos";
+        elx.textContent = text;
+        btn.textContent = syncRunning ? "Sincronizando…" : "Sincronizar";
+        btn.disabled = syncRunning;
+        var profile = document.getElementById("accountSyncStatus");
+        if (profile) profile.textContent = text;
+      }
+      function syncShowModal(title, text, actionLabel, action) {
+        var overlay = document.getElementById("syncOverlay");
+        document.getElementById("syncModalTitle").textContent = title;
+        document.getElementById("syncModalText").textContent = text;
+        var actionBtn = document.getElementById("syncModalActionBtn");
+        if (actionLabel && action) {
+          actionBtn.textContent = actionLabel;
+          actionBtn.hidden = false;
+          actionBtn.onclick = function () {
+            overlay.hidden = true;
+            action();
+          };
+        } else {
+          actionBtn.hidden = true;
+          actionBtn.onclick = null;
+        }
+        overlay.hidden = false;
+        document.getElementById("syncModalOkBtn").focus();
+      }
+      document.getElementById("syncModalOkBtn")
+        .addEventListener("click", function () {
+          document.getElementById("syncOverlay").hidden = true;
+        });
+      document.getElementById("syncOverlay")
+        .addEventListener("click", function (ev) {
+          if (ev.target === this) this.hidden = true;
+        });
+      function syncSchedule(delay) {
+        if (syncTimer) clearTimeout(syncTimer);
+        syncTimer = setTimeout(function () { syncNow(false); },
+                               delay == null ? 800 : delay);
+      }
+      function syncRest(session, path, options) {
+        options = options || {};
+        var headers = {
+          "apikey": ACCOUNT_SUPABASE_KEY,
+          "Authorization": "Bearer " + session.access_token,
+          "Content-Type": "application/json"
+        };
+        if (options.prefer) headers["Prefer"] = options.prefer;
+        return fetch(ACCOUNT_SUPABASE_URL + path, {
+          method: options.method || "GET",
+          headers: headers,
+          body: options.body ? JSON.stringify(options.body) : undefined
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            try { data = text ? JSON.parse(text) : null; } catch (e) {}
+            if (!res.ok) {
+              throw new Error("Supabase " + res.status + ": " +
+                String((data && (data.message || data.msg)) || text || "")
+                  .slice(0, 160));
+            }
+            return data;
+          });
+        });
+      }
+      function syncEnsureUser(session) {
+        if (session && session.id) return Promise.resolve(session);
+        return accountAuthFetch("/auth/v1/user", {
+          method: "GET", token: session.access_token
+        }).then(function (result) {
+          if (result.ok && result.data && result.data.id) {
+            session.id = result.data.id;
+            if (result.data.email) session.email = result.data.email;
+            accountSaveSession(session);
+            return session;
+          }
+          throw new Error("Não consegui conferir sua conta para sincronizar.");
+        });
+      }
+      function syncSanitizeItem(it) {
+        if (!it || typeof it.id !== "string" || !it.id ||
+            typeof it.market !== "string" || !it.market ||
+            typeof it.name !== "string" || !it.name.trim()) return null;
+        var qty = Number(it.qty), price = Number(it.unitPrice);
+        return { id: it.id, market: it.market, name: it.name.trim(),
+                 qty: isFinite(qty) && qty > 0 ? qty : 1,
+                 unit: typeof it.unit === "string" && it.unit ? it.unit : "un",
+                 unitPrice: isFinite(price) && price >= 0 ? price : 0,
+                 done: !!it.done, updatedAt: it.updatedAt || "" };
+      }
+      function syncSanitizeMarket(m) {
+        if (!m || typeof m.id !== "string" || !m.id ||
+            typeof m.name !== "string" || !m.name.trim()) return null;
+        var builtin = BUILTIN_MARKETS.filter(function (b) {
+          return b.id === m.id;
+        })[0];
+        var pal = MARKET_PALETTE[0];
+        return { id: m.id, name: m.name.trim(),
+                 say: typeof m.say === "string" && m.say.trim()
+                   ? m.say.trim() : m.name.trim(),
+                 accent: builtin ? builtin.accent
+                   : (typeof m.accent === "string" && m.accent
+                      ? m.accent : pal.accent),
+                 pdfColor: builtin ? builtin.pdfColor
+                   : (validPdfColor(m.pdfColor) ? m.pdfColor : pal.pdfColor),
+                 builtin: !!builtin,
+                 example: builtin ? builtin.example : "",
+                 itemExample: builtin ? builtin.itemExample : "",
+                 promo: normalizePromo(m.promo),
+                 icon: normalizeMarketIcon(m.icon),
+                 updatedAt: m.updatedAt || "" };
+      }
+      function syncSanitizePurchase(p) {
+        if (!p || typeof p.id !== "string" || !p.id ||
+            !Array.isArray(p.items) || !p.items.length) return null;
+        return { id: p.id, savedAt: p.savedAt || syncNowIso(),
+                 source: p.source || "sincronizado",
+                 markets: Array.isArray(p.markets) ? p.markets : [],
+                 items: p.items.filter(function (it) {
+                   return it && it.market && it.name;
+                 }),
+                 updatedAt: p.updatedAt || p.savedAt || "" };
+      }
+      function syncSanitizePayload(data) {
+        if (!data || typeof data !== "object") return null;
+        function deletedMap(value) {
+          var out = {};
+          if (value && typeof value === "object") {
+            Object.keys(value).slice(0, 1000).forEach(function (id) {
+              if (typeof value[id] === "string") out[id] = value[id];
+            });
+          }
+          return out;
+        }
+        return {
+          schema: 1,
+          deviceId: data.deviceId || "",
+          updatedAt: data.updatedAt || "",
+          items: (Array.isArray(data.items) ? data.items : [])
+            .map(syncSanitizeItem).filter(Boolean),
+          markets: (Array.isArray(data.markets) ? data.markets : [])
+            .map(syncSanitizeMarket).filter(Boolean),
+          activeMarketId: typeof data.activeMarketId === "string"
+            ? data.activeMarketId : null,
+          activeUpdatedAt: data.activeUpdatedAt || "",
+          budget: Number(data.budget) > 0 ? Number(data.budget) : 0,
+          budgetUpdatedAt: data.budgetUpdatedAt || "",
+          listsClearedAt: data.listsClearedAt || "",
+          historyClearedAt: data.historyClearedAt || "",
+          deletedItems: deletedMap(data.deletedItems),
+          deletedMarkets: deletedMap(data.deletedMarkets),
+          deletedHistory: deletedMap(data.deletedHistory)
+        };
+      }
+      function syncApplyMerged(merged) {
+        syncApplying = true;
+        try {
+          MARKETS = merged.payload.markets.map(function (m) {
+            return syncSanitizeMarket(m) || m;
+          });
+          items = merged.payload.items.map(function (it) {
+            return syncSanitizeItem(it) || it;
+          });
+          purchaseHistory = merged.history.map(function (p) {
+            return syncSanitizePurchase(p) || p;
+          }).sort(function (a, b) {
+            return syncStampMs(b.savedAt) - syncStampMs(a.savedAt);
+          }).slice(0, HISTORY_MAX);
+          activeMarketId = merged.payload.activeMarketId &&
+            marketById(merged.payload.activeMarketId)
+            ? merged.payload.activeMarketId : null;
+          if (Number(merged.payload.budget) > 0) {
+            try { localStorage.setItem(BUDGET_KEY,
+                    String(Number(merged.payload.budget))); } catch (e) {}
+          } else {
+            try { localStorage.removeItem(BUDGET_KEY); } catch (e) {}
+          }
+          syncMeta.active = { value: activeMarketId,
+                              updatedAt: merged.payload.activeUpdatedAt || "" };
+          syncMeta.budget = { value: Number(merged.payload.budget || 0),
+                              updatedAt: merged.payload.budgetUpdatedAt || "" };
+          syncMeta.listsClearedAt = merged.payload.listsClearedAt || "";
+          syncMeta.historyClearedAt = merged.payload.historyClearedAt || "";
+          function restamp(kind, list, deleted) {
+            var stamps = {};
+            list.forEach(function (entity) {
+              stamps[entity.id] = { hash: syncEntityHash(entity),
+                                    updatedAt: entity.updatedAt || "",
+                                    deletedAt: "" };
+            });
+            Object.keys(deleted || {}).forEach(function (id) {
+              stamps[id] = { hash: "", updatedAt: deleted[id],
+                             deletedAt: deleted[id] };
+            });
+            syncMeta[kind] = stamps;
+          }
+          restamp("items", items, merged.payload.deletedItems);
+          restamp("markets", MARKETS, merged.payload.deletedMarkets);
+          restamp("history", purchaseHistory, merged.payload.deletedHistory);
+          persistMarkets();
+          persistActiveMarket();
+          persist();
+          persistHistory();
+        } finally {
+          syncApplying = false;
+        }
+        syncSaveMeta();
+        render();
+        renderHistory();
+        if (typeof renderReport === "function") renderReport();
+        refreshBudget();
+      }
+      function syncNow(manual, forceOtherAccount) {
+        if (syncRunning) return Promise.resolve(false);
+        var session = accountSession();
+        if (!session) {
+          syncRenderIndicator();
+          if (manual) {
+            if (syncIsDevPremium()) {
+              syncShowModal("Entre para sincronizar",
+                "O Acesso de Desenvolvedor libera o Premium para testes, " +
+                "mas a sincronização guarda as listas na sua conta: " +
+                "entre com e-mail e senha para sincronizar entre aparelhos.",
+                "Entrar / criar conta", function () { accountOpen(); });
+            } else {
+              openPremiumGate("Sincronização entre aparelhos");
+            }
+          }
+          return Promise.resolve(false);
+        }
+        if (!navigator.onLine) {
+          if (syncPlanPremium()) syncSetPending(true);
+          syncRenderIndicator();
+          if (manual) {
+            setStatus("Sem internet: suas alterações ficam guardadas " +
+              "neste aparelho e sincronizam quando a conexão voltar.", "");
+          }
+          return Promise.resolve(false);
+        }
+        syncRunning = true;
+        syncRenderIndicator();
+        // Plano conferido no servidor antes de sincronizar; sem
+        // resposta do servidor, vale o último plano guardado e o
+        // Acesso de Desenvolvedor.
+        return accountFetchPlan().then(function () {
+          if (!syncPlanPremium()) {
+            syncRunning = false;
+            syncRenderIndicator();
+            if (manual) openPremiumGate("Sincronização entre aparelhos");
+            return false;
+          }
+          return accountEnsureFresh().then(function (fresh) {
+            if (!fresh) throw new Error("sessao-vencida");
+            return syncEnsureUser(fresh);
+          }).then(function (fresh) {
+            if (syncMeta.ownerId && syncMeta.ownerId !== fresh.id &&
+                !forceOtherAccount) {
+              syncBlockedOtherAccount = true;
+              syncRunning = false;
+              syncRenderIndicator();
+              if (manual) {
+                syncShowModal("Outra conta neste aparelho",
+                  "As listas guardadas aqui foram sincronizadas antes " +
+                  "com outra conta. Para não misturar contas, a " +
+                  "sincronização ficou pausada. Se estas listas são " +
+                  "suas e você quer juntá-las a esta conta, toque em " +
+                  "“Sincronizar mesmo assim”.",
+                  "Sincronizar mesmo assim", function () {
+                    syncBlockedOtherAccount = false;
+                    syncNow(true, true);
+                  });
+              }
+              return false;
+            }
+            syncBlockedOtherAccount = false;
+            var userId = fresh.id;
+            var listPath = "/rest/v1/listas?select=id,dados,atualizado_em" +
+              "&usuario_id=eq." + encodeURIComponent(userId) +
+              "&order=atualizado_em.desc&limit=1";
+            var historyPath = "/rest/v1/historico_compras" +
+              "?select=id,dados,total,criado_em&usuario_id=eq." +
+              encodeURIComponent(userId) +
+              "&order=criado_em.desc&limit=200";
+            return Promise.all([
+              syncRest(fresh, listPath),
+              syncRest(fresh, historyPath)
+            ]).then(function (results) {
+              var listRows = Array.isArray(results[0]) ? results[0] : [];
+              var historyRows = Array.isArray(results[1]) ? results[1] : [];
+              var remotePayload = listRows.length
+                ? syncSanitizePayload(listRows[0].dados) : null;
+              var remoteHistory = [];
+              var rowByPurchase = {};
+              historyRows.forEach(function (row) {
+                var purchase = syncSanitizePurchase(row.dados);
+                if (!purchase) return;
+                remoteHistory.push(purchase);
+                rowByPurchase[purchase.id] = row.id;
+              });
+              var merged = syncMergePayloads(
+                syncLocalPayload(), remotePayload || {
+                  items: [], markets: [], activeMarketId: null,
+                  activeUpdatedAt: "", budget: 0, budgetUpdatedAt: "",
+                  listsClearedAt: "", historyClearedAt: "",
+                  deletedItems: {}, deletedMarkets: {}, deletedHistory: {}
+                },
+                purchaseHistory.map(function (p) {
+                  return syncSanitizePurchase(p) || p;
+                }),
+                remoteHistory,
+                syncMeta.lastSyncAt);
+              syncApplyMerged(merged);
+              var payload = syncLocalPayload();
+              var saveList = listRows.length
+                ? syncRest(fresh,
+                    "/rest/v1/listas?id=eq." +
+                      encodeURIComponent(listRows[0].id),
+                    { method: "PATCH", prefer: "return=representation",
+                      body: { dados: payload,
+                              atualizado_em: syncNowIso() } })
+                : syncRest(fresh, "/rest/v1/listas",
+                    { method: "POST", prefer: "return=representation",
+                      body: { usuario_id: userId, dados: payload,
+                              atualizado_em: syncNowIso() } });
+              return saveList.then(function () {
+                var jobs = [];
+                var alive = {};
+                purchaseHistory.forEach(function (purchase) {
+                  alive[purchase.id] = 1;
+                  var total = purchaseTotal(purchase);
+                  var rowId = rowByPurchase[purchase.id] ||
+                    syncMeta.historyRows[purchase.id];
+                  if (rowId) {
+                    jobs.push(syncRest(fresh,
+                      "/rest/v1/historico_compras?id=eq." +
+                        encodeURIComponent(rowId),
+                      { method: "PATCH", prefer: "return=representation",
+                        body: { dados: purchase, total: total } })
+                      .then(function (rows) {
+                        if (rows && rows[0]) {
+                          syncMeta.historyRows[purchase.id] = rows[0].id;
+                        }
+                      }));
+                  } else {
+                    jobs.push(syncRest(fresh, "/rest/v1/historico_compras",
+                      { method: "POST", prefer: "return=representation",
+                        body: { usuario_id: userId, dados: purchase,
+                                total: total } })
+                      .then(function (rows) {
+                        if (rows && rows[0]) {
+                          syncMeta.historyRows[purchase.id] = rows[0].id;
+                        }
+                      }));
+                  }
+                });
+                Object.keys(rowByPurchase).forEach(function (purchaseId) {
+                  if (!alive[purchaseId]) {
+                    jobs.push(syncRest(fresh,
+                      "/rest/v1/historico_compras?id=eq." +
+                        encodeURIComponent(rowByPurchase[purchaseId]),
+                      { method: "DELETE" }));
+                    delete syncMeta.historyRows[purchaseId];
+                  }
+                });
+                return Promise.all(jobs);
+              }).then(function () {
+                syncMeta.ownerId = userId;
+                syncMeta.lastSyncAt = syncNowIso();
+                syncMeta.pending = false;
+                syncLastError = "";
+                syncSaveMeta();
+                syncRunning = false;
+                syncRenderIndicator();
+                if (merged.conflicts > 0) {
+                  syncShowModal("Sincronização com conflito",
+                    "O mesmo item foi alterado em mais de um aparelho " +
+                    "antes de sincronizar. Mantive a alteração mais " +
+                    "recente (" + merged.conflicts +
+                    (merged.conflicts === 1 ? " conflito" : " conflitos") +
+                    "). Confira a lista: nada foi apagado sem registro, " +
+                    "e as próximas alterações sincronizam normalmente.");
+                } else if (manual) {
+                  setStatus("Sincronizado: suas listas estão na sua " +
+                    "conta e aparecem nos outros aparelhos.", "ok");
+                }
+                return true;
+              });
+            });
+          });
+        }).catch(function (err) {
+          syncRunning = false;
+          syncLastError = String(err && err.message || err || "");
+          if (syncPlanPremium()) syncSetPending(true);
+          syncRenderIndicator();
+          if (manual) {
+            setStatus("Não consegui sincronizar agora. Suas alterações " +
+              "continuam guardadas neste aparelho e a sincronização " +
+              "tenta de novo quando a conexão voltar.", "err");
+          }
+          return false;
+        });
+      }
+      document.getElementById("syncBtn")
+        .addEventListener("click", function () { syncNow(true); });
+      var accountSyncBtn = document.getElementById("accountSyncBtn");
+      if (accountSyncBtn) {
+        accountSyncBtn.addEventListener("click", function () {
+          syncNow(true);
+        });
+      }
+      window.addEventListener("online", function () {
+        syncRenderIndicator();
+        syncSchedule(400);
+      });
+      window.addEventListener("offline", syncRenderIndicator);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && accountSession() && syncPlanPremium()) {
+          syncSchedule(400);
+        }
+      });
+      window.addEventListener("focus", function () {
+        if (accountSession() && syncPlanPremium()) syncSchedule(600);
+      });
+      setInterval(function () {
+        if (syncMeta.pending && accountSession() && syncPlanPremium()) {
+          syncNow(false);
+        }
+      }, 60000);
+      syncBaseline();
+      syncRenderIndicator();
+      if (accountSession() && syncPlanPremium()) syncSchedule(1500);
+
 
       render();
       renderHistory();
