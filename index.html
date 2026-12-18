@@ -657,7 +657,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         position: sticky; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 40;
         display: flex; align-items: center; gap: 8px;
         background: color-mix(in srgb, var(--bg) 90%, transparent);
-        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
         border: 1px solid var(--line); border-radius: 999px;
         padding: 7px; box-shadow: var(--shadow);
       }
@@ -737,30 +736,44 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         .market-body, .market-toggle .chev { transition: none; }
       }
 
-      /* Deslizar item para remover. Em repouso o conteúdo ocupa a
-         largura toda da linha (flex: 1), cobrindo por completo o botão
-         Remover atrás dele; o botão só aparece ao deslizar para a
-         esquerda, e o deslize aberto (-96px) expõe exatamente a
-         largura dele, sem corte nem sobreposição. */
+      /* Deslizar item para a esquerda revela a área de ações atrás
+         dele: o ícone de editar (lápis) no topo, com espaçamento
+         interno para não ficar colado na borda, e a palavra Remover
+         abaixo dele, sem sobreposição. Não há mais X nem lápis na
+         linha do item. Em repouso o conteúdo ocupa a largura toda
+         (flex: 1), cobrindo por completo as ações; o deslize aberto
+         (-96px) expõe exatamente a largura delas. */
       .items li.swipe-item {
         position: relative; padding: 0; overflow: hidden; border-radius: 16px;
         background: var(--surface);
       }
       .swipe-actions {
         position: absolute; inset: 0 0 0 auto; width: 96px;
-        display: flex; align-items: stretch; justify-content: flex-end;
+        display: flex; flex-direction: column; align-items: stretch;
+        justify-content: flex-start; gap: 4px;
+        padding: 10px 8px 8px;
         background: var(--gold); border-radius: 0 16px 16px 0; overflow: hidden;
       }
+      .swipe-edit {
+        flex: none; height: 32px; min-height: 32px; border: 0;
+        border-radius: 11px; padding: 0;
+        background: rgba(255, 255, 255, .22); color: #ffffff;
+        font-size: 1.08rem; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .swipe-edit:active { background: rgba(0, 0, 0, .20); }
       .swipe-remove {
-        width: 96px; flex: none; border: 0; background: transparent; color: #ffffff;
-        font-weight: 800; font-size: .95rem; min-height: 100%;
-        padding: 0 6px; white-space: nowrap; text-align: center;
+        flex: 1 1 auto; width: auto; border: 0; background: transparent; color: #ffffff;
+        font-weight: 800; font-size: .95rem; min-height: 30px;
+        padding: 4px 2px; white-space: nowrap; text-align: center;
+        display: flex; align-items: center; justify-content: center;
       }
       .swipe-content {
         position: relative; flex: 1 1 auto; min-width: 0; width: 100%;
+        min-height: 84px;
         display: flex; align-items: center; gap: 6px;
         padding: 7px 8px; background: var(--surface); border-radius: 16px;
-        touch-action: pan-y; will-change: transform;
+        touch-action: pan-y;
       }
       .items li.flash .swipe-content { background: var(--surface-2); }
 
@@ -1101,18 +1114,21 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       .wrap { position: relative; z-index: 1; }
 
-      /* ===== DesPENSA 3.7: fundo com tomatinhos + vidro fosco cinza =====
+      /* ===== DesPENSA 3.7/3.8: fundo com tomatinhos + cinza translúcido =====
          Fundo fixo em tela cheia (linho bege, tomatinhos em ramos à
          esquerda e oliveira à direita, como na imagem Voca), com leve
-         véu bege para a leitura. Cards, menus, painéis e pop-ups em
-         cinza claro translúcido com desfoque atrás; texto escuro
-         legível também com o aparelho em modo escuro. Os botões de
-         ação mantêm as cores atuais. */
+         véu bege para a leitura. Cards, menus e painéis em cinza claro
+         translúcido, um pouco mais opaco e SEM desfoque atrás: o
+         backdrop-filter nos elementos que rolam fazia o celular
+         redesenhar o desfoque sobre a imagem o tempo todo e deixava a
+         rolagem lenta (3.8). O desfoque leve, blur(8px) sem saturação,
+         fica só nos pop-ups fixos. Texto escuro legível também com o
+         aparelho em modo escuro. Os botões de ação mantêm as cores. */
       :root {
         color-scheme: light;
         --bg: #EFE3D3;
-        --surface: rgba(242, 242, 239, .74);
-        --surface-2: rgba(231, 231, 226, .72);
+        --surface: rgba(242, 242, 239, .86);
+        --surface-2: rgba(231, 231, 226, .82);
         --ink: #2B2620;
         --muted: #5C554B;
         --line: rgba(96, 84, 70, .22);
@@ -1129,8 +1145,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #EFE3D3;
-          --surface: rgba(242, 242, 239, .78);
-          --surface-2: rgba(231, 231, 226, .76);
+          --surface: rgba(242, 242, 239, .88);
+          --surface-2: rgba(231, 231, 226, .84);
           --ink: #2B2620;
           --muted: #5C554B;
           --line: rgba(96, 84, 70, .22);
@@ -1155,21 +1171,28 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         background-position: center, center;
         background-repeat: no-repeat, no-repeat;
       }
+      /* Elementos que rolam com a página: cinza translúcido um pouco
+         mais opaco, sem backdrop-filter, para a rolagem ficar leve. */
       .voice, .market, details.panel, .history-panel, .import-panel,
-      .faq-panel, .faq-results, .faq-search, .topbar, .app-menu,
+      .faq-panel, .faq-results, .faq-search, .topbar, .app-menu {
+        background: rgba(242, 242, 239, .86);
+        border: 1px solid rgba(255, 255, 255, .72);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+      }
+      .app-menu { background: rgba(242, 242, 239, .95); }
+      /* Pop-ups fixos: desfoque leve atrás, sem saturação. */
       .updates-dialog, .upgrade-dialog, .pix-dialog,
       .choice-dialog, .camera-dialog, .faq-dialog, .encarte-dialog {
-        background: rgba(242, 242, 239, .74);
-        -webkit-backdrop-filter: blur(14px) saturate(1.08);
-        backdrop-filter: blur(14px) saturate(1.08);
+        background: rgba(242, 242, 239, .84);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
         border: 1px solid rgba(255, 255, 255, .72);
         box-shadow: var(--shadow);
         color: var(--ink);
       }
       .grand {
-        background: rgba(238, 238, 234, .78);
-        -webkit-backdrop-filter: blur(14px) saturate(1.08);
-        backdrop-filter: blur(14px) saturate(1.08);
+        background: rgba(238, 238, 234, .88);
         border: 1px solid rgba(255, 255, 255, .72);
         box-shadow: var(--shadow);
         color: var(--ink);
@@ -1179,24 +1202,27 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .encarte-row, .encarte-row input[type="text"], .encarte-row select,
       .encarte-link-row input, .pix-key, .pix-dev-form,
       .choice-chip, .purchase {
-        background: rgba(250, 250, 247, .58);
+        background: rgba(250, 250, 247, .68);
         border-color: rgba(255, 255, 255, .75);
         color: var(--ink);
       }
       .market .subtotal, .purchase summary, .market-count,
       .market-toggle .chev, #faqClearBtn,
       .updates-close, .upgrade-close, .pix-close {
-        background: rgba(231, 231, 226, .66);
+        background: rgba(231, 231, 226, .76);
       }
       .items li.swipe-item { background: transparent; }
-      .swipe-content { background: rgba(250, 250, 247, .42); }
-      .items li.flash .swipe-content { background: rgba(231, 231, 226, .8); }
+      /* Quase opaco de propósito: a área de ações (lápis + Remover)
+         fica atrás do conteúdo e não pode aparecer como fantasma
+         através dele em repouso; ela só surge ao deslizar. */
+      .swipe-content { background: #FAFAF7; }
+      .items li.flash .swipe-content { background: #E9E9E3; }
       .tool-btn, .ghost-btn, .hist-add-btn {
-        background: rgba(250, 250, 247, .5);
+        background: rgba(250, 250, 247, .62);
         border-color: rgba(255, 255, 255, .75);
       }
-      .tool-btn:hover, .hist-add-btn:hover { background: rgba(231, 231, 226, .85); }
-      .check-btn { background: rgba(250, 250, 247, .45); }
+      .tool-btn:hover, .hist-add-btn:hover { background: rgba(231, 231, 226, .92); }
+      .check-btn { background: rgba(250, 250, 247, .58); }
       .check-btn.on { background: var(--accent); }
       .brand h1 { letter-spacing: .03em; color: #33402A; }
       .brand p { color: #4E463C; }
@@ -1261,7 +1287,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.7.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.8.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1537,7 +1563,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.7.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.8.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -2383,6 +2409,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             mine.forEach(function (it) {
               var li = el("li", "swipe-item " + (it.done ? "done " : "") + (it.id === flashId ? "flash" : ""));
               var swipeActions = el("div", "swipe-actions");
+              var swipeEdit = el("button", "swipe-edit", "✎");
+              swipeEdit.type = "button";
+              swipeEdit.title = "Corrigir " + it.name;
+              swipeEdit.setAttribute("aria-label", "Corrigir " + it.name);
+              swipeEdit.addEventListener("click", function () { startEdit(it); });
+              swipeActions.appendChild(swipeEdit);
               var swipeRemove = el("button", "swipe-remove", "Remover");
               swipeRemove.type = "button";
               swipeRemove.setAttribute("aria-label", "Remover " + it.name + " do " + m.name);
@@ -2409,20 +2441,6 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               label.appendChild(main);
               swipeContent.appendChild(label);
               swipeContent.appendChild(el("span", "item-total", it.unitPrice > 0 ? money.format(itemTotal(it)) : "—"));
-
-              var editBtn = el("button", "icon-btn", "✎");
-              editBtn.type = "button";
-              editBtn.title = "Corrigir " + it.name;
-              editBtn.setAttribute("aria-label", "Corrigir " + it.name);
-              editBtn.addEventListener("click", function () { startEdit(it); });
-              swipeContent.appendChild(editBtn);
-
-              var delBtn = el("button", "icon-btn", "×");
-              delBtn.type = "button";
-              delBtn.title = "Remover " + it.name;
-              delBtn.setAttribute("aria-label", "Remover " + it.name);
-              delBtn.addEventListener("click", function () { removeItem(it, m); });
-              swipeContent.appendChild(delBtn);
               ul.appendChild(li);
             });
             bodyInner.appendChild(ul);
@@ -5152,10 +5170,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Toque na caixinha ao lado do item para marcar que já pegou no mercado: o item fica riscado. Toque de novo para desmarcar. Marcar não muda os valores: o subtotal de cada mercado e o total geral continuam somando todos os itens da lista, marcados ou não.",
           keys: "carrinho marcar desmarcar riscado peguei comprado" },
         { q: "Como edito quantidade, unidade ou preço de um item?",
-          a: "Toque no lápis ao lado do item. Abre “Digitar ou corrigir item” já preenchido: altere mercado, nome, quantidade, unidade ou valor unitário e toque em “Salvar correção”. O total do item, o subtotal do mercado e o total geral recalculam na hora. Repetir um item já lançado no mesmo mercado, falando ou digitando, também atualiza a quantidade e o valor dele.",
+          a: "Deslize o item para a esquerda e toque no lápis, no topo do botão “Remover”. Abre “Digitar ou corrigir item” já preenchido: altere mercado, nome, quantidade, unidade ou valor unitário e toque em “Salvar correção”. O total do item, o subtotal do mercado e o total geral recalculam na hora. Repetir um item já lançado no mesmo mercado, falando ou digitando, também atualiza a quantidade e o valor dele.",
           keys: "editar corrigir lapis quantidade unidade preco valor" },
         { q: "Como removo um item?",
-          a: "Deslize o item para a esquerda e toque em “Remover”, ou deslize até o fim para remover direto. Também dá para tocar no × ao lado do item. O subtotal e o total geral se ajustam sozinhos.",
+          a: "Deslize o item para a esquerda e toque em “Remover”, abaixo do lápis de editar, ou deslize até o fim para remover direto. O subtotal e o total geral se ajustam sozinhos.",
           keys: "remover apagar excluir deslizar item" },
         { q: "Como contraio e expando um mercado?",
           a: "Toque no nome do mercado ou na setinha ao lado dele. Contraído, o cartão mostra só o nome, a quantidade de itens e o subtotal, ganhando espaço na tela. Toque de novo para expandir e ver os itens. O aplicativo lembra quais mercados ficaram contraídos.",
@@ -5181,6 +5199,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Para que serve o histórico de compras?",
           a: "Ao exportar o PDF ou limpar as listas, a compra fica guardada no histórico, com data, preço de cada item, subtotal de cada mercado e total geral. Em “Histórico de compras”, no final da página, toque numa compra para ver os itens, use “Usar esta compra” para tudo voltar às listas com os mesmos preços, ou o botão + ao lado de um item para trazer só ele. As etiquetas de porcentagem mostram quanto o preço de cada item, e o total, mudou em relação à compra anterior, para acompanhar a inflação.",
           keys: "historico inflacao compra antiga preco anterior porcentagem" },
+        { q: "Por que meu histórico de compras sumiu?",
+          a: "A compra só entra no histórico em dois momentos: ao exportar o PDF e ao limpar as listas com itens. Se você montou a lista e apagou os itens um a um, ou fechou sem exportar o PDF nem limpar as listas, aquela compra não foi guardada e não aparece no histórico. O histórico fica salvo neste aparelho, neste navegador ou aplicativo: limpar os dados do navegador ou desinstalar o aplicativo apaga o histórico daqui. E o histórico do navegador e o do aplicativo instalado são separados: a compra guardada num deles não aparece no outro. Para não perder, exporte o PDF antes de limpar as listas ou de trocar de aparelho; depois, dá para importar esse PDF de volta pelo botão “Importar PDF”.",
+          keys: "historico sumiu desapareceu perdeu nao aparece exportar limpar dados desinstalar navegador aplicativo separado" },
         { q: "Como limpo as listas?",
           a: "No final da página, toque em “Limpar todas as listas” e confirme tocando de novo. Antes de limpar, a compra é guardada no histórico, então dá para recuperar depois em “Histórico de compras”. Exportar o PDF antes também guarda a compra.",
           keys: "limpar apagar listas zerar recomecar" },
@@ -6627,11 +6648,27 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ---- Pop-up de novidades ----
       // Para a próxima atualização: acrescente uma entrada nova no TOPO desta
       // lista (com uma "version" nova), espelhando o ATUALIZACOES.md do
-      // repositório. Ao abrir, o aplicativo mostra os tópicos da entrada mais
-      // recente se a pessoa ainda não viu aquela versão; "Entendi" guarda a
-      // versão vista neste aparelho e o pop-up não volta para ela. O botão
-      // "Ver atualizações", no final da página, mostra a lista inteira.
+      // repositório. Na primeira abertura de cada versão nova, inclusive
+      // logo depois de atualizar pelo aplicativo, o pop-up de novidades
+      // aparece uma vez com os tópicos da entrada mais recente. Ele nunca
+      // fica escondido atrás do aviso de atualização: havendo os dois, as
+      // novidades vêm primeiro e o aviso de atualização só aparece depois
+      // de fechá-las. Só o botão "Entendi" marca a versão como vista neste
+      // aparelho; fechar no X, tocando fora ou com Escape não marca, e as
+      // novidades voltam na próxima abertura. O botão "Ver atualizações",
+      // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
+        {
+          version: "2026-12-18.29",
+          date: "18/12/2026",
+          title: "DesPENSA! 3.8: rolagem mais leve",
+          topics: [
+            { title: "Rolagem mais leve", text: "os cards continuam em cinza translúcido, sem o desfoque pesado que deixava o deslizar lento." },
+            { title: "Editar no botão Remover", text: "deslize o item para a esquerda: o lápis de editar fica no topo do botão Remover, e o X do item saiu." },
+            { title: "Histórico explicado", text: "novo tópico nas Perguntas Frequentes: “Por que meu histórico de compras sumiu?”." },
+            { title: "Novidades ao abrir", text: "na primeira abertura da versão nova, esta tela aparece uma vez, sem ficar escondida atrás do aviso de atualização." }
+          ]
+        },
         {
           version: "2026-12-18.28",
           date: "18/12/2026",
@@ -6901,16 +6938,25 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var updatesCloseBtn = document.getElementById("updatesCloseBtn");
       var updatesBtn = document.getElementById("updatesBtn");
       var updatesReturnFocus = null;
+      var updatesShowingLatestOnly = false;
+      var updatesDismissedThisOpen = false;
 
       function latestUpdate() { return APP_UPDATES[0] || null; }
       function seenUpdateVersion() {
         try { return localStorage.getItem(UPDATES_SEEN_KEY); }
         catch (e) { return null; }
       }
-      function markUpdatesSeen() {
+      function updatesSeenToken() {
         var latest = latestUpdate();
-        if (!latest) return;
-        try { localStorage.setItem(UPDATES_SEEN_KEY, latest.version); }
+        if (!latest) return null;
+        var appVersion = (typeof APP_VERSION !== "undefined" && APP_VERSION)
+          ? APP_VERSION : "";
+        return latest.version + "|" + appVersion;
+      }
+      function markUpdatesSeen() {
+        var token = updatesSeenToken();
+        if (!token) return;
+        try { localStorage.setItem(UPDATES_SEEN_KEY, token); }
         catch (e) { /* sem armazenamento: fecha só nesta abertura */ }
       }
       function renderUpdateVersion(update) {
@@ -6934,6 +6980,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       function openUpdates(showAll, returnFocus) {
         var latest = latestUpdate();
         if (!latest) return;
+        updatesShowingLatestOnly = !showAll;
         updatesReturnFocus = returnFocus || document.activeElement;
         updatesBody.innerHTML = "";
         if (showAll) {
@@ -6954,28 +7001,34 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         try { updatesOkBtn.focus({ preventScroll: true }); }
         catch (e) { updatesOkBtn.focus(); }
       }
-      function closeUpdates() {
+      // confirmed=true só no botão "Entendi" das novidades da versão:
+      // é o único fechamento que marca a versão como vista. Fechar no
+      // X, tocando fora ou com Escape apenas adia para a próxima
+      // abertura, sem marcar.
+      function closeUpdates(confirmed) {
         if (updatesOverlay.hidden) return;
-        markUpdatesSeen();
+        if (confirmed && updatesShowingLatestOnly) markUpdatesSeen();
+        else if (updatesShowingLatestOnly) updatesDismissedThisOpen = true;
+        updatesShowingLatestOnly = false;
         updatesOverlay.hidden = true;
         document.body.classList.remove("updates-open");
         if (updatesReturnFocus && updatesReturnFocus.focus) updatesReturnFocus.focus();
         updatesReturnFocus = null;
         // Um pop-up de cada vez: o aviso de atualização, se houver, vem
-        // depois de fechar as novidades.
+        // depois de fechar as novidades, nunca por cima delas.
         maybeShowUpgradePopup();
       }
-      updatesOkBtn.addEventListener("click", closeUpdates);
-      updatesCloseBtn.addEventListener("click", closeUpdates);
+      updatesOkBtn.addEventListener("click", function () { closeUpdates(true); });
+      updatesCloseBtn.addEventListener("click", function () { closeUpdates(false); });
       updatesOverlay.addEventListener("click", function (ev) {
-        if (ev.target === updatesOverlay) closeUpdates();
+        if (ev.target === updatesOverlay) closeUpdates(false);
       });
       document.addEventListener("keydown", function (ev) {
         if (updatesOverlay.hidden) return;
         // Com o aviso de atualização por cima das novidades, o teclado é
         // dele: Escape/Tab aqui não fecham nem prendem as novidades.
         if (!upgradeOverlay.hidden) return;
-        if (ev.key === "Escape") { closeUpdates(); return; }
+        if (ev.key === "Escape") { closeUpdates(false); return; }
         if (ev.key !== "Tab") return;
         var focusables = [updatesCloseBtn, updatesOkBtn];
         var first = focusables[0], last = focusables[focusables.length - 1];
@@ -6996,7 +7049,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.7","apk":"https://.../DESPENSA-3.7.apk"}): a API do
+      // ({"versao":"3.8","apk":"https://.../DESPENSA-3.8.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -7016,7 +7069,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.7";
+      var APP_VERSION = "3.8";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
@@ -7152,14 +7205,29 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       function maybeShowUpgradePopup() {
         if (!pendingUpgradeVersion || upgradeDismissedThisOpen) return;
         if (!upgradeOverlay.hidden) return;
-        // Havendo versão nova, o aviso aparece na hora ao abrir, por cima
-        // do pop-up de novidades (que continua aberto embaixo e volta a
-        // aparecer ao fechar este). Só espera se a pessoa já estiver no
-        // meio de outra tela aberta por ela: pagamento, escolha, câmera
-        // ou perguntas frequentes.
-        if (!pixOverlay.hidden || !vagueOverlay.hidden ||
-            !camOverlay.hidden || !faqOverlay.hidden) return;
+        // Um pop-up de cada vez, um depois do outro: o aviso de
+        // atualização espera as novidades da versão atual serem
+        // fechadas (closeUpdates chama esta função de novo) e também
+        // espera qualquer outra tela aberta: pagamento, escolha,
+        // câmera, perguntas frequentes ou encarte. Assim as novidades
+        // nunca ficam escondidas atrás do aviso de atualização.
+        if (!updatesOverlay.hidden || !pixOverlay.hidden ||
+            !vagueOverlay.hidden || !camOverlay.hidden ||
+            !faqOverlay.hidden || !encarteOverlay.hidden) return;
         showUpgradeDialog("available");
+      }
+      // Novidades da versão atual, uma vez, na primeira abertura dela:
+      // só abre se ainda não foi marcada como vista pelo "Entendi" e se
+      // nenhum outro pop-up estiver na frente; se estiver, fica
+      // pendente e aparece ao fechar o outro (closeUpgradePopup e o
+      // retorno ao aplicativo chamam esta função de novo).
+      function maybeShowUpdatesPopup() {
+        if (updatesDismissedThisOpen || !updatesOverlay.hidden) return;
+        if (!latestUpdate() || seenUpdateVersion() === updatesSeenToken()) return;
+        if (!upgradeOverlay.hidden || !pixOverlay.hidden ||
+            !vagueOverlay.hidden || !camOverlay.hidden ||
+            !faqOverlay.hidden || !encarteOverlay.hidden) return;
+        openUpdates(false, null);
       }
       function closeUpgradePopup() {
         if (upgradeOverlay.hidden) return;
@@ -7178,6 +7246,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         // Versão nova achada enquanto este pop-up estava aberto (por
         // exemplo, atrás da tela de erro): mostra o aviso agora.
         maybeShowUpgradePopup();
+        // E as novidades da versão atual, se ainda não foram vistas e
+        // estavam esperando este aviso fechar, aparecem em seguida.
+        maybeShowUpdatesPopup();
       }
       upgradeLaterBtn.addEventListener("click", closeUpgradePopup);
       upgradeCloseBtn.addEventListener("click", closeUpgradePopup);
@@ -7366,9 +7437,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             upgradeNowBtn.href = pendingUpgradeUrl;
             if (showResult) {
               upgradeDismissedThisOpen = false;
-              showUpgradeDialog("available");
+              // Com as novidades abertas, o aviso espera elas fecharem:
+              // closeUpdates chama maybeShowUpgradePopup em seguida.
+              if (updatesOverlay.hidden) showUpgradeDialog("available");
             } else {
-              // Ao abrir, aparece na hora, por cima das novidades.
               maybeShowUpgradePopup();
             }
           } else {
@@ -7389,6 +7461,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // pop-up, mostra o aviso.
       function recheckUpdateOnReturn() {
         if (document.visibilityState && document.visibilityState !== "visible") return;
+        maybeShowUpdatesPopup();
         if (Date.now() - lastUpgradeCheckAt < 30000) {
           maybeShowUpgradePopup();
           return;
@@ -7401,7 +7474,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       window.addEventListener("pageshow", function (ev) {
         if (!ev.persisted) return;
         upgradeDismissedThisOpen = false;
+        updatesDismissedThisOpen = false;
         lastUpgradeCheckAt = 0;
+        maybeShowUpdatesPopup();
         checkForAppUpdate(false);
       });
 
@@ -7413,13 +7488,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // "Atualização disponível" aparece pedindo para atualizar, com
       // "Atualizar agora" baixando pelo próprio aplicativo.
       checkForAppUpdate(false);
-      // E as novidades do que foi atualizado aparecem também, se a
-      // versão mais recente ainda não foi vista neste aparelho. São os
-      // dois pop-ups, nenhum engole o outro: o de atualização vem por
-      // cima e, ao fechá-lo, as novidades continuam abertas embaixo.
-      if (latestUpdate() && seenUpdateVersion() !== latestUpdate().version) {
-        openUpdates(false, null);
-      }
+      // E as novidades do que foi atualizado aparecem na primeira
+      // abertura desta versão, se ainda não foram vistas neste
+      // aparelho. São os dois pop-ups, um depois do outro, nenhum
+      // engole o outro: as novidades vêm primeiro e o aviso de
+      // atualização, se houver versão ainda mais nova, só aparece
+      // depois de fechá-las.
+      maybeShowUpdatesPopup();
     </script>
   </body>
 </html>

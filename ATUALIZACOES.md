@@ -3,6 +3,13 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 3.8: rolagem leve
+
+- Rolagem mais leve, mantendo o visual novo.
+- Item sem X, com editar no topo do botão Remover ao deslizar.
+- Novo tópico nas Perguntas Frequentes sobre o histórico de compras.
+- Tela de Novidades garantida na primeira abertura da versão nova.
+
 ## 18/12/2026 - Versão 3.7: visual novo
 
 - Fundo de linho com tomatinhos em ramos e oliveiras nas bordas.
