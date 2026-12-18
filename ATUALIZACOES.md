@@ -3,6 +3,10 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 3.4: leitura rápida do encarte
+
+- PDF e imagens do encarte são lidos pela internet em lotes, com produtos, quantidades, unidades e preços na lista de seleção.
+
 ## 17/12/2026 - Versão 3.3: PDF ou imagem do encarte
 
 - Botão único Enviar PDF ou imagem do encarte, com leitura da imagem corrigida.
