@@ -518,6 +518,37 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         border: 1px solid var(--line); border-radius: 999px;
         font-weight: 650; padding: 10px 24px;
       }
+      /* Progresso do download da atualização, visível no próprio aviso:
+         a pessoa vê que começou e quanto já baixou, sem depender só da
+         notificação do Android. */
+      .upgrade-progress-wrap { margin-top: 16px; }
+      .upgrade-progress-wrap[hidden] { display: none; }
+      .upgrade-progress {
+        height: 12px; border-radius: 999px; overflow: hidden;
+        background: var(--surface-2); border: 1px solid var(--line);
+      }
+      #upgradeProgressBar {
+        display: block; height: 100%; width: 0; border-radius: 999px;
+        background: var(--gold); transition: width .25s ease;
+      }
+      .upgrade-progress.indeterminate #upgradeProgressBar {
+        width: 38%; animation: upgrade-progress-slide 1.15s ease-in-out infinite;
+      }
+      @keyframes upgrade-progress-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(280%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .upgrade-progress.indeterminate #upgradeProgressBar {
+          animation: none; width: 100%; opacity: .55;
+        }
+        #upgradeProgressBar { transition: none; }
+      }
+      #upgradeProgressText {
+        margin: 9px 0 0; font-weight: 700; font-variant-numeric: tabular-nums;
+      }
+      #upgradeNowBtn[aria-disabled="true"] { opacity: .65; pointer-events: none; }
+      .upgrade-close[hidden] { display: none; }
 
       /* Tela de pagamento Pix para exportar o PDF */
       body.pix-open { overflow: hidden; }
@@ -1343,7 +1374,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.0.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.1.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1651,9 +1682,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.0.apk" rel="noopener">
+        <div class="upgrade-progress-wrap" id="upgradeProgressWrap" hidden>
+          <div class="upgrade-progress indeterminate" id="upgradeProgress" role="progressbar" aria-label="Progresso do download da atualização" aria-valuemin="0" aria-valuemax="100">
+            <span id="upgradeProgressBar"></span>
+          </div>
+          <p id="upgradeProgressText" role="status" aria-live="polite" tabindex="-1"></p>
+        </div>
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-4.1.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
-          Atualizar agora
+          <span id="upgradeNowLabel">Atualizar agora</span>
         </a>
         <button id="upgradeRetryBtn" type="button" hidden>Tentar de novo</button>
         <button id="upgradeLaterBtn" type="button">Depois</button>
@@ -5300,8 +5337,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Na página do aplicativo, toque em “Instalar APK” para baixar o aplicativo Android, ou em “Instalar aplicativo” para instalar pelo Chrome. Ao instalar fora da Play Store, o Android pode mostrar um aviso de segurança do Play Protect: toque em instalar mesmo assim. Quem já tem uma versão anterior pode instalar por cima, sem perder as listas. Dentro do aplicativo já instalado, o botão de instalar não aparece.",
           keys: "instalar apk android chrome play protect baixar" },
         { q: "Como atualizo o aplicativo?",
-          a: "Quando houver versão nova, ao abrir ou ao voltar para o aplicativo aparece o aviso “Atualização disponível”. Toque em “Atualizar agora” para baixar pelo próprio aplicativo e instalar por cima do atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se tocar em “Depois”, o aviso volta na próxima abertura. Também dá para conferir na hora em “Verificar atualização”, no menu de três pontinhos: ele mostra se há versão nova, se você já está na versão mais nova ou se a consulta falhou, com opção de tentar de novo. A versão atual aparece no menu e no final da página. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu ou no final da página.",
-          keys: "atualizar atualizacao versao nova novidades" },
+          a: "Quando houver versão nova, ao abrir ou ao voltar para o aplicativo aparece o aviso “Atualização disponível”. Toque em “Atualizar agora”: o aviso mostra na tela que o download começou e o progresso, e a notificação do Android acompanha também. Quando terminar, a instalação abre para instalar por cima do atual, sem perder listas e histórico; o Android pede a sua confirmação para instalar. Se o download falhar ou não for confirmado, a tela avisa e oferece tentar de novo ou copiar o link da atualização para baixar pelo navegador e abrir o arquivo na pasta Downloads. Se tocar em “Depois”, o aviso volta na próxima abertura. Também dá para conferir na hora em “Verificar atualização”, no menu de três pontinhos: ele mostra se há versão nova, se você já está na versão mais nova ou se a consulta falhou, com opção de tentar de novo. A versão atual aparece no menu e no final da página. As novidades de cada versão aparecem num aviso ao abrir e dá para rever em “Ver atualizações”, no menu ou no final da página.",
+          keys: "atualizar atualizacao versao nova novidades baixando progresso notificacao downloads erro nao baixou" },
         { q: "O microfone fica ligado sem eu usar?",
           a: "Não. O microfone só ativa quando você toca em “Falar” e concede a permissão, e para quando você diz “parar” ou toca de novo. Ninguém acessa o seu microfone pelo aplicativo. O Android mostra um indicador enquanto ele está em uso, e a permissão pode ser revogada a qualquer momento nas configurações do celular. A transcrição da voz usa o serviço de voz do aparelho durante o ditado iniciado por você.",
           keys: "microfone privacidade permissao ligado seguranca" },
@@ -7022,6 +7059,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.32",
+          date: "18/12/2026",
+          title: "DesPENSA! 4.1: atualização com progresso",
+          topics: [
+            { title: "Download com progresso", text: "ao tocar em “Atualizar agora”, o aviso mostra na tela que o download começou e o progresso, sem fechar sem retorno." },
+            { title: "Se algo falhar", text: "a tela avisa o erro e oferece tentar de novo ou copiar o link da atualização." }
+          ]
+        },
+        {
           version: "2026-12-18.31",
           date: "18/12/2026",
           title: "DesPENSA! 4.0: feedback corrigido",
@@ -7430,15 +7476,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"4.0","apk":"https://.../DESPENSA-4.0.apk"}): a API do
+      // ({"versao":"4.1","apk":"https://.../DESPENSA-4.1.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
       // mostra o pop-up "Atualização disponível" na hora, por cima do
       // pop-up de novidades se ele estiver aberto; "Atualizar agora"
-      // chama direto a ponte nativa de download, se ela existir, e senão
-      // segue o link do DESPENSA-<versão>.apk, que o aplicativo baixa e
-      // instala por cima, sem perder listas e histórico. Cada consulta
+      // chama direto a ponte nativa de download, se ela existir, e o
+      // aviso fica aberto mostrando que o download começou e o
+      // progresso, sem fechar sem retorno: só fecha depois da
+      // confirmação, do erro ou do tempo limite sem confirmação, sempre
+      // com saída na tela (tentar de novo ou copiar o link). Sem a
+      // ponte, segue o link do DESPENSA-<versão>.apk com o mesmo aviso
+      // aberto e vigia a falta de confirmação. Instala por cima, sem
+      // perder listas e histórico. Cada consulta
       // tem tempo limite curto (5 segundos, com AbortController): nunca
       // fica parado em "verificando". Se a consulta automática falhar nas
       // duas fontes, tenta de novo sozinho após alguns segundos; se foi a
@@ -7450,7 +7501,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "4.0";
+      var APP_VERSION = "4.1";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
@@ -7462,15 +7513,28 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var upgradeTitle = document.getElementById("upgradeTitle");
       var upgradeText = document.getElementById("upgradeText");
       var upgradeNowBtn = document.getElementById("upgradeNowBtn");
+      var upgradeNowLabel = document.getElementById("upgradeNowLabel");
       var upgradeRetryBtn = document.getElementById("upgradeRetryBtn");
       var upgradeLaterBtn = document.getElementById("upgradeLaterBtn");
       var upgradeCloseBtn = document.getElementById("upgradeCloseBtn");
+      var upgradeProgressWrap = document.getElementById("upgradeProgressWrap");
+      var upgradeProgress = document.getElementById("upgradeProgress");
+      var upgradeProgressBar = document.getElementById("upgradeProgressBar");
+      var upgradeProgressText = document.getElementById("upgradeProgressText");
       var pendingUpgradeVersion = null;
       var pendingUpgradeUrl = null;
-      var upgradeNativeFailed = false;
       var upgradeDismissedThisOpen = false;
       var upgradeReturnFocus = null;
-      var upgradeDialogState = null; // checking | available | current | error
+      // checking | available | current | error | downloading | started |
+      // downloaded | downloadError
+      var upgradeDialogState = null;
+      var upgradeDownloadUrl = null;
+      var upgradeDownloadSeq = 0;
+      var upgradeDownloadPercent = null;
+      var upgradeDownloadAckTimer = null;
+      var upgradeDownloadWatchTimer = null;
+      var upgradeRetryMode = "check"; // check | copy
+      var upgradeCopyLabelTimer = null;
       var upgradeCheckInFlight = false;
       // A pessoa pediu para ver o resultado desta consulta (menu ou
       // "Tentar de novo"), mesmo que ela tenha começado sozinha ao abrir:
@@ -7535,23 +7599,68 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         return "https://github.com/francisrs/live-checklist-2.0/releases/download/" +
           tag + "/DESPENSA-" + version + ".apk";
       }
-      function showUpgradeDialog(state) {
+      function clearUpgradeDownloadTimers() {
+        if (upgradeDownloadAckTimer) clearTimeout(upgradeDownloadAckTimer);
+        if (upgradeDownloadWatchTimer) clearTimeout(upgradeDownloadWatchTimer);
+        upgradeDownloadAckTimer = null;
+        upgradeDownloadWatchTimer = null;
+      }
+      function formatUpgradeBytes(bytes) {
+        var value = Number(bytes);
+        if (!isFinite(value) || value < 0) return "";
+        if (value < 1024) return Math.round(value) + " B";
+        if (value < 1024 * 1024) {
+          return (value / 1024).toFixed(0).replace(".", ",") + " KB";
+        }
+        return (value / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+      }
+      // percent null = ainda sem número: barra andando, texto explica.
+      function setUpgradeProgress(percent, text) {
+        upgradeProgressWrap.hidden = false;
+        if (percent == null || !isFinite(Number(percent))) {
+          upgradeDownloadPercent = null;
+          upgradeProgress.classList.add("indeterminate");
+          upgradeProgressBar.style.width = "";
+          upgradeProgress.removeAttribute("aria-valuenow");
+          upgradeProgressText.textContent = text || "Baixando…";
+          return;
+        }
+        var value = Math.max(0, Math.min(100, Number(percent)));
+        upgradeDownloadPercent = value;
+        upgradeProgress.classList.remove("indeterminate");
+        upgradeProgressBar.style.width = value + "%";
+        upgradeProgress.setAttribute("aria-valuenow", String(Math.round(value)));
+        upgradeProgressText.textContent = text ||
+          (Math.round(value) + "% baixado");
+      }
+      function showUpgradeDialog(state, detail) {
+        // Uma consulta que termina durante o download não troca a tela
+        // do download por outro aviso: o retorno do download manda.
+        if (upgradeDialogState === "downloading" &&
+            (state === "checking" || state === "available" ||
+             state === "current" || state === "error")) return;
         upgradeDialogState = state;
+        upgradeNowLabel.textContent = "Atualizar agora";
+        upgradeNowBtn.removeAttribute("aria-disabled");
+        upgradeRetryBtn.textContent = "Tentar de novo";
+        upgradeRetryMode = "check";
+        upgradeRetryBtn.hidden = true;
+        upgradeLaterBtn.hidden = false;
+        upgradeCloseBtn.hidden = false;
+        upgradeProgressWrap.hidden = true;
         if (state === "checking") {
           upgradeTitle.textContent = "Verificando atualização";
           upgradeText.textContent = "Consultando a versão mais recente da Despensa…";
           upgradeNowBtn.hidden = true;
-          upgradeRetryBtn.hidden = true;
           upgradeLaterBtn.textContent = "Fechar";
         } else if (state === "available") {
           upgradeTitle.textContent = "Atualização disponível";
           upgradeText.textContent =
             "Há uma versão nova da Despensa (versão " + pendingUpgradeVersion +
             "). Você está na versão " + APP_VERSION +
-            ". Toque em “Atualizar agora” para baixar pelo próprio aplicativo e instalar por cima do atual, sem perder suas listas e o histórico.";
+            ". Toque em “Atualizar agora” para baixar pelo próprio aplicativo, acompanhando o progresso na tela, e instalar por cima do atual, sem perder suas listas e o histórico.";
           upgradeNowBtn.href = pendingUpgradeUrl || APP_UPDATE_FALLBACK_URL;
           upgradeNowBtn.hidden = false;
-          upgradeRetryBtn.hidden = true;
           upgradeLaterBtn.textContent = "Depois";
         } else if (state === "current") {
           upgradeTitle.textContent = "Versão mais nova";
@@ -7559,12 +7668,50 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             "Você já está na versão mais nova (" + APP_VERSION +
             "). Não há atualização para baixar.";
           upgradeNowBtn.hidden = true;
-          upgradeRetryBtn.hidden = true;
           upgradeLaterBtn.textContent = "Fechar";
-        } else { // error
+        } else if (state === "downloading") {
+          // Sem retorno ainda: o aviso não fecha (sem X, sem "Depois",
+          // sem tocar fora, sem Escape) até confirmar, falhar ou expirar.
+          upgradeTitle.textContent = "Baixando atualização";
+          upgradeText.textContent = detail ||
+            "Pedido de download enviado. Aguarde a confirmação aqui na tela e não feche o aplicativo.";
+          upgradeNowBtn.hidden = false;
+          upgradeNowLabel.textContent = "Baixando…";
+          upgradeNowBtn.setAttribute("aria-disabled", "true");
+          upgradeLaterBtn.hidden = true;
+          upgradeCloseBtn.hidden = true;
+          setUpgradeProgress(null, "Começando o download…");
+        } else if (state === "started") {
+          upgradeTitle.textContent = "Download começou";
+          upgradeText.textContent = detail ||
+            "O download começou pelo próprio aplicativo. Acompanhe o progresso aqui e na notificação do Android. Quando terminar, a instalação abre sozinha e o arquivo também fica na pasta Downloads. Você já pode fechar este aviso, sem fechar o aplicativo.";
+          upgradeNowBtn.hidden = true;
+          upgradeLaterBtn.textContent = "Fechar";
+          setUpgradeProgress(upgradeDownloadPercent,
+            upgradeDownloadPercent == null
+              ? "Baixando… acompanhe também na notificação do Android."
+              : null);
+        } else if (state === "downloaded") {
+          upgradeTitle.textContent = "Download concluído";
+          upgradeText.textContent = detail ||
+            "O arquivo da atualização chegou na pasta Downloads e a instalação deve abrir agora. Se não abrir, abra o arquivo na pasta Downloads para instalar por cima do aplicativo atual, sem perder suas listas e o histórico.";
+          upgradeNowBtn.hidden = true;
+          upgradeLaterBtn.textContent = "Fechar";
+          setUpgradeProgress(100, "100% — download concluído");
+        } else if (state === "downloadError") {
+          upgradeTitle.textContent = "Não consegui baixar";
+          upgradeText.textContent = detail ||
+            "O download da atualização não foi confirmado. Confira a internet do aparelho e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.";
+          upgradeNowBtn.hidden = false;
+          upgradeNowLabel.textContent = "Tentar baixar de novo";
+          upgradeRetryBtn.hidden = false;
+          upgradeRetryBtn.textContent = "Copiar link da atualização";
+          upgradeRetryMode = "copy";
+          upgradeLaterBtn.textContent = "Fechar";
+        } else { // error: a consulta da versão falhou
           upgradeTitle.textContent = "Não consegui verificar";
           upgradeText.textContent =
-            "A consulta da versão nova falhou ou demorou demais. Confira a internet do aparelho e toque em “Tentar de novo”, ou toque em “Atualizar agora” para baixar direto a versão mais nova pelo próprio aplicativo. Você está na versão " +
+            "A consulta da versão nova falhou ou demorou demais. Confira a internet do aparelho e toque em “Tentar de novo”, ou toque em “Atualizar agora” para baixar direto a versão mais nova pelo próprio aplicativo, acompanhando o progresso na tela. Você está na versão " +
             APP_VERSION + ".";
           // Caminho direto, sem depender da consulta: arquivo de nome
           // fixo da release mais recente, que baixa dentro do aplicativo.
@@ -7578,11 +7725,100 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           upgradeOverlay.hidden = false;
           document.body.classList.add("upgrade-open");
         }
-        var focusTarget = state === "available" ? upgradeNowBtn
-          : state === "error" ? upgradeRetryBtn : upgradeLaterBtn;
+        var focusTarget = state === "available" || state === "downloadError"
+          ? upgradeNowBtn
+          : state === "error" ? upgradeRetryBtn
+          : state === "downloading" ? upgradeProgressText
+          : upgradeLaterBtn;
         try { focusTarget.focus({ preventScroll: true }); }
         catch (e) { focusTarget.focus(); }
       }
+      function showUpgradeDownloadError(message) {
+        clearUpgradeDownloadTimers();
+        showUpgradeDialog("downloadError", message);
+      }
+      function confirmUpgradeDownloadStarted(seq, detail) {
+        if (seq != null && seq !== upgradeDownloadSeq) return;
+        if (upgradeDialogState !== "downloading" &&
+            upgradeDialogState !== "downloadError") return;
+        clearUpgradeDownloadTimers();
+        upgradeDismissedThisOpen = true;
+        showUpgradeDialog("started", detail);
+      }
+      // Retornos da ponte nativa durante o download, em qualquer modelo
+      // de celular Android. Contrato para o aplicativo:
+      // AndroidNative.downloadUpdate(url) baixa o APK por conta própria,
+      // mostra notificação com progresso desde o início, grava na pasta
+      // Downloads e abre a instalação ao terminar. Retornar true ou
+      // nada (ou uma promessa que resolve) confirma que o download
+      // começou; retornar false, lançar erro ou rejeitar a promessa é
+      // falha. Durante o download, o aplicativo pode chamar
+      // window.despensaUpdateProgress(porcentagem) ou
+      // window.despensaUpdateProgress(baixadoBytes, totalBytes), e no
+      // fim window.despensaUpdateComplete() ou
+      // window.despensaUpdateError(mensagem). Os nomes com "__" são o
+      // mesmo retorno, para pontes que preferem esse padrão.
+      window.despensaUpdateProgress = function (first, second) {
+        if (upgradeOverlay.hidden) return;
+        if (upgradeDialogState !== "downloading" &&
+            upgradeDialogState !== "started" &&
+            upgradeDialogState !== "downloadError") return;
+        var percent = null;
+        var text = null;
+        if (first && typeof first === "object") {
+          if (first.percent != null) percent = Number(first.percent);
+          else if (first.total > 0) {
+            percent = (Number(first.downloaded) / Number(first.total)) * 100;
+            text = Math.round(percent) + "% · " +
+              formatUpgradeBytes(first.downloaded) + " de " +
+              formatUpgradeBytes(first.total);
+          }
+        } else if (second != null && Number(second) > 100 &&
+                   Number(second) >= Number(first)) {
+          percent = (Number(first) / Number(second)) * 100;
+          text = Math.round(percent) + "% · " +
+            formatUpgradeBytes(first) + " de " + formatUpgradeBytes(second);
+        } else if (first != null && isFinite(Number(first))) {
+          percent = Number(first);
+        }
+        if (percent == null || !isFinite(percent)) return;
+        if (upgradeDialogState !== "started") {
+          confirmUpgradeDownloadStarted(null);
+        }
+        setUpgradeProgress(percent, text ||
+          (Math.round(Math.max(0, Math.min(100, percent))) + "% baixado"));
+      };
+      window.despensaUpdateComplete = function () {
+        clearUpgradeDownloadTimers();
+        upgradeDismissedThisOpen = true;
+        if (!upgradeOverlay.hidden &&
+            (upgradeDialogState === "downloading" ||
+             upgradeDialogState === "started" ||
+             upgradeDialogState === "downloadError")) {
+          showUpgradeDialog("downloaded");
+        }
+      };
+      window.despensaUpdateError = function (message) {
+        var text = typeof message === "string" && message.trim()
+          ? message.trim().slice(0, 300) : null;
+        clearUpgradeDownloadTimers();
+        upgradeDismissedThisOpen = true;
+        if (!upgradeOverlay.hidden) {
+          showUpgradeDialog("downloadError", text ||
+            "O download da atualização falhou neste aparelho. Confira a internet e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+        } else if (updatesOverlay.hidden && pixOverlay.hidden &&
+                   vagueOverlay.hidden && camOverlay.hidden &&
+                   faqOverlay.hidden && encarteOverlay.hidden &&
+                   feedbackOverlay.hidden) {
+          // A pessoa já tinha fechado o aviso de "download começou":
+          // o erro volta para a tela, sem ficar escondido.
+          showUpgradeDialog("downloadError", text ||
+            "O download da atualização falhou neste aparelho. Confira a internet e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+        }
+      };
+      window.__despensaUpdateProgress = window.despensaUpdateProgress;
+      window.__despensaUpdateComplete = window.despensaUpdateComplete;
+      window.__despensaUpdateError = window.despensaUpdateError;
       function maybeShowUpgradePopup() {
         if (!pendingUpgradeVersion || upgradeDismissedThisOpen) return;
         if (!upgradeOverlay.hidden) return;
@@ -7614,13 +7850,23 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       function closeUpgradePopup() {
         if (upgradeOverlay.hidden) return;
+        // Baixando sem confirmação ainda: não fecha sem retorno. O aviso
+        // só sai depois de confirmar o início, concluir, falhar ou
+        // expirar sem confirmação, sempre mostrando o que aconteceu.
+        if (upgradeDialogState === "downloading") return;
         // "Depois" no aviso de versão nova: não mostra de novo nesta
         // abertura; na próxima, se ainda estiver desatualizado, volta.
-        if (upgradeDialogState === "available") upgradeDismissedThisOpen = true;
+        if (upgradeDialogState === "available" ||
+            upgradeDialogState === "started" ||
+            upgradeDialogState === "downloaded" ||
+            upgradeDialogState === "downloadError") {
+          upgradeDismissedThisOpen = true;
+        }
         // Fechou a tela de "verificando": o resultado desta consulta não
         // reabre o pop-up por conta própria (só o aviso automático de
         // versão nova, se houver, continua valendo).
         if (upgradeDialogState === "checking") upgradeCheckWantsResult = false;
+        clearUpgradeDownloadTimers();
         upgradeDialogState = null;
         upgradeOverlay.hidden = true;
         document.body.classList.remove("upgrade-open");
@@ -7635,45 +7881,163 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       upgradeLaterBtn.addEventListener("click", closeUpgradePopup);
       upgradeCloseBtn.addEventListener("click", closeUpgradePopup);
-      // "Atualizar agora" baixa o APK da versão nova pelo próprio
-      // aplicativo e fecha o aviso nesta abertura, sem reabrir atrás.
-      // Se a ponte nativa tiver método de download
-      // (AndroidNative.downloadUpdate(url)), chama ele direto, sem
-      // depender de o clique no link ser interceptado pelo aplicativo.
-      // Sem esse método (ponte atual), o link segue normal e o
-      // aplicativo intercepta o endereço .apk e baixa do mesmo jeito;
-      // no navegador, baixa o arquivo.
-      upgradeNowBtn.addEventListener("click", function (ev) {
-        var url = upgradeNowBtn.href;
+      function copyUpgradeDownloadLink() {
+        var url = upgradeDownloadUrl || upgradeNowBtn.href;
+        function copiedOk() {
+          upgradeRetryBtn.textContent = "Link copiado ✓";
+          upgradeText.textContent =
+            "Link da atualização copiado. Cole no navegador do celular para baixar o arquivo e depois abra ele na pasta Downloads para instalar por cima do aplicativo atual, sem perder suas listas e o histórico.";
+          if (upgradeCopyLabelTimer) clearTimeout(upgradeCopyLabelTimer);
+          upgradeCopyLabelTimer = setTimeout(function () {
+            if (upgradeDialogState === "downloadError") {
+              upgradeRetryBtn.textContent = "Copiar link da atualização";
+            }
+          }, 3000);
+        }
+        function copyFallback() {
+          var field = document.createElement("textarea");
+          field.value = url;
+          field.setAttribute("readonly", "");
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          try { field.setSelectionRange(0, url.length); } catch (e) { /* seleção opcional */ }
+          var copied = false;
+          try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+          field.remove();
+          if (copied) copiedOk();
+          else {
+            upgradeText.textContent =
+              "Não consegui copiar automaticamente. Copie este link e cole no navegador do celular para baixar a atualização: " + url;
+          }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(copiedOk, copyFallback);
+        } else {
+          copyFallback();
+        }
+      }
+      // "Atualizar agora" não fecha o aviso no escuro: mostra na hora
+      // que o pedido foi feito, usa a ponte nativa
+      // AndroidNative.downloadUpdate(url) quando ela existe e só libera
+      // o fechamento depois do retorno (começou, concluiu, falhou ou
+      // passou do tempo sem confirmação). Vale para qualquer modelo de
+      // celular Android: nada aqui depende de marca ou aparelho.
+      // Devolve true quando o clique no link deve seguir (navegador, ou
+      // aplicativo antigo sem a ponte, em que o Android intercepta o
+      // endereço .apk) e false quando a ponte assumiu o download.
+      function startUpgradeDownload(url) {
+        var seq = ++upgradeDownloadSeq;
+        clearUpgradeDownloadTimers();
+        upgradeDownloadUrl = url;
+        upgradeDownloadPercent = null;
         upgradeDismissedThisOpen = true;
         var nativeBridge = window.AndroidNative;
         var nativeDownload = nativeBridge &&
           (nativeBridge.downloadUpdate || nativeBridge.downloadApk ||
            nativeBridge.baixarAtualizacao);
-        if (typeof nativeDownload === "function" && !upgradeNativeFailed) {
-          ev.preventDefault();
+        if (typeof nativeDownload === "function") {
+          showUpgradeDialog("downloading",
+            "Pedido enviado ao aplicativo. Aguarde a confirmação aqui na tela e não feche o aplicativo.");
+          upgradeDownloadAckTimer = setTimeout(function () {
+            if (seq !== upgradeDownloadSeq) return;
+            if (upgradeDialogState !== "downloading") return;
+            showUpgradeDownloadError(
+              "O aplicativo não confirmou o início do download em 20 segundos. Confira a internet do aparelho e a notificação de download: se nada estiver baixando, toque em “Tentar baixar de novo” ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+          }, 20000);
+          var result;
           try {
-            nativeDownload.call(nativeBridge, url);
+            result = nativeDownload.call(nativeBridge, url);
           } catch (e) {
-            // Ponte falhou: clica de novo sem ela, seguindo pelo link,
-            // que o aplicativo intercepta.
-            upgradeNativeFailed = true;
-            upgradeNowBtn.click();
-            return;
+            showUpgradeDownloadError(
+              "O aplicativo não conseguiu começar o download da atualização neste aparelho. Confira a internet e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+            return false;
           }
+          if (result === false) {
+            showUpgradeDownloadError(
+              "O aplicativo não conseguiu começar o download da atualização neste aparelho. Confira a internet e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+            return false;
+          }
+          if (result && typeof result.then === "function") {
+            result.then(function (value) {
+              if (value === false) {
+                if (seq === upgradeDownloadSeq &&
+                    upgradeDialogState === "downloading") {
+                  showUpgradeDownloadError(
+                    "O aplicativo não conseguiu começar o download da atualização neste aparelho. Confira a internet e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+                }
+                return;
+              }
+              confirmUpgradeDownloadStarted(seq);
+            }, function () {
+              if (seq === upgradeDownloadSeq &&
+                  upgradeDialogState === "downloading") {
+                showUpgradeDownloadError(
+                  "O download da atualização falhou neste aparelho. Confira a internet e toque em “Tentar baixar de novo”, ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads.");
+              }
+            });
+          } else {
+            confirmUpgradeDownloadStarted(seq);
+          }
+          return false;
         }
-        closeUpgradePopup();
+        if (window.__isAndroidApp || nativeBridge) {
+          // Aplicativo sem a ponte de download: o link segue e o Android
+          // intercepta o .apk, mas o aviso fica aberto vigiando. Sem
+          // confirmação em 30 segundos, mostra o erro com saída, em vez
+          // de dizer que está baixando e sumir sem arquivo nem aviso.
+          showUpgradeDialog("downloading",
+            "Pedido de download enviado ao Android. Aguarde a notificação de download e não feche o aplicativo.");
+          setUpgradeProgress(null, "Aguardando a confirmação do Android…");
+          upgradeDownloadWatchTimer = setTimeout(function () {
+            if (seq !== upgradeDownloadSeq) return;
+            if (upgradeDialogState !== "downloading") return;
+            showUpgradeDownloadError(
+              "O Android não confirmou o download em 30 segundos. Confira a notificação e a pasta Downloads: se o arquivo não estiver lá, toque em “Tentar baixar de novo” ou copie o link e baixe pelo navegador, abrindo depois o arquivo na pasta Downloads para instalar.");
+          }, 30000);
+          return true;
+        }
+        // Navegador: o clique segue e baixa o arquivo; o aviso confirma.
+        showUpgradeDialog("started",
+          "O download começou no navegador. Quando terminar, abra o arquivo baixado para instalar por cima do aplicativo atual, sem perder suas listas e o histórico. Você já pode fechar este aviso.");
+        setUpgradeProgress(null, "Baixando pelo navegador…");
+        return true;
+      }
+      upgradeNowBtn.addEventListener("click", function (ev) {
+        if (upgradeDialogState === "downloading" ||
+            upgradeNowBtn.getAttribute("aria-disabled") === "true") {
+          ev.preventDefault();
+          return;
+        }
+        var allowLink = startUpgradeDownload(upgradeNowBtn.href);
+        if (!allowLink) ev.preventDefault();
       });
-      upgradeRetryBtn.addEventListener("click", function () { checkForAppUpdate(true); });
+      upgradeRetryBtn.addEventListener("click", function () {
+        if (upgradeRetryMode === "copy") copyUpgradeDownloadLink();
+        else checkForAppUpdate(true);
+      });
       upgradeOverlay.addEventListener("click", function (ev) {
         if (ev.target === upgradeOverlay) closeUpgradePopup();
       });
       document.addEventListener("keydown", function (ev) {
         if (upgradeOverlay.hidden) return;
-        if (ev.key === "Escape") { closeUpgradePopup(); return; }
+        if (ev.key === "Escape") {
+          if (upgradeDialogState === "downloading") ev.preventDefault();
+          else closeUpgradePopup();
+          return;
+        }
         if (ev.key !== "Tab") return;
         var focusables = [upgradeCloseBtn, upgradeNowBtn, upgradeRetryBtn, upgradeLaterBtn]
-          .filter(function (btn) { return !btn.hidden; });
+          .filter(function (btn) {
+            return !btn.hidden &&
+              btn.getAttribute("aria-disabled") !== "true";
+          });
+        if (!focusables.length) {
+          ev.preventDefault();
+          upgradeProgressText.focus();
+          return;
+        }
         var first = focusables[0], last = focusables[focusables.length - 1];
         if (ev.shiftKey && document.activeElement === first) {
           ev.preventDefault(); last.focus();
