@@ -670,7 +670,13 @@ async function webhookMercadoPago(request, env) {
 // webhook ou da reconciliacao em /meu-plano). Idempotente pela tabela
 // pagamentos (mp_payment_id unico): repeticao nao dobra o prazo.
 async function processarPagamentoConferido(env, pagamento) {
-  const usuarioId = pagamento.external_reference;
+  // A conta vem da preferencia: external_reference e, como reserva,
+  // metadata.usuario_id. Nunca do e-mail do pagador: quem paga pode
+  // usar outro e-mail (ex.: universitario) e mesmo assim e a assinatura
+  // desta conta.
+  const usuarioId =
+    pagamento.external_reference ||
+    (pagamento.metadata && pagamento.metadata.usuario_id);
   const metodo = metodoDoPagamento(pagamento);
   const valorPago = Number(pagamento.transaction_amount);
 
@@ -883,14 +889,8 @@ async function aplicarEstorno(env, linhaBase, existente, perfil) {
 // plano atual.
 // ---------------------------------------------------------------------
 
-async function reconciliarPlano(env, perfil) {
-  if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) return perfil;
-  const busca = new URLSearchParams({
-    external_reference: perfil.id,
-    sort: "date_created",
-    criteria: "desc",
-    limit: "20",
-  });
+async function buscarPagamentosMercadoPago(env, parametros) {
+  const busca = new URLSearchParams(parametros);
   const resposta = await fetch(`${MP_API}/v1/payments/search?${busca}`, {
     headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` },
   });
@@ -898,18 +898,55 @@ async function reconciliarPlano(env, perfil) {
     throw new Error(`Mercado Pago search: ${resposta.status}`);
   }
   const dados = await resposta.json();
-  const resultados = Array.isArray(dados.results) ? dados.results : [];
+  return Array.isArray(dados.results) ? dados.results : [];
+}
+
+async function reconciliarPlano(env, perfil) {
+  if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) return perfil;
+  // A busca de pagamentos pode exigir intervalo de datas para devolver
+  // resultados: janela ampla recente, sempre com begin/end e range.
+  const agora = Date.now();
+  const janela = {
+    range: "date_created",
+    begin_date: new Date(agora - 90 * 24 * 60 * 60 * 1000).toISOString(),
+    end_date: new Date(agora + 24 * 60 * 60 * 1000).toISOString(),
+    sort: "date_created",
+    criteria: "desc",
+  };
+  let resultados = await buscarPagamentosMercadoPago(env, {
+    ...janela,
+    external_reference: perfil.id,
+    status: "approved",
+    limit: "20",
+  });
+  console.log("reconciliacao: busca por external_reference", resultados.length);
+  if (!resultados.length) {
+    // Complementar: aprovados recentes em geral, filtrados depois pela
+    // conta gravada na preferencia (external_reference/metadata).
+    resultados = await buscarPagamentosMercadoPago(env, {
+      ...janela,
+      status: "approved",
+      limit: "50",
+    });
+    console.log("reconciliacao: busca complementar de aprovados", resultados.length);
+  }
+  const vistos = new Set();
+  resultados = resultados.filter((r) => {
+    if (!r.id || vistos.has(r.id)) return false;
+    vistos.add(r.id);
+    return true;
+  });
   resultados.sort((a, b) =>
     String(b.date_approved || b.date_created || "").localeCompare(
       String(a.date_approved || a.date_created || ""),
     ),
   );
   for (const resumo of resultados) {
-    if (resumo.external_reference && resumo.external_reference !== perfil.id) {
-      continue;
-    }
+    const contaResumo =
+      resumo.external_reference ||
+      (resumo.metadata && resumo.metadata.usuario_id);
+    if (contaResumo && contaResumo !== perfil.id) continue;
     if (resumo.status && resumo.status !== "approved") continue;
-    if (!resumo.id) continue;
     // A busca pode devolver o pagamento sem metadata/external_reference
     // completos: busca o pagamento inteiro por id antes de processar.
     let pagamento = resumo;
@@ -929,7 +966,12 @@ async function reconciliarPlano(env, perfil) {
     } catch (erro) {
       console.log("reconciliacao: erro ao buscar pagamento completo", erro);
     }
-    if (pagamento.external_reference !== perfil.id) continue;
+    const contaPagamento =
+      pagamento.external_reference ||
+      (pagamento.metadata && pagamento.metadata.usuario_id);
+    // So libera a conta amarrada na preferencia. E-mail do pagador
+    // diferente nao impede nem libera sozinho.
+    if (contaPagamento !== perfil.id) continue;
     if (pagamento.status !== "approved") continue;
     const resultado = await processarPagamentoConferido(env, pagamento);
     if (resultado.liberado || resultado.ja_processado) {
