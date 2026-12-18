@@ -181,15 +181,11 @@ module.exports = async function lerEncarte(req, res) {
     .split(",")
     .map((modelo) => modelo.trim())
     .filter(Boolean);
-  let modelos = modelosConfigurados.length
+  const modelos = modelosConfigurados.length
     ? modelosConfigurados
     : process.env.GEMINI_MODEL
       ? [process.env.GEMINI_MODEL]
       : MODELOS_PADRAO;
-
-  // Diagnóstico temporário de disponibilidade, removido após o teste.
-  const modeloTeste = new URL(req.url || "/", "http://localhost").searchParams.get("modelo");
-  if (modeloTeste && MODELOS_PADRAO.includes(modeloTeste)) modelos = [modeloTeste];
 
   const corpoGemini = JSON.stringify({
     contents: [
