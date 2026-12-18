@@ -945,7 +945,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .app-menu[hidden] { display: none; }
       .app-menu button {
         border: 0; background: transparent; color: var(--ink);
-        text-align: left; font-weight: 700; min-height: 48px;
+        text-align: left; font-weight: 400; min-height: 48px;
         padding: 10px 14px; border-radius: 14px; width: 100%;
       }
       .app-menu button:hover, .app-menu button:focus-visible { background: var(--surface-2); }
@@ -1228,6 +1228,60 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       .brand p { color: #4E463C; }
       .creator-credit, .updates-link-wrap { color: #4E463C; }
       .how { color: #4E463C; }
+
+      /* Enviar feedback: tela nova do menu de três pontinhos, no mesmo
+         cinza translúcido dos outros pop-ups, com estrelinhas tocáveis. */
+      body.feedback-open { overflow: hidden; }
+      .feedback-overlay {
+        position: fixed; inset: 0; z-index: 58;
+        background: rgba(34, 40, 26, .58);
+        display: flex; align-items: center; justify-content: center;
+        padding: calc(36px + env(safe-area-inset-top, 0px)) 14px
+          max(20px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .feedback-overlay[hidden] { display: none; }
+      .feedback-dialog {
+        position: relative; width: min(100%, 560px);
+        max-height: min(85dvh, calc(100dvh - 64px)); overflow-y: auto;
+        background: rgba(242, 242, 239, .88);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        color: var(--ink);
+        border: 1px solid rgba(255, 255, 255, .72); border-radius: 26px;
+        box-shadow: var(--shadow);
+        padding: 22px 20px 18px;
+      }
+      .feedback-dialog h2 { margin: 0 52px 0 0; font-size: 1.3rem; line-height: 1.25; }
+      .feedback-text { margin: 8px 0 0; color: var(--muted); line-height: 1.5; }
+      .feedback-rating-label { margin: 18px 0 8px; font-weight: 700; font-size: .95rem; }
+      .feedback-stars { display: flex; flex-wrap: wrap; gap: 8px; }
+      .feedback-star {
+        flex: none; width: 52px; height: 52px; min-height: 52px; padding: 0;
+        border: 1.5px solid rgba(96, 84, 70, .35); border-radius: 16px;
+        background: rgba(250, 250, 247, .68); color: #8A7F6D;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .feedback-star svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+      .feedback-star:active { transform: scale(.95); }
+      .feedback-star.on {
+        color: #9A6B00; border-color: rgba(201, 138, 18, .65);
+        background: rgba(255, 215, 94, .38);
+      }
+      .feedback-star.on svg { fill: #F2B705; stroke: #9A6B00; }
+      #feedbackRatingText { margin: 8px 0 0; color: var(--muted); font-size: .92rem; min-height: 1.35em; }
+      .feedback-field { display: grid; gap: 5px; margin-top: 16px; }
+      .feedback-field span { font-size: .9rem; font-weight: 700; }
+      .feedback-field textarea {
+        width: 100%; padding: 11px 13px; font: inherit; line-height: 1.45;
+        border: 1px solid rgba(255, 255, 255, .75); border-radius: 16px;
+        background: rgba(250, 250, 247, .68); color: var(--ink);
+        resize: vertical; min-height: 52px;
+      }
+      .feedback-field textarea:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+      #feedbackStatus { margin: 14px 0 0; font-size: .95rem; line-height: 1.5; }
+      #feedbackStatus:empty { display: none; }
+      #feedbackStatus.err { color: var(--danger); font-weight: 650; }
+      #feedbackStatus.ok { color: var(--ok); font-weight: 650; }
     </style>
   </head>
   <body>
@@ -1245,6 +1299,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
               <button id="menuEncarteBtn" type="button" role="menuitem">Importar encarte</button>
               <button id="menuFaqBtn" type="button" role="menuitem">Perguntas Frequentes</button>
+              <button id="menuFeedbackBtn" type="button" role="menuitem">Enviar feedback</button>
               <button id="menuUpdatesBtn" type="button" role="menuitem">Ver atualizações</button>
               <button id="menuCheckUpdateBtn" type="button" role="menuitem">Verificar atualização</button>
               <p class="app-menu-version" id="menuVersion"></p>
@@ -1287,7 +1342,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <button class="ghost-btn" id="habitualBtn" type="button" hidden>Trocar escolha habitual</button>
         <p id="heard" aria-live="polite"></p>
         <div class="install-actions" id="installActions">
-          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.8.apk" rel="noopener">
+          <a class="apk-btn" id="apkBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.9.apk" rel="noopener">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Instalar APK
           </a>
@@ -1536,6 +1591,34 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       </div>
     </div>
 
+    <div class="feedback-overlay" id="feedbackOverlay" hidden>
+      <div class="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+        <button class="pix-close" id="feedbackCloseBtn" type="button" aria-label="Fechar enviar feedback">×</button>
+        <h2 id="feedbackTitle">Enviar feedback</h2>
+        <p class="feedback-text">Conte o que você achou do aplicativo, relate algum bug se encontrou e dê sua nota nas estrelinhas. Ao tocar em <b>Enviar por e-mail</b>, abre o seu aplicativo de e-mail já preenchido para francis.raffo@gmail.com; é só conferir e confirmar o envio lá.</p>
+        <p class="feedback-rating-label" id="feedbackRatingLabel">Sua nota</p>
+        <div class="feedback-stars" id="feedbackStars" role="radiogroup" aria-labelledby="feedbackRatingLabel">
+            <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="1" aria-label="1 estrela"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg></button>
+            <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="2" aria-label="2 estrelas"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg></button>
+            <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="3" aria-label="3 estrelas"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg></button>
+            <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="4" aria-label="4 estrelas"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg></button>
+            <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="5" aria-label="5 estrelas"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg></button>
+        </div>
+        <p id="feedbackRatingText" aria-live="polite">Toque nas estrelinhas para dar sua nota de 1 a 5.</p>
+        <label class="feedback-field"><span>O que você achou do aplicativo?</span>
+          <textarea id="feedbackOpinion" rows="3" placeholder="Ex.: gostei de falar a lista no microfone…"></textarea>
+        </label>
+        <label class="feedback-field"><span>Encontrou algum bug? Conte aqui</span>
+          <textarea id="feedbackBug" rows="2" placeholder="Se não encontrou, pode deixar em branco."></textarea>
+        </label>
+        <p id="feedbackStatus" role="status" aria-live="polite"></p>
+        <div class="choice-actions">
+          <button class="choice-primary" id="feedbackSendBtn" type="button">Enviar por e-mail</button>
+          <button class="choice-secondary" id="feedbackCancelBtn" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
     <div class="updates-overlay" id="updatesOverlay" hidden>
       <div class="updates-dialog" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
         <button class="updates-close" id="updatesCloseBtn" type="button" aria-label="Fechar novidades">×</button>
@@ -1563,7 +1646,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           <h2 id="upgradeTitle">Atualização disponível</h2>
         </div>
         <p class="upgrade-text" id="upgradeText"></p>
-        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.8.apk" rel="noopener">
+        <a id="upgradeNowBtn" href="https://github.com/francisrs/live-checklist-2.0/releases/latest/download/DESPENSA-3.9.apk" rel="noopener">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
           Atualizar agora
         </a>
@@ -5217,6 +5300,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "O microfone fica ligado sem eu usar?",
           a: "Não. O microfone só ativa quando você toca em “Falar” e concede a permissão, e para quando você diz “parar” ou toca de novo. Ninguém acessa o seu microfone pelo aplicativo. O Android mostra um indicador enquanto ele está em uso, e a permissão pode ser revogada a qualquer momento nas configurações do celular. A transcrição da voz usa o serviço de voz do aparelho durante o ditado iniciado por você.",
           keys: "microfone privacidade permissao ligado seguranca" },
+        { q: "Como envio feedback ou relato um bug?",
+          a: "No menu de três pontinhos, ao lado do nome DesPENSA!, toque em “Enviar feedback”. Dê sua nota tocando nas estrelinhas de 1 a 5, conte o que achou do aplicativo e, se encontrou algum bug, descreva o que aconteceu. Depois toque em “Enviar por e-mail”: abre o aplicativo de e-mail do seu aparelho já preenchido para francis.raffo@gmail.com, com a nota, a sua opinião, o bug relatado e a versão do aplicativo. Confira e confirme o envio no seu e-mail. Se o aparelho não tiver um e-mail configurado, configure um antes ou escreva direto para esse endereço.",
+          keys: "feedback opiniao bug erro nota estrela estrelinha avaliar sugestao email enviar" },
         { q: "Preciso de internet para usar?",
           a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet.",
           keys: "internet offline conexao rede wifi dados" }
@@ -5273,6 +5359,138 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         closeAppMenu();
         verifyUpdateManually();
       });
+      // ---- Enviar feedback (menu de três pontinhos) ----
+      // Caminho simples por e-mail: a tela recolhe nota nas
+      // estrelinhas (1 a 5), opinião e bug, e "Enviar por e-mail"
+      // abre o aplicativo de e-mail da pessoa (mailto:) já preenchido
+      // para francis.raffo@gmail.com, com assunto, nota em estrelas e
+      // número, opinião, bug e versão do aplicativo. Nada é enviado
+      // sem a pessoa confirmar no próprio e-mail.
+      var feedbackOverlay = document.getElementById("feedbackOverlay");
+      var feedbackCloseBtn = document.getElementById("feedbackCloseBtn");
+      var feedbackCancelBtn = document.getElementById("feedbackCancelBtn");
+      var feedbackSendBtn = document.getElementById("feedbackSendBtn");
+      var feedbackOpinion = document.getElementById("feedbackOpinion");
+      var feedbackBug = document.getElementById("feedbackBug");
+      var feedbackStatus = document.getElementById("feedbackStatus");
+      var feedbackRatingText = document.getElementById("feedbackRatingText");
+      var feedbackStarBtns = Array.prototype.slice.call(
+        document.querySelectorAll(".feedback-star"));
+      var feedbackRating = 0;
+      var feedbackReturnFocus = null;
+
+      function setFeedbackRating(rating) {
+        feedbackRating = rating;
+        feedbackStarBtns.forEach(function (btn) {
+          var value = parseInt(btn.dataset.rating, 10);
+          btn.classList.toggle("on", value <= rating);
+          btn.setAttribute("aria-checked", value === rating ? "true" : "false");
+        });
+        feedbackRatingText.textContent = rating
+          ? "Você deu " + rating + " de 5 " + (rating === 1 ? "estrela." : "estrelas.")
+          : "Toque nas estrelinhas para dar sua nota de 1 a 5.";
+      }
+      feedbackStarBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setFeedbackRating(parseInt(btn.dataset.rating, 10));
+          feedbackStatus.textContent = "";
+          feedbackStatus.className = "";
+        });
+        btn.addEventListener("keydown", function (ev) {
+          var value = parseInt(btn.dataset.rating, 10);
+          var next = null;
+          if (ev.key === "ArrowRight" || ev.key === "ArrowDown") next = Math.min(5, value + 1);
+          else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") next = Math.max(1, value - 1);
+          if (next == null) return;
+          ev.preventDefault();
+          setFeedbackRating(next);
+          feedbackStarBtns[next - 1].focus();
+        });
+      });
+      function openFeedback(returnFocus) {
+        feedbackReturnFocus = returnFocus || document.activeElement;
+        feedbackStatus.textContent = "";
+        feedbackStatus.className = "";
+        feedbackOverlay.hidden = false;
+        document.body.classList.add("feedback-open");
+        try { feedbackCloseBtn.focus({ preventScroll: true }); }
+        catch (e) { feedbackCloseBtn.focus(); }
+      }
+      function closeFeedback() {
+        if (feedbackOverlay.hidden) return;
+        feedbackOverlay.hidden = true;
+        document.body.classList.remove("feedback-open");
+        if (feedbackReturnFocus && feedbackReturnFocus.focus) feedbackReturnFocus.focus();
+        feedbackReturnFocus = null;
+        maybeShowUpgradePopup();
+        maybeShowUpdatesPopup();
+      }
+      document.getElementById("menuFeedbackBtn").addEventListener("click", function () {
+        closeAppMenu();
+        openFeedback(appMenuBtn);
+      });
+      feedbackCloseBtn.addEventListener("click", closeFeedback);
+      feedbackCancelBtn.addEventListener("click", closeFeedback);
+      feedbackOverlay.addEventListener("click", function (ev) {
+        if (ev.target === feedbackOverlay) closeFeedback();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (feedbackOverlay.hidden) return;
+        if (ev.key === "Escape") { closeFeedback(); return; }
+        if (ev.key !== "Tab") return;
+        var focusables = [feedbackCloseBtn].concat(feedbackStarBtns,
+          [feedbackOpinion, feedbackBug, feedbackSendBtn, feedbackCancelBtn]);
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault(); last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault(); first.focus();
+        }
+      });
+      feedbackSendBtn.addEventListener("click", function () {
+        var opinion = feedbackOpinion.value.trim();
+        var bug = feedbackBug.value.trim();
+        if (!feedbackRating && !opinion && !bug) {
+          feedbackStatus.textContent =
+            "Antes de enviar, toque nas estrelinhas para dar sua nota ou conte um pouquinho o que você achou. Pode ser rapidinho.";
+          feedbackStatus.className = "err";
+          feedbackStarBtns[0].focus();
+          return;
+        }
+        var starsText = "";
+        for (var i = 1; i <= 5; i++) starsText += i <= feedbackRating ? "★" : "☆";
+        var appVersion = (typeof APP_VERSION !== "undefined" && APP_VERSION)
+          ? APP_VERSION : "";
+        var body = [
+          "Olá, Francis!",
+          "",
+          "Feedback sobre o aplicativo DesPENSA!",
+          "",
+          "Nota: " + (feedbackRating
+            ? starsText + " (" + feedbackRating + " de 5 " +
+              (feedbackRating === 1 ? "estrela" : "estrelas") + ")"
+            : "não informada"),
+          "",
+          "O que achei do aplicativo:",
+          opinion || "(não informado)",
+          "",
+          "Bug encontrado:",
+          bug || "(nenhum bug relatado)",
+          "",
+          "Versão do aplicativo: " + (appVersion || "não informada")
+        ].join("\n");
+        feedbackStatus.textContent =
+          "Abrindo o seu aplicativo de e-mail já preenchido. Confira e confirme o envio lá.";
+        feedbackStatus.className = "ok";
+        var mailLink = document.createElement("a");
+        mailLink.href = "mailto:francis.raffo@gmail.com" +
+          "?subject=" + encodeURIComponent("Feedback DesPENSA!") +
+          "&body=" + encodeURIComponent(body);
+        document.body.appendChild(mailLink);
+        mailLink.click();
+        mailLink.remove();
+      });
+
 
       function openFaq(topicIndex, returnFocus) {
         faqReturnFocus = returnFocus || document.activeElement;
@@ -6659,6 +6877,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.30",
+          date: "18/12/2026",
+          title: "DesPENSA! 3.9: envie seu feedback",
+          topics: [
+            { title: "Enviar feedback", text: "no menu de três pontinhos, conte o que achou do aplicativo, relate algum bug e dê sua nota tocando nas estrelinhas de 1 a 5. O envio abre o seu e-mail já preenchido." },
+            { title: "Menu mais leve", text: "os tópicos do menu de três pontinhos agora ficam escritos sem negrito." }
+          ]
+        },
+        {
           version: "2026-12-18.29",
           date: "18/12/2026",
           title: "DesPENSA! 3.8: rolagem mais leve",
@@ -7049,7 +7276,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // atualização" do menu de três pontinhos, consulta a versão mais
       // recente publicada. A fonte primária é o arquivo simples
       // versao.json no GitHub Pages do próprio repositório
-      // ({"versao":"3.8","apk":"https://.../DESPENSA-3.8.apk"}): a API do
+      // ({"versao":"3.9","apk":"https://.../DESPENSA-3.9.apk"}): a API do
       // GitHub pode falhar ou limitar consultas no aparelho, então ela é
       // só a reserva, usada quando o versao.json não responde ou vem
       // inválido. Se a versão publicada for maior que a deste aplicativo,
@@ -7069,7 +7296,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // na release o DESPENSA-<versão>.apk e o Compras-por-Mercado.apk
       // (nome fixo, para as versões antigas acharem a nova) e atualize o
       // versao.json do GitHub Pages com a versão e o endereço do APK.
-      var APP_VERSION = "3.8";
+      var APP_VERSION = "3.9";
       var APP_UPDATE_JSON_URL = "https://francisrs.github.io/live-checklist-2.0/versao.json";
       var APP_UPDATE_API_URL = "https://api.github.com/repos/francisrs/live-checklist-2.0/releases/latest";
       // Reserva do caminho de erro: arquivo de nome fixo da release mais
@@ -7213,7 +7440,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         // nunca ficam escondidas atrás do aviso de atualização.
         if (!updatesOverlay.hidden || !pixOverlay.hidden ||
             !vagueOverlay.hidden || !camOverlay.hidden ||
-            !faqOverlay.hidden || !encarteOverlay.hidden) return;
+            !faqOverlay.hidden || !encarteOverlay.hidden ||
+            !feedbackOverlay.hidden) return;
         showUpgradeDialog("available");
       }
       // Novidades da versão atual, uma vez, na primeira abertura dela:
@@ -7226,7 +7454,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         if (!latestUpdate() || seenUpdateVersion() === updatesSeenToken()) return;
         if (!upgradeOverlay.hidden || !pixOverlay.hidden ||
             !vagueOverlay.hidden || !camOverlay.hidden ||
-            !faqOverlay.hidden || !encarteOverlay.hidden) return;
+            !faqOverlay.hidden || !encarteOverlay.hidden ||
+            !feedbackOverlay.hidden) return;
         openUpdates(false, null);
       }
       function closeUpgradePopup() {

@@ -3,6 +3,11 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 3.9: enviar feedback
+
+- Novo item Enviar feedback no menu, com nota de 1 a 5 estrelas, opinião e relato de bug por e-mail.
+- Tópicos do menu sem negrito.
+
 ## 18/12/2026 - Versão 3.8: rolagem leve
 
 - Rolagem mais leve, mantendo o visual novo.
