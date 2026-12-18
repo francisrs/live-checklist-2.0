@@ -1437,6 +1437,21 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       #accountRecoveryStatus.err { color: var(--danger); font-weight: 650; }
       #accountStatus.ok, #accountProfileStatus.ok,
       #accountRecoveryStatus.ok { color: var(--ok); font-weight: 650; }
+      .account-diagnostic {
+        margin-top: 8px; padding: 10px 12px; border-radius: 14px;
+        background: rgba(250, 250, 247, .55);
+        border: 1px dashed rgba(90, 90, 80, .45);
+        font-size: .78rem; line-height: 1.55; color: var(--muted);
+        white-space: pre-wrap; word-break: break-word;
+        -webkit-user-select: text; user-select: text;
+      }
+      .account-diagnostic:empty { display: none; }
+      .account-diagnostic-copy {
+        background: none; border: 0; padding: 4px 0; color: var(--red);
+        font-weight: 700; font-size: .82rem; text-align: left;
+        min-height: 36px;
+      }
+      .account-diagnostic-copy[hidden] { display: none; }
       .account-link-btn {
         background: none; border: 0; padding: 6px 0; color: var(--red);
         font-weight: 700; text-align: left; min-height: 40px;
@@ -2112,6 +2127,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <ul class="account-limits" id="accountLimits"></ul>
           </div>
           <p id="accountProfileStatus" role="status" aria-live="polite"></p>
+          <p class="account-diagnostic" id="accountDiagnostic"></p>
+          <button class="account-diagnostic-copy" id="accountDiagnosticCopyBtn" type="button" hidden>Copiar diagnóstico</button>
           <div class="choice-actions">
             <button class="choice-primary" id="accountSubscribeBtn" type="button">Assinar Premium</button>
             <button class="choice-secondary" id="accountRefreshBtn" type="button">Atualizar informações do plano</button>
@@ -7149,6 +7166,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Paguei o boleto e o Premium não liberou. E agora?",
           a: "Boleto só libera depois que o pagamento compensa no Mercado Pago, o que pode levar dias úteis depois que você paga no banco. Enquanto isso, o plano continua base, e isso é normal. Quando compensar, o servidor é avisado e libera sozinho, até o fim do mês da liberação. Ao voltar ao aplicativo, abra “Minha conta” para conferir o plano; se já passaram vários dias úteis da compensação e nada mudou, envie um feedback pelo menu contando a data do pagamento.",
           keys: "boleto compensacao aguardando nao liberou demora dias uteis premium pagamento" },
+        { q: "Paguei por Open Finance e o Premium não liberou. E agora?",
+          a: "Pagar por Open Finance com um banco ou e-mail diferente do da sua conta pode não contabilizar para o plano, e o Premium pode não liberar. O certo é pagar pelo Pix direto da tela de assinatura: toque em “Assinar Premium”, escolha Pix e pague o código gerado naquela tela, sem trocar de banco pelo Open Finance. Se você já pagou por Open Finance e o plano continua base, abra “Minha conta”, toque em “Atualizar informações do plano” e, se não liberar, envie um feedback pelo menu contando a data e o valor do pagamento.",
+          keys: "open finance banco email diferente nao liberou nao contabiliza pix direto assinatura premium pagamento" },
         { q: "Por que aparece um convite para o Premium?",
           a: "Uma vez por semana, no máximo, quem ainda não é Premium pode ver um cartão discreto convidando a conhecer o Premium. Toque em “Agora não” para dispensar: ele só volta depois de 7 dias. Toque em “Ver o Premium” para abrir as vantagens e a assinatura. O convite nunca interrompe o ditado por voz, um pagamento, um aviso de atualização nem as Novidades, e não usa notificação do Android. Quem já é Premium não recebe o convite.",
           keys: "convite premium aviso semana semanal agora nao dispensar propaganda anuncio" },
@@ -10711,6 +10731,37 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           return null;
         }).catch(function () { return session; });
       }
+      function accountRenderDiagnostic(plan) {
+        var el = document.getElementById("accountDiagnostic");
+        var copyBtn = document.getElementById("accountDiagnosticCopyBtn");
+        if (!el) return;
+        var d = plan && plan.diagnostico;
+        if (!d || typeof d !== "object") {
+          el.textContent = "";
+          if (copyBtn) copyBtn.hidden = true;
+          return;
+        }
+        function simNao(v) { return v ? "sim" : "não"; }
+        function numero(v) {
+          return (typeof v === "number" && isFinite(v)) ? String(v) : "-";
+        }
+        var linhas = [
+          "Diagnóstico da última conferência do plano:",
+          "Buscou pagamentos no Mercado Pago: " + simNao(d.buscou),
+          "Achados na busca da conta: " + numero(d.achados_busca_conta),
+          "Achados na busca geral: " + numero(d.achados_busca_geral),
+          "Pagamentos aprovados da conta: " + numero(d.aprovados_da_conta),
+          "Liberou o Premium: " + simNao(d.liberou)
+        ];
+        if (Array.isArray(d.motivos_recusa) && d.motivos_recusa.length) {
+          linhas.push("Motivos de recusa: " + d.motivos_recusa.join(", "));
+        }
+        if (d.erro) {
+          linhas.push("Erro: " + String(d.erro).slice(0, 300));
+        }
+        el.textContent = linhas.join("\n");
+        if (copyBtn) copyBtn.hidden = false;
+      }
       function accountRenderProfile(plan, note) {
         var session = accountSession();
         var hello = document.getElementById("accountHello");
@@ -10727,8 +10778,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           nameEl.textContent = "Conferindo…";
           detailEl.textContent = note ||
             "Buscando seu plano no servidor.";
+          accountRenderDiagnostic(null);
           return;
         }
+        accountRenderDiagnostic(plan);
         nameEl.textContent = accountPlanLabel(plan.plano);
         var detail = "";
         if (plan.plano !== "base" && plan.plano_ate) {
@@ -11000,6 +11053,27 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               "Sem internet para enviar o e-mail agora. Tente de novo " +
               "quando a conexão voltar.", "err");
           });
+        });
+      document.getElementById("accountDiagnosticCopyBtn")
+        .addEventListener("click", function () {
+          var el = document.getElementById("accountDiagnostic");
+          var texto = el ? el.textContent : "";
+          if (!texto) return;
+          function copiado() {
+            accountSetStatus("accountProfileStatus",
+              "Diagnóstico copiado.", "ok");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(copiado)
+              .catch(function () {});
+          } else {
+            var area = document.createElement("textarea");
+            area.value = texto;
+            document.body.appendChild(area);
+            area.select();
+            try { document.execCommand("copy"); copiado(); } catch (e) {}
+            document.body.removeChild(area);
+          }
         });
       document.getElementById("accountRefreshBtn")
         .addEventListener("click", function () {
