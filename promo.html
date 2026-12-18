@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DesPENSA! — Economize no supermercado em segundos</title>
+<meta name="description" content="Compare encartes por foto ou PDF, some por voz no corredor e saiba onde cada produto está mais barato. Base grátis; Premium com WhatsApp, teto de gastos e mais leitura de encarte." />
+<link rel="canonical" href="https://usedespensa.vercel.app/promo.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="DesPENSA!" />
+<meta property="og:title" content="DesPENSA! — Economize no supermercado em segundos" />
+<meta property="og:description" content="Compare encartes por foto ou PDF, some por voz no corredor e saiba onde cada produto está mais barato." />
+<meta property="og:url" content="https://usedespensa.vercel.app/promo.html" />
+<meta property="og:image" content="https://usedespensa.vercel.app/icon-512.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="DesPENSA! — Economize no supermercado em segundos" />
+<meta name="twitter:description" content="Compare encartes por foto ou PDF, some por voz no corredor e saiba onde cada produto está mais barato." />
+<meta name="twitter:image" content="https://usedespensa.vercel.app/icon-512.png" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light;
+    --ink:#26301F; --muted:#5C6650; --line:rgba(38,48,31,.14);
+    --emerald:#10B981; --emerald-dark:#047857; --gold:#F59E0B; --gold-dark:#B45309;
+    --tomato:#CD4D29; --card:rgba(255,255,255,.82);
+    --shadow:0 2px 6px rgba(58,42,33,.06),0 18px 44px rgba(58,42,33,.10);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background-color:#F6F3E4;
+    /* Estampa sutil de tomatinhos e ramos em linha (SVG leve embutido) */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%232E6B34' stroke-opacity='.16' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 10 C52 52 84 96 104 150'/%3E%3Cpath d='M150 196 C178 160 204 122 222 78'/%3E%3C/g%3E%3Cg fill='%232E6B34' fill-opacity='.13'%3E%3Cpath d='M0 0 Q26 -10 50 0 Q26 12 0 0Z' transform='translate(38 42) rotate(38)'/%3E%3Cpath d='M0 0 Q26 -10 50 0 Q26 12 0 0Z' transform='translate(56 74) rotate(148) scale(.9)'/%3E%3Cpath d='M0 0 Q26 -10 50 0 Q26 12 0 0Z' transform='translate(76 108) rotate(44) scale(.85)'/%3E%3Cpath d='M0 0 Q26 -10 50 0 Q26 12 0 0Z' transform='translate(196 128) rotate(-140) scale(.9)'/%3E%3Cpath d='M0 0 Q26 -10 50 0 Q26 12 0 0Z' transform='translate(178 162) rotate(-38) scale(.8)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23CD4D29' stroke-opacity='.22' stroke-width='2'%3E%3Ccircle cx='110' cy='162' r='11'/%3E%3Ccircle cx='128' cy='146' r='8'/%3E%3Ccircle cx='222' cy='66' r='9'/%3E%3Ccircle cx='206' cy='50' r='6.5'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+  /* Cartões translúcidos flutuantes: sobem e acendem a borda no
+     hover/toque, sem travar a rolagem (transform/opacity apenas). */
+  .card{
+    background:var(--card);
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    border:1.5px solid rgba(255,255,255,.9); border-radius:26px;
+    box-shadow:var(--shadow); padding:24px 22px;
+    transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+    will-change:transform;
+  }
+  .card:hover,.card:focus-within,.card:active{
+    transform:translateY(-6px);
+    border-color:var(--emerald);
+    box-shadow:0 4px 10px rgba(16,185,129,.14),0 26px 54px rgba(58,42,33,.14);
+  }
+  .card.gold:hover,.card.gold:focus-within,.card.gold:active{
+    border-color:var(--gold);
+    box-shadow:0 4px 10px rgba(245,158,11,.18),0 26px 54px rgba(58,42,33,.14);
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .card{transition:none}
+    .card:hover,.card:focus-within,.card:active{transform:none}
+  }
+  header.top{
+    position:sticky; top:10px; z-index:10; margin-top:12px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    padding:12px 18px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.35rem;letter-spacing:.02em}
+  .brand img{width:42px;height:42px}
+  nav.main{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+  nav.main a{color:var(--ink);text-decoration:none;font-weight:700;padding:9px 13px;border-radius:999px}
+  nav.main a:hover{background:rgba(16,185,129,.14)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:52px;padding:12px 26px;border-radius:999px;border:0;cursor:pointer;
+    font:inherit;font-weight:800;font-size:1.02rem;text-decoration:none;text-align:center;
+    transition:transform .2s ease,box-shadow .2s ease;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn.emerald{background:var(--emerald);color:#fff;box-shadow:0 10px 24px rgba(16,185,129,.35)}
+  .btn.dark{background:#234426;color:#FEF9EC}
+  .btn.ghost{background:rgba(255,255,255,.7);color:var(--ink);border:2px solid var(--emerald-dark)}
+  .btn.gold-btn{background:var(--gold);color:#3A2A05}
+  .btn[disabled]{opacity:.55;cursor:not-allowed;box-shadow:none}
+  .btn[disabled]:hover{transform:none}
+  .btn.small{min-height:46px;padding:9px 20px}
+  section{margin-top:26px;scroll-margin-top:96px}
+  .hero{text-align:center;padding:48px 26px 40px}
+  .hero img.logo{width:96px;height:96px}
+  .hero h1{margin:10px auto 10px;font-size:clamp(2rem,6vw,3.4rem);line-height:1.12;max-width:760px}
+  .hero h1 .hl{color:var(--emerald-dark)}
+  .hero p.sub{margin:0 auto;max-width:680px;color:var(--muted);font-size:1.13rem}
+  .hero .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .hero .note{margin:14px 0 0;color:var(--muted);font-size:.93rem}
+  h2.sec{font-size:clamp(1.5rem,4vw,2.1rem);margin:0 0 6px;text-align:center}
+  p.sec-sub{text-align:center;color:var(--muted);margin:0 auto 20px;max-width:640px}
+  .features{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+  .feature h3{margin:0 0 6px;font-size:1.12rem}
+  .feature p{margin:0;color:var(--muted)}
+  .feature .ico{
+    width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+    background:rgba(16,185,129,.16);color:var(--emerald-dark);margin-bottom:12px;
+  }
+  .plans{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:stretch}
+  .plan{display:flex;flex-direction:column}
+  .plan.premium{border:2px solid var(--emerald)}
+  .plan.super{border:2px solid var(--gold);grid-column:1/-1}
+  .badge{display:inline-block;padding:3px 13px;border-radius:999px;font-weight:800;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase}
+  .badge.emerald{background:var(--emerald);color:#fff}
+  .badge.gold{background:var(--gold);color:#3A2A05}
+  .badge.plain{background:rgba(38,48,31,.1);color:var(--ink)}
+  .plan h3{margin:10px 0 2px;font-size:1.55rem}
+  .price{margin:4px 0 0;font-size:1.05rem;color:var(--muted)}
+  .price strong{font-size:1.7rem;color:var(--ink)}
+  .plan ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+  .plan li{padding-left:28px;position:relative;line-height:1.45}
+  .plan li::before{content:"✓";position:absolute;left:0;top:0;font-weight:800;color:var(--emerald-dark)}
+  .plan.super li::before{color:var(--gold-dark)}
+  .plan li b{display:block}
+  .plan li span{color:var(--muted);font-size:.95rem}
+  .plan .btn{margin-top:auto;padding-top:12px}
+  .plan .spacer{height:20px}
+  .plan .fine{color:var(--muted);font-size:.92rem;margin:12px 0 0;text-align:center}
+  .super-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));margin-top:6px}
+  footer{text-align:center;color:var(--muted);margin-top:34px;font-size:.94rem}
+  footer a{color:var(--emerald-dark);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top card" id="inicio">
+    <a class="brand" href="https://usedespensa.vercel.app/promo.html">
+      <img src="https://usedespensa.vercel.app/icon-512.png" alt="" width="42" height="42" />
+      DesPENSA!
+    </a>
+    <nav class="main" aria-label="Navegação principal">
+      <a href="#inicio">Início</a>
+      <a href="#funcionalidades">Funcionalidades</a>
+      <a href="#planos">Planos</a>
+    </nav>
+    <a class="btn emerald small" href="https://usedespensa.vercel.app/?entrar=1">Entrar</a>
+  </header>
+
+  <section class="hero card" aria-label="Apresentação">
+    <img class="logo" src="https://usedespensa.vercel.app/icon-512.png" alt="Logo da DesPENSA!" width="96" height="96" />
+    <h1>Economize no supermercado <span class="hl">em segundos</span></h1>
+    <p class="sub">Compare encartes por foto ou PDF, some por voz no corredor e saiba onde cada produto está mais barato</p>
+    <div class="actions">
+      <a class="btn emerald" href="https://usedespensa.vercel.app">Usar na Web</a>
+      <a class="btn dark" href="https://github.com/francisrs/live-checklist-2.0/releases/download/v5.6/DESPENSA-5.6.apk">Baixar App Android (APK)</a>
+    </div>
+    <p class="note">Grátis para começar, sem conta. Lista separada por mercado, com subtotal de cada um e total geral.</p>
+  </section>
+
+  <section id="funcionalidades" aria-label="Funcionalidades">
+    <h2 class="sec">Funcionalidades</h2>
+    <p class="sec-sub">Do encarte ao corredor: monte a lista do seu jeito e veja na hora onde sai mais barato.</p>
+    <div class="features">
+      <article class="card feature">
+        <div class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+        <h3>Encarte por foto ou PDF</h3>
+        <p>Envie o PDF, a foto ou o print do encarte e os produtos com preço entram na lista do mercado, prontos para conferir.</p>
+      </article>
+      <article class="card feature">
+        <div class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        <h3>Some por voz no corredor</h3>
+        <p>Fale “arroz 5 quilos a 6 reais” e o item entra com quantidade, unidade e preço, sem tirar a mão do carrinho.</p>
+      </article>
+      <article class="card feature">
+        <div class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14"/><path d="m5 7-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/><path d="m19 7-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/></svg></div>
+        <h3>Comparar mercados</h3>
+        <p>Os mesmos produtos em mercados diferentes são cruzados e o selo verde marca onde cada um está mais barato.</p>
+      </article>
+      <article class="card feature">
+        <div class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div>
+        <h3>Foto do produto com preço</h3>
+        <p>Fotografe o produto junto da etiqueta e nome, quantidade, unidade e preço vêm preenchidos para conferir.</p>
+      </article>
+      <article class="card feature">
+        <div class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v6h6M9 14h6M9 18h6"/></svg></div>
+        <h3>Histórico e PDF</h3>
+        <p>Cada compra fica no histórico com variação de preços, e a lista exporta em PDF separado por mercado.</p>
+      </article>
+      <article class="card feature">
+        <div class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-4.4-7.6L21 3l-1.2 4.2A8.96 8.96 0 0 1 21 12Z"/><path d="M8.5 10.5c.5 2.5 2.5 4.5 5 5l1.5-1.5 3 1.5c-.5 1.5-2 2.5-4 2.5-4 0-8-4-8-8 0-2 1-3.5 2.5-4L10 9l-1.5 1.5Z"/></svg></div>
+        <h3>WhatsApp e teto de gastos</h3>
+        <p>No Premium, envie a lista formatada no WhatsApp e acompanhe o orçamento com barra de alerta junto ao total.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="planos" aria-label="Planos">
+    <h2 class="sec">Planos</h2>
+    <p class="sec-sub">Mesmo aplicativo e mesma versão para todo mundo: o que muda é o plano da sua conta.</p>
+    <div class="plans">
+
+      <article class="card plan">
+        <span class="badge plain">Base</span>
+        <h3>Base Grátis</h3>
+        <p class="price"><strong>R$ 0</strong> / sempre</p>
+        <ul>
+          <li><b>Lista por mercado sem limite</b><span>Itens, mercados, subtotais, total geral e comparação de preços, sem conta.</span></li>
+          <li><b>Voz e fotos</b><span>Some falando no corredor ou fotografando o produto com a etiqueta de preço.</span></li>
+          <li><b>Encarte 1 vez por dia</b><span>Até 5 itens por dia no total, venham de PDF, imagem ou print.</span></li>
+          <li><b>Exportar PDF por R$ 1,00</b><span>Lista em PDF separada por mercado, pago por Pix a cada exportação.</span></li>
+        </ul>
+        <div class="spacer"></div>
+        <a class="btn ghost" href="https://usedespensa.vercel.app">Começar Grátis</a>
+      </article>
+
+      <article class="card plan premium">
+        <span class="badge emerald">Mais Popular</span>
+        <h3>Premium</h3>
+        <p class="price"><strong>Pix R$ 9,99</strong><br />boleto ou cartão 1x <strong>R$ 12,99</strong></p>
+        <ul>
+          <li><b>Leitura de encarte ampliada</b><span>3 PDFs + 3 imagens + 3 prints por dia, 300 páginas por mês, sem o teto de 5 itens.</span></li>
+          <li><b>Exportar PDF incluído</b><span>Sem o custo de R$ 1,00 por PDF do plano base.</span></li>
+          <li><b>Compartilhar lista no WhatsApp</b><span>Lista formatada por mercado, com quantidades, preços, subtotais e total.</span></li>
+          <li><b>Teto de gastos com alerta visual</b><span>Orçamento máximo com barra verde, amarela e vermelha junto ao total geral.</span></li>
+          <li><b>Relatório de compras no menu</b><span>Total por mês, por mercado e variação de preços; o gráfico é só do Super Premium.</span></li>
+          <li><b>Tudo do plano Base</b><span>Lista por mercado, voz, fotos, comparação e histórico completos.</span></li>
+          <li><b>Liberação automática pelo Mercado Pago</b><span>Pagou e aprovou, o Premium libera sozinho, sem enviar comprovante.</span></li>
+        </ul>
+        <div class="spacer"></div>
+        <a class="btn emerald" href="https://usedespensa.vercel.app/?plano=premium">Assinar Premium</a>
+        <p class="fine">Válido até o fim do mês da liberação, sem renovação automática.</p>
+      </article>
+
+      <article class="card plan super gold">
+        <span class="badge gold">Super Premium</span>
+        <h3>Super Premium</h3>
+        <p class="price"><strong>Em breve</strong></p>
+        <div class="super-grid">
+          <ul>
+            <li><b>Modo Corredor com voz contínua</b><span>Fale a compra inteira andando pelo mercado, sem tocar na tela.</span></li>
+            <li><b>Organização por corredores</b><span>A lista ordenada pelo caminho do mercado, corredor a corredor.</span></li>
+            <li><b>Histórico “Tá barato mesmo?”</b><span>Veja se o preço de hoje está bom comparado ao que você já pagou.</span></li>
+          </ul>
+          <ul>
+            <li><b>Controle de estoque</b><span>Saiba o que ainda tem em casa antes de montar a próxima lista.</span></li>
+            <li><b>Relatório com gráfico</b><span>A evolução dos seus gastos e preços em gráfico, mês a mês.</span></li>
+          </ul>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn gold-btn" type="button" disabled>Super Premium em breve</button>
+      </article>
+
+    </div>
+  </section>
+
+  <footer>
+    <p>DesPENSA! · Criado por Francis Helbig · 2026<br />
+    <a href="https://usedespensa.vercel.app">Usar na Web</a> ·
+    <a href="https://usedespensa.vercel.app/premium.html">Detalhes dos planos</a> ·
+    <a href="https://github.com/francisrs/live-checklist-2.0/releases/download/v5.6/DESPENSA-5.6.apk">Baixar App Android (APK)</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

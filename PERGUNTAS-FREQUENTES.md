@@ -73,3 +73,18 @@ Não. O microfone só ativa quando você toca em falar e concede a permissão. O
 
 ## Preciso de internet para usar?
 A lista, os mercados, o histórico e o PDF funcionam sem internet no aplicativo instalado. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet.
+
+## Como compartilho a lista no WhatsApp?
+No Premium, toque em "Compartilhar no WhatsApp" no final da página: a lista sai formatada por mercado, com quantidades, preços unitários, subtotais e total geral. No celular abre o compartilhamento ou o WhatsApp; no computador abre o WhatsApp Web. Também dá para tocar em "Copiar lista" e colar onde quiser. No plano base o botão mostra o convite para o Premium.
+
+## Como funciona o teto de gastos?
+No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em "Salvar teto". A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo neste aparelho e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.
+
+## O que é o Super Premium?
+É o próximo plano, ainda em breve e sem preço definido: Modo Corredor com voz contínua, organização por corredores, histórico "Tá barato mesmo?", controle de estoque e relatório com gráfico. Quando abrir, ele aparece nos planos; por enquanto o botão fica desabilitado na página de apresentação.
+
+## Onde vejo a página de apresentação da DesPENSA!?
+Na página usedespensa.vercel.app/promo.html: ela mostra as funcionalidades, os planos Base, Premium e Super Premium (em breve), o botão para usar na web e o download do aplicativo Android. Os links "Entrar" e "Assinar Premium" de lá abrem o aplicativo já na tela certa.
+
+## Limpar as listas ou o histórico apaga minha conta?
+Não. Limpar as listas guarda a compra no histórico e mantém login, mercados, plano e teto de gastos. O botão "Limpar histórico", dentro do Histórico de compras, apaga só o histórico, com confirmação em dois toques, mantendo login, mercados, plano e as listas atuais.

@@ -1,3 +1,13 @@
+## 5.6 (18/12/2026)
+- Nova landing page promo.html (clara, estampa de tomatinhos/ramos, cartões translúcidos flutuantes): hero, funcionalidades, Base Grátis, Premium (Mais Popular) com todas as funcionalidades, Super Premium dourado em largura total "Em breve" com botão desabilitado, Open Graph com icon-512.png; links em usedespensa.vercel.app (Entrar ?entrar=1, Assinar ?plano=premium, APK v5.6).
+- App: ?plano=premium abre conta/assinatura com Premium selecionado (deslogado cria conta/entra e cai no pagamento), ?entrar=1 abre login/criação, ?assinar=1 mantido. Sem confirm/alert nativos (modais próprios).
+- Premium: compartilhar lista no WhatsApp (formatada por mercado, quantidades, preços unitários, subtotais e total; navigator.share/api.whatsapp.com no celular/APK, web.whatsapp.com no PC, botão Copiar lista; base vê convite Premium).
+- Premium: teto de gastos com orçamento máximo e barra junto ao Total geral (verde até 75%, amarelo 76-99%, vermelho 100%+), salvo localmente e mantido ao limpar lista; base vê convite.
+- Modal de planos com cartão Super Premium "Em breve" embaixo (menu Preços e vantagens do Premium); premium.html atualizada com WhatsApp, teto, Super e OG.
+- Acesso de Desenvolvedor ativa Premium para testes (WhatsApp, teto e PDF liberados).
+- Limpar listas/histórico sem apagar login, mercados nem plano; histórico ganhou botão próprio com confirmação em dois toques.
+- Novidades 5.6 só marcadas como vistas após o Entendi; FAQ/busca com WhatsApp, teto, Super em breve e landing; versao.json 5.6 e cache despensa-v5.6.
+
 ## 5.5 (18/12/2026)
 - Base: leitura de encarte limitada a 5 itens por dia no total (PDF, imagem ou print), com aviso de quantos ficaram de fora e convite ao Premium; Premium sem esse teto; foto de produto pela câmera fora da conta.
 - Notificação na barra de notificações do celular, com som, quando o plano atualizar ao confirmar pagamento e quando houver atualização do aplicativo (Android).

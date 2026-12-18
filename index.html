@@ -1677,6 +1677,45 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       }
       .share-tip h3 { margin: 0 0 6px; font-size: 1rem; line-height: 1.35; }
       .encarte-way .share-tip p { margin: 0; color: var(--ink); font-size: .95rem; }
+
+      /* 5.6: teto de gastos, WhatsApp e Super Premium em breve */
+      .budget { flex: 1 1 100%; margin-top: 6px; }
+      .budget[hidden], .budget-premium[hidden], .budget-base[hidden] { display: none; }
+      .budget-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .budget-label { font-weight: 800; }
+      .budget input { width: 130px; padding: 9px 12px; border-radius: 999px;
+        border: 1.5px solid var(--line); font: inherit; background: rgba(250,250,247,.85); color: var(--ink); }
+      .budget-bar { height: 14px; border-radius: 999px; margin-top: 10px;
+        background: rgba(0,0,0,.12); overflow: hidden; }
+      .budget-bar-fill { height: 100%; width: 0; border-radius: 999px;
+        background: #10B981; transition: width .3s ease, background .3s ease; }
+      .budget-bar-fill.warn { background: #F59E0B; }
+      .budget-bar-fill.over { background: #DC2626; }
+      .budget-text { margin: 8px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+      .budget-text:empty { display: none; }
+      .whatsapp-btn { background: #128C4B; color: #fff; border: 0; border-radius: 999px;
+        padding: 9px 20px; font-weight: 700; min-height: 42px;
+        display: inline-flex; align-items: center; gap: 8px; }
+      .whatsapp-btn:active { transform: scale(.98); }
+      .super-card { border: 2px solid #F59E0B !important;
+        background: color-mix(in srgb, #F59E0B 14%, rgba(250,250,247,.8)) !important; }
+      .super-badge { display: inline-block; padding: 2px 10px; border-radius: 999px;
+        background: #F59E0B; color: #3A2A05; font-weight: 800; font-size: .8rem; }
+      .gate-overlay, .whats-overlay { position: fixed; inset: 0; z-index: 59;
+        background: rgba(34,40,26,.55); display: flex; align-items: center;
+        justify-content: center; padding: 16px; }
+      .gate-overlay[hidden], .whats-overlay[hidden] { display: none; }
+      .gate-card, .whats-card { width: min(100%, 520px); max-height: 90dvh; overflow: auto;
+        padding: 22px; border-radius: 24px; background: rgba(250,250,247,.97);
+        color: var(--ink); border: 1.5px solid #10B981; box-shadow: var(--shadow); }
+      .gate-card h2, .whats-card h2 { margin: 0 32px 8px 0; font-size: 1.25rem; }
+      .gate-card p, .whats-card p { line-height: 1.55; }
+      .whats-preview { width: 100%; min-height: 180px; border-radius: 16px;
+        border: 1.5px solid var(--line); padding: 12px; font: inherit;
+        background: #fff; color: var(--ink); resize: vertical; }
+      #whatsStatus:empty { display: none; }
+      #whatsStatus.ok { color: var(--ok); font-weight: 650; }
+      #clearHistoryBtn.armed { border-color: var(--danger); color: var(--danger); font-weight: 800; }
     </style>
   </head>
   <body>
@@ -1716,8 +1755,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia</li>
                     <li>300 páginas de leitura por mês</li>
                     <li>Exportar PDF incluído, sem custo adicional</li>
+                    <li>Compartilhar a lista no WhatsApp</li>
+                    <li>Teto de gastos com alerta visual</li>
                     <li>Relatório simples incluído; gráfico é do Super Premium, <em>em breve</em></li>
                   </ul>
+                </div>
+                <div class="menu-price-card super-card">
+                  <span class="super-badge">Em breve</span>
+                  <h3>Super Premium</h3>
+                  <p>Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico.</p>
                 </div>
                 <button class="choice-primary" id="menuSubscribeBtn" type="button">Assinar Premium</button>
                 <button class="choice-secondary" id="menuPremiumDetailsBtn" type="button">Ver detalhes completos</button>
@@ -1785,6 +1831,24 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         <span class="label">Total geral</span>
         <span class="value" id="grandTotal">R$ 0,00</span>
         <span class="count" id="grandCount"></span>
+        <div class="budget" id="budgetBox">
+          <div class="budget-premium" id="budgetPremium" hidden>
+            <div class="budget-row">
+              <span class="budget-label">Teto de gastos</span>
+              <label class="sr-only" for="budgetInput">Orçamento máximo em reais</label>
+              <input id="budgetInput" type="text" inputmode="decimal" placeholder="Ex.: 500,00" />
+              <button class="ghost-btn" id="budgetSaveBtn" type="button">Salvar teto</button>
+              <button class="ghost-btn" id="budgetClearBtn" type="button">Remover</button>
+            </div>
+            <div class="budget-bar" role="progressbar" aria-label="Uso do teto de gastos" aria-valuemin="0" aria-valuemax="100" id="budgetBar">
+              <div class="budget-bar-fill" id="budgetBarFill"></div>
+            </div>
+            <p class="budget-text" id="budgetText" aria-live="polite"></p>
+          </div>
+          <div class="budget-base" id="budgetBase">
+            <button class="ghost-btn" id="budgetGateBtn" type="button">Teto de gastos · Premium</button>
+          </div>
+        </div>
       </section>
 
       <div class="compare-actions">
@@ -1879,6 +1943,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
             Exportar PDF
           </button>
+          <button class="whatsapp-btn" id="whatsBtn" type="button">Compartilhar no WhatsApp</button>
           <button class="ghost-btn" id="clearBtn" type="button">Limpar todas as listas</button>
         </span>
       </footer>
@@ -1896,6 +1961,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       <section class="history-panel" id="historyPanel" hidden aria-label="Histórico de compras">
         <h2>Histórico de compras</h2>
         <p class="history-intro">Compras exportadas ou limpas ficam guardadas aqui. Toque numa compra para ver os itens.</p>
+        <p><button class="ghost-btn" id="clearHistoryBtn" type="button">Limpar histórico</button></p>
         <p id="historyStatus" role="status" aria-live="polite"></p>
         <div id="historyList"></div>
       </section>
@@ -2096,8 +2162,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <li>Leitura de encarte: <strong>3 PDFs, 3 imagens e 3 prints por dia</strong>, sem o teto de 5 itens por dia do base.</li>
             <li><strong>300 páginas</strong> de leitura por mês (base: 45). Encarte já lido antes não conta.</li>
             <li>Exportar PDF <strong>incluído</strong>, sem custo adicional (base: R$ 1,00 por PDF).</li>
+            <li>Compartilhar a lista no <strong>WhatsApp</strong>, formatada por mercado.</li>
+            <li><strong>Teto de gastos</strong> com barra de alerta junto ao total geral.</li>
             <li>Relatório simples incluído; o relatório com gráfico é do Super Premium, <em>em breve</em>.</li>
           </ul>
+          <div class="menu-price-card super-card" style="margin-top:12px">
+            <span class="super-badge">Em breve</span>
+            <h3>Super Premium</h3>
+            <p>Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico.</p>
+          </div>
           <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês, sem renovação automática.</p>
           <div class="premium-actions">
             <button class="choice-primary" id="premiumBenefitsSubscribeBtn" type="button">Assinar Premium</button>
@@ -2191,6 +2264,36 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               <button class="choice-primary" id="accountRecoverySubmitBtn" type="submit">Salvar senha nova</button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="gate-overlay" id="premiumGateOverlay" hidden>
+      <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="premiumGateTitle">
+        <button class="pix-close" id="premiumGateCloseBtn" type="button" aria-label="Fechar convite Premium">×</button>
+        <h2 id="premiumGateTitle">Recurso Premium</h2>
+        <p id="premiumGateText"></p>
+        <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês da liberação, sem renovação automática.</p>
+        <div class="choice-actions">
+          <button class="choice-primary" id="premiumGateSubscribeBtn" type="button">Assinar Premium</button>
+          <button class="choice-secondary" id="premiumGateLaterBtn" type="button">Agora não</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="whats-overlay" id="whatsOverlay" hidden>
+      <div class="whats-card" role="dialog" aria-modal="true" aria-labelledby="whatsTitle">
+        <button class="pix-close" id="whatsCloseBtn" type="button" aria-label="Fechar compartilhar no WhatsApp">×</button>
+        <h2 id="whatsTitle">Compartilhar lista no WhatsApp</h2>
+        <p>Confira a lista formatada e envie, ou copie para colar onde quiser.</p>
+        <label class="sr-only" for="whatsPreview">Texto da lista para compartilhar</label>
+        <textarea class="whats-preview" id="whatsPreview" readonly></textarea>
+        <p id="whatsStatus" role="status" aria-live="polite"></p>
+        <div class="choice-actions">
+          <button class="choice-primary" id="whatsSendBtn" type="button">Enviar no WhatsApp</button>
+          <button class="choice-secondary" id="whatsCopyBtn" type="button">Copiar lista</button>
+          <button class="choice-secondary" id="whatsCancelBtn" type="button">Fechar</button>
         </div>
       </div>
     </div>
@@ -3388,6 +3491,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         });
 
         grandTotalEl.textContent = money.format(grand);
+        if (typeof updateBudgetBar === "function") updateBudgetBar(grand);
         grandCountEl.textContent =
           (items.length
             ? items.length + (items.length === 1 ? " item nas listas" : " itens nas listas")
@@ -5597,6 +5701,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var ENCARTE_DAILY_KEY = "despensa-encarte-itens-dia-v1";
       function encarteIsPremiumCached() {
         try {
+          if (localStorage.getItem("despensa-dev-premium-v1") === "1") return true;
+        } catch (e) {}
+        try {
           var plan = JSON.parse(
             localStorage.getItem("despensa-conta-plano-v1") || "null");
           return !!(plan && (plan.plano === "premium" ||
@@ -7255,6 +7362,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         { q: "Por que aparece um convite para o Premium?",
           a: "Uma vez por semana, no máximo, quem ainda não é Premium pode ver um cartão discreto convidando a conhecer o Premium. Toque em “Agora não” para dispensar: ele só volta depois de 7 dias. Toque em “Ver o Premium” para abrir as vantagens e a assinatura. O convite nunca interrompe o ditado por voz, um pagamento, um aviso de atualização nem as Novidades, e não usa notificação do Android. Quem já é Premium não recebe o convite.",
           keys: "convite premium aviso semana semanal agora nao dispensar propaganda anuncio" },
+        { q: "Como compartilho a lista no WhatsApp?",
+          a: "No Premium, toque em “Compartilhar no WhatsApp” no final da página: a lista sai formatada por mercado, com quantidades, preços unitários, subtotais e total geral. No celular abre o compartilhamento ou o WhatsApp; no computador abre o WhatsApp Web. Também dá para tocar em “Copiar lista” e colar onde quiser. No plano base o botão mostra o convite para o Premium.",
+          keys: "whatsapp compartilhar lista enviar familia premium copiar" },
+        { q: "Como funciona o teto de gastos?",
+          a: "No Premium, junto ao Total geral, defina o orçamento máximo da compra e toque em “Salvar teto”. A barra fica verde até 75% do teto, amarela de 76% a 99% e vermelha a partir de 100%, com o valor que falta ou que passou. O teto fica salvo neste aparelho e não apaga ao limpar as listas. No plano base aparece o convite para o Premium.",
+          keys: "teto gastos orcamento maximo limite barra alerta premium verde amarelo vermelho" },
+        { q: "O que é o Super Premium?",
+          a: "É o próximo plano, ainda em breve e sem preço definido: Modo Corredor com voz contínua, organização por corredores, histórico “Tá barato mesmo?”, controle de estoque e relatório com gráfico. Quando abrir, ele aparece nos planos; por enquanto o botão fica desabilitado na página de apresentação.",
+          keys: "super premium em breve modo corredor estoque grafico ta barato mesmo" },
+        { q: "Onde vejo a página de apresentação da DesPENSA!?",
+          a: "Na página usedespensa.vercel.app/promo.html: ela mostra as funcionalidades, os planos Base, Premium e Super Premium (em breve), o botão para usar na web e o download do aplicativo Android. Os links “Entrar” e “Assinar Premium” de lá abrem o aplicativo já na tela certa.",
+          keys: "landing pagina apresentacao promo planos baixar apk android web" },
         { q: "Preciso de internet para usar?",
           a: "A lista, os mercados, o histórico e o PDF funcionam sem internet. A voz depende do serviço de reconhecimento do aparelho, que em geral usa internet para transcrever. A primeira leitura de foto baixa o leitor de texto uma vez. A verificação de atualização também usa internet, e entrar na conta, criar conta e conferir o plano precisam de internet; depois de entrar, a lista continua funcionando sem conexão.",
           keys: "internet offline conexao rede wifi dados" }
@@ -7761,6 +7880,264 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         faqSearch.focus();
       });
 
+      // ---- 5.6: Premium (WhatsApp + teto de gastos) ----
+      // Premium vale pelo plano da conta (cache conferido no
+      // servidor) ou pelo Acesso de Desenvolvedor (testes).
+      function despensaIsPremium() {
+        return typeof encarteIsPremiumCached === "function" &&
+          encarteIsPremiumCached();
+      }
+      function openPremiumGate(feature) {
+        var overlay = document.getElementById("premiumGateOverlay");
+        document.getElementById("premiumGateTitle").textContent =
+          feature + " é do Premium";
+        document.getElementById("premiumGateText").textContent =
+          feature === "Compartilhar no WhatsApp"
+            ? "Envie a lista formatada por mercado, com quantidades, " +
+              "preços, subtotais e total, direto para a família."
+            : "Defina o orçamento máximo da compra e veja a barra " +
+              "mudar de verde para amarelo e vermelho junto ao total.";
+        overlay.hidden = false;
+        document.getElementById("premiumGateSubscribeBtn").focus();
+      }
+      function closePremiumGate() {
+        document.getElementById("premiumGateOverlay").hidden = true;
+      }
+      document.getElementById("premiumGateCloseBtn")
+        .addEventListener("click", closePremiumGate);
+      document.getElementById("premiumGateLaterBtn")
+        .addEventListener("click", closePremiumGate);
+      document.getElementById("premiumGateOverlay")
+        .addEventListener("click", function (ev) {
+          if (ev.target === this) closePremiumGate();
+        });
+      document.getElementById("premiumGateSubscribeBtn")
+        .addEventListener("click", function () {
+          closePremiumGate();
+          accountOpen();
+          accountOpenSubscribe();
+        });
+
+      // Teto de gastos: salvo localmente, não apaga ao limpar a
+      // lista nem o histórico; login/mercados/plano intactos.
+      var BUDGET_KEY = "despensa-teto-gastos-v1";
+      function budgetValue() {
+        try {
+          var v = Number(localStorage.getItem(BUDGET_KEY));
+          return v > 0 ? v : 0;
+        } catch (e) { return 0; }
+      }
+      function updateBudgetBar(grand) {
+        var premiumBox = document.getElementById("budgetPremium");
+        var baseBox = document.getElementById("budgetBase");
+        if (!premiumBox || !baseBox) return;
+        var premium = despensaIsPremium();
+        premiumBox.hidden = !premium;
+        baseBox.hidden = premium;
+        if (!premium) return;
+        var input = document.getElementById("budgetInput");
+        var teto = budgetValue();
+        if (document.activeElement !== input) {
+          input.value = teto ? String(teto).replace(".", ",") : "";
+        }
+        var fill = document.getElementById("budgetBarFill");
+        var bar = document.getElementById("budgetBar");
+        var text = document.getElementById("budgetText");
+        if (!teto) {
+          fill.style.width = "0%";
+          fill.className = "budget-bar-fill";
+          bar.setAttribute("aria-valuenow", "0");
+          text.textContent = "Defina o orçamento máximo e toque em “Salvar teto”.";
+          return;
+        }
+        var pct = grand / teto * 100;
+        fill.style.width = Math.min(pct, 100) + "%";
+        fill.className = "budget-bar-fill" +
+          (pct >= 100 ? " over" : pct >= 76 ? " warn" : "");
+        bar.setAttribute("aria-valuenow",
+          String(Math.round(Math.min(pct, 100))));
+        var pctTxt = pct.toLocaleString("pt-BR",
+          { maximumFractionDigits: 0 }) + "%";
+        text.textContent = money.format(grand) + " de " +
+          money.format(teto) + " (" + pctTxt + ") · " +
+          (grand > teto
+            ? "passou do teto em " + money.format(grand - teto)
+            : grand === teto
+              ? "bateu exatamente no teto"
+              : "faltam " + money.format(teto - grand));
+      }
+      function refreshBudget() {
+        var grand = items.reduce(function (sum, it) {
+          return sum + itemTotal(it);
+        }, 0);
+        updateBudgetBar(grand);
+      }
+      document.getElementById("budgetGateBtn")
+        .addEventListener("click", function () {
+          openPremiumGate("Teto de gastos");
+        });
+      document.getElementById("budgetSaveBtn")
+        .addEventListener("click", function () {
+          var raw = document.getElementById("budgetInput").value
+            .replace(/[^\d.,]/g, "").replace(/\.(?=\d{3})/g, "")
+            .replace(",", ".");
+          var v = Number(raw);
+          if (!(v > 0)) {
+            setStatus("Escreva um teto válido, ex.: 500,00.", "err");
+            return;
+          }
+          try { localStorage.setItem(BUDGET_KEY, String(v)); } catch (e) {}
+          refreshBudget();
+          setStatus("Teto de gastos salvo: " + money.format(v) + ".", "ok");
+        });
+      document.getElementById("budgetClearBtn")
+        .addEventListener("click", function () {
+          try { localStorage.removeItem(BUDGET_KEY); } catch (e) {}
+          refreshBudget();
+          setStatus("Teto de gastos removido.", "ok");
+        });
+
+      // Compartilhar lista no WhatsApp (Premium).
+      function buildWhatsText() {
+        var lines = ["*Minha lista DesPENSA!*", ""];
+        var grand = 0;
+        MARKETS.forEach(function (m) {
+          var mine = items.filter(function (it) { return it.market === m.id; });
+          if (!mine.length) return;
+          var subtotal = mine.reduce(function (sum, it) {
+            return sum + itemTotal(it);
+          }, 0);
+          grand += subtotal;
+          lines.push("*" + m.name + "*");
+          mine.forEach(function (it) {
+            var line = "• " + it.name + " — " + fmtQty(it.qty) + " " + it.unit;
+            if (it.unitPrice > 0) {
+              line += " × " + money.format(it.unitPrice) +
+                " = " + money.format(itemTotal(it));
+            }
+            lines.push(line);
+          });
+          lines.push("Subtotal: *" + money.format(subtotal) + "*", "");
+        });
+        lines.push("*Total geral: " + money.format(grand) + "*");
+        return lines.join("\n");
+      }
+      function setWhatsStatus(msg, kind) {
+        var elx = document.getElementById("whatsStatus");
+        elx.textContent = msg || "";
+        elx.className = kind || "";
+      }
+      function closeWhats() {
+        document.getElementById("whatsOverlay").hidden = true;
+      }
+      document.getElementById("whatsBtn")
+        .addEventListener("click", function () {
+          if (!despensaIsPremium()) {
+            openPremiumGate("Compartilhar no WhatsApp");
+            return;
+          }
+          if (!items.length) {
+            setStatus("As listas estão vazias: adicione itens antes de compartilhar.", "err");
+            return;
+          }
+          document.getElementById("whatsPreview").value = buildWhatsText();
+          setWhatsStatus("", "");
+          document.getElementById("whatsOverlay").hidden = false;
+          document.getElementById("whatsSendBtn").focus();
+        });
+      document.getElementById("whatsCloseBtn")
+        .addEventListener("click", closeWhats);
+      document.getElementById("whatsCancelBtn")
+        .addEventListener("click", closeWhats);
+      document.getElementById("whatsOverlay")
+        .addEventListener("click", function (ev) {
+          if (ev.target === this) closeWhats();
+        });
+      document.getElementById("whatsCopyBtn")
+        .addEventListener("click", function () {
+          var text = document.getElementById("whatsPreview").value;
+          function ok() { setWhatsStatus("Lista copiada. Cole onde quiser.", "ok"); }
+          function fallback() {
+            var field = document.getElementById("whatsPreview");
+            field.focus(); field.select();
+            try {
+              if (document.execCommand("copy")) { ok(); return; }
+            } catch (e) {}
+            setWhatsStatus("Selecione o texto acima e copie manualmente.", "");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(ok).catch(fallback);
+          } else fallback();
+        });
+      document.getElementById("whatsSendBtn")
+        .addEventListener("click", function () {
+          var text = document.getElementById("whatsPreview").value;
+          var isMobile = /Android|iPhone|iPad|iPod|Mobile/i
+            .test(navigator.userAgent || "") ||
+            !!(window.AndroidNative);
+          function openWhatsUrl() {
+            var url = (isMobile
+              ? "https://api.whatsapp.com/send?text="
+              : "https://web.whatsapp.com/send?text=") +
+              encodeURIComponent(text);
+            try {
+              var bridge = window.AndroidNative;
+              if (bridge && typeof bridge.openInBrowser === "function" &&
+                  bridge.openInBrowser(url)) return;
+            } catch (e) {}
+            var win = null;
+            try { win = window.open(url, "_blank", "noopener"); } catch (e) {}
+            if (!win) window.location.href = url;
+          }
+          // Celular/APK: compartilhamento do aparelho quando existe
+          // (escolhe o WhatsApp na folha); senão, link do WhatsApp.
+          // Computador: WhatsApp Web direto.
+          if (isMobile && navigator.share) {
+            navigator.share({ title: "Minha lista DesPENSA!", text: text })
+              .then(function () {
+                setWhatsStatus("Lista compartilhada.", "ok");
+              })
+              .catch(function (err) {
+                if (err && err.name === "AbortError") return;
+                openWhatsUrl();
+              });
+          } else {
+            openWhatsUrl();
+          }
+        });
+
+      // Limpar histórico: só o histórico. Login, mercados, plano,
+      // listas atuais e teto de gastos ficam intactos.
+      var clearHistoryArmed = false, clearHistoryTimer = null;
+      document.getElementById("clearHistoryBtn")
+        .addEventListener("click", function () {
+          var btn = this;
+          if (!purchaseHistory.length) {
+            setHistoryStatus("O histórico já está vazio.");
+            return;
+          }
+          if (!clearHistoryArmed) {
+            clearHistoryArmed = true;
+            btn.textContent = "Toque de novo para apagar o histórico";
+            btn.classList.add("armed");
+            clearHistoryTimer = setTimeout(function () {
+              clearHistoryArmed = false;
+              btn.textContent = "Limpar histórico";
+              btn.classList.remove("armed");
+            }, 4000);
+            return;
+          }
+          clearTimeout(clearHistoryTimer);
+          clearHistoryArmed = false;
+          btn.textContent = "Limpar histórico";
+          btn.classList.remove("armed");
+          purchaseHistory = [];
+          persistHistory();
+          renderHistory();
+          if (typeof renderReport === "function") renderReport();
+          setHistoryStatus("Histórico limpo. Login, mercados, plano e listas atuais foram mantidos.");
+        });
+
       // ---- Footer actions ----
       var clearBtn = document.getElementById("clearBtn");
       var clearArmed = false, clearTimer = null;
@@ -7784,7 +8161,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         saveToHistory("limpar");
         items = [];
         persist(); render();
-        setStatus("Listas limpas. A compra ficou guardada no histórico, no final da página.", "ok");
+        setStatus("Listas limpas. A compra ficou guardada no histórico. Login, mercados, plano e teto de gastos foram mantidos.", "ok");
       });
 
 
@@ -8799,6 +9176,9 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               data.sucesso === false || data.valido === false);
             if (res.ok && !explicitlyDenied) {
               finishDevCheck();
+              try { localStorage.setItem("despensa-dev-premium-v1", "1"); } catch (e) {}
+              if (typeof render === "function") render();
+              setPdfStatus("Acesso de desenvolvedor ativo: Premium liberado para testes (WhatsApp, teto de gastos e PDF).", "ok");
               try { closePixPayment(); } catch (e) { /* exportar mesmo assim */ }
               try { exportPdfNow(); }
               catch (e) {
@@ -9140,6 +9520,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // novidades voltam na próxima abertura. O botão "Ver atualizações",
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
+        {
+          version: "2026-12-18.44",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.6: WhatsApp, teto de gastos e página nova",
+          topics: [
+            { title: "Compartilhar no WhatsApp (Premium)", text: "botão novo no final da página: a lista sai formatada por mercado, com quantidades, preços unitários, subtotais e total. No celular abre o compartilhamento ou o WhatsApp; no computador, o WhatsApp Web; e dá para copiar a lista. No base, o botão mostra o convite ao Premium." },
+            { title: "Teto de gastos (Premium)", text: "defina o orçamento máximo junto ao Total geral: a barra fica verde até 75%, amarela de 76% a 99% e vermelha a partir de 100%. O teto fica salvo no aparelho e não apaga ao limpar as listas." },
+            { title: "Página de apresentação", text: "a nova página usedespensa.vercel.app/promo.html mostra funcionalidades e planos, com botões para usar na web, baixar o Android, entrar e assinar já na tela certa." },
+            { title: "Super Premium em breve", text: "o cartão dourado do Super Premium aparece embaixo dos planos: Modo Corredor, corredores, “Tá barato mesmo?”, estoque e relatório com gráfico, ainda sem preço." },
+            { title: "Limpar sem perder o resto", text: "limpar as listas ou o histórico não apaga login, mercados nem plano. O histórico ganhou botão próprio de limpar, com confirmação em dois toques." }
+          ]
+        },
         {
           version: "2026-12-18.43",
           date: "18/12/2026",
@@ -9706,7 +10098,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.5";
+      var APP_VERSION = "5.6";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -11107,14 +11499,24 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             accountSubscribe(btn.getAttribute("data-metodo"));
           });
         });
-      // Deep link ?assinar=1 (web, PWA instalada e landing page):
-      // abre direto a assinatura, ou o login e depois a assinatura.
+      // Deep links da landing page (promo.html) e da web:
+      // ?plano=premium e ?assinar=1 abrem a conta/assinatura com o
+      // Premium selecionado (deslogado: criar conta/login e depois
+      // direto o pagamento). ?entrar=1 abre login/criação de conta.
       try {
-        var assinarParam = new URLSearchParams(window.location.search)
-          .get("assinar");
-        if (assinarParam === "1" || assinarParam === "premium") {
+        var deepParams = new URLSearchParams(window.location.search);
+        var assinarParam = deepParams.get("assinar");
+        var planoParam = deepParams.get("plano");
+        var entrarParam = deepParams.get("entrar");
+        if (planoParam === "premium" || assinarParam === "1" ||
+            assinarParam === "premium") {
           accountOpen();
           accountOpenSubscribe();
+        } else if (entrarParam === "1") {
+          accountOpen();
+          if (!accountSession()) accountSetMode("login");
+        }
+        if (planoParam || assinarParam || entrarParam) {
           if (window.history && history.replaceState) {
             history.replaceState(null, "", window.location.pathname +
               window.location.hash);
