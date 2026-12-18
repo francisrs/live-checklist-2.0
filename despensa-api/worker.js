@@ -440,9 +440,13 @@ async function assinar(request, env) {
     valor,
     preferencia_id: criada.id,
     link_pagamento: criada.init_point,
-    // Em teste com conta vendedora de teste, o init_point ja e o de teste;
-    // sandbox_init_point vem quando a credencial e de teste.
-    link_pagamento_sandbox: criada.sandbox_init_point || null,
+    // O link sandbox so vai para o aplicativo em ambiente de teste.
+    // Em producao (MP_AMBIENTE=producao na Cloudflare), nunca: o
+    // aplicativo usa o link normal e cobra de verdade.
+    link_pagamento_sandbox:
+      env.MP_AMBIENTE === "producao"
+        ? null
+        : criada.sandbox_init_point || null,
     expira_em: expiraEm.toISOString(),
   });
 }
