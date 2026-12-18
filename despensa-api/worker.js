@@ -357,9 +357,9 @@ async function assinar(request, env) {
     metadata: { usuario_id: usuarioId, metodo, plano: "premium" },
     payment_methods: {
       excluded_payment_types: TIPOS_EXCLUIDOS[metodo].map((id) => ({ id })),
-      ...(METODO_PADRAO[metodo]
-        ? { default_payment_method_id: METODO_PADRAO[metodo] }
-        : {}),
+      // Sem default_payment_method_id: o Mercado Pago recusou com
+      // "default payment method is excluded" em producao. Os tipos
+      // excluidos ja deixam so o metodo escolhido (e o saldo).
       // Cobranca avulsa: no maximo 1 parcela e 1x como preferencia.
       // Documentacao oficial: installments = numero maximo de parcelas;
       // default_installments = parcela preferida.
