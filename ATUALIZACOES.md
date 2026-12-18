@@ -3,6 +3,14 @@
 Arquivo de acompanhamento das atualizações do aplicativo DESPENSA (antes Compras por Mercado).
 Cada nova atualização entra aqui, com a data e os tópicos do que mudou.
 
+## 18/12/2026 - Versão 5.3: assinar em qualquer lugar
+
+- "Assinar Premium" direto no menu de três pontinhos, além do submenu Preços, igual no Android, na web e no aplicativo instalado pelo Chrome (PWA).
+- Quem toca em assinar deslogado cria a conta ou entra e cai direto na tela de assinatura.
+- Link direto ?assinar=1 e botão "Assinar Premium agora" na página de detalhes dos planos.
+- Erro de pagamento mostra o motivo informado pelo Mercado Pago.
+- Manifest PWA com ícones reais e cache atualizado para não ficar preso na versão velha.
+
 ## 18/12/2026 - Versão 5.2: Assinar Premium
 
 - Assinar Premium em Minha conta, pagando no Mercado Pago: Pix R$ 9,99, boleto ou cartão avulso R$ 12,99, liberação automática após aprovação (boleto após compensação).

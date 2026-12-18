@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="DesPENSA" />
-    <link rel="manifest" href="data:application/octet-stream;base64,ewogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNFN0VCQ0YiLAogICJkZXNjcmlwdGlvbiI6ICJERVNQRU5TQTogbW9udGUgYSBsaXN0YSBkZSBjb21wcmFzIGZhbGFuZG8gbm8gbWljcm9mb25lLCBkaWdpdGFuZG8gb3UgZm90b2dyYWZhbmRvIG8gcHJvZHV0byBjb20gbyBwcmXDp28sIHNlcGFyYWRhIHBvciBzdXBlcm1lcmNhZG8sIGNvbSBxdWFudGlkYWRlLCBwcmXDp28sIHN1YnRvdGFsIGRlIGNhZGEgbWVyY2FkbywgdG90YWwgZ2VyYWwsIGhpc3TDs3JpY28gZGUgY29tcHJhcyBlIGV4cG9ydGHDp8OjbyBlbSBQREYuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJwdXJwb3NlIjogImFueSIsCiAgICAgICJzaXplcyI6ICIxOTJ4MTkyIiwKICAgICAgInNyYyI6ICJpY29uLTE5Mi5wbmciLAogICAgICAidHlwZSI6ICJpbWFnZS9wbmciCiAgICB9LAogICAgewogICAgICAicHVycG9zZSI6ICJhbnkiLAogICAgICAic2l6ZXMiOiAiNTEyeDUxMiIsCiAgICAgICJzcmMiOiAiaWNvbi01MTIucG5nIiwKICAgICAgInR5cGUiOiAiaW1hZ2UvcG5nIgogICAgfQogIF0sCiAgImxhbmciOiAicHQtQlIiLAogICJuYW1lIjogIkRFU1BFTlNBIiwKICAic2NvcGUiOiAiLi4vIiwKICAic2hvcnRfbmFtZSI6ICJEZXNwZW5zYSIsCiAgInN0YXJ0X3VybCI6ICIuLi8iLAogICJ0aGVtZV9jb2xvciI6ICIjRTdFQkNGIiwKICAic2hhcmVfdGFyZ2V0IjogewogICAgImFjdGlvbiI6ICJjb21wYXJ0aWxoYWRvIiwKICAgICJtZXRob2QiOiAiUE9TVCIsCiAgICAiZW5jdHlwZSI6ICJtdWx0aXBhcnQvZm9ybS1kYXRhIiwKICAgICJwYXJhbXMiOiB7CiAgICAgICJ0aXRsZSI6ICJ0aXRsZSIsCiAgICAgICJ0ZXh0IjogInRleHQiLAogICAgICAidXJsIjogInVybCIsCiAgICAgICJmaWxlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAibmFtZSI6ICJpbWFnZW5zIiwKICAgICAgICAgICJhY2NlcHQiOiBbCiAgICAgICAgICAgICJpbWFnZS8qIgogICAgICAgICAgXQogICAgICAgIH0KICAgICAgXQogICAgfQogIH0KfQo=" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <!-- Ícone da DESPENSA: pote de vidro com a lista de checklist dentro,
          o mesmo logo ao lado do nome no topo da página. -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F7EED6'/%3E%3Cpath d='M18 17h28c1 3 4 5 4 9v24c0 5-3 8-8 8H22c-5 0-8-3-8-8V26c0-4 3-6 4-9Z' fill='%23FFFDF4' stroke='%234A2C1A' stroke-width='3' stroke-linejoin='round'/%3E%3Crect x='21' y='27' width='22' height='24' rx='2' fill='%23F7EED6' stroke='%234A2C1A' stroke-width='2.4'/%3E%3Cpath d='m23.5 33 2 2 3.5-4M23.5 39.5l2 2 3.5-4M23.5 46l2 2 3.5-4' fill='none' stroke='%23234426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 32.5h8M32 39h8M32 45.5h6' stroke='%239AA07E' stroke-width='2.2' stroke-linecap='round'/%3E%3Crect x='15' y='6' width='34' height='11' rx='5' fill='%23234426' stroke='%234A2C1A' stroke-width='3'/%3E%3C/svg%3E" />
@@ -1681,6 +1681,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             </button>
             <div class="app-menu" id="appMenu" role="menu" aria-label="Menu do aplicativo" hidden>
               <button id="menuAccountBtn" type="button" role="menuitem">Entrar / criar conta</button>
+              <button id="menuSubscribeDirectBtn" type="button" role="menuitem">Assinar Premium</button>
               <button id="menuPricesBtn" type="button" role="menuitem" aria-expanded="false" aria-controls="menuPrices">Preços</button>
               <div class="menu-prices" id="menuPrices" hidden>
                 <div class="menu-price-card">
@@ -2097,7 +2098,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           </ul>
           <p><strong>Pix R$ 9,99</strong> ou boleto/cartão <strong>R$ 12,99</strong>, válido até o fim do mês, sem renovação automática.</p>
           <div class="premium-actions">
-            <button class="choice-primary" id="premiumBenefitsSubscribeBtn" type="button" hidden>Assinar Premium</button>
+            <button class="choice-primary" id="premiumBenefitsSubscribeBtn" type="button">Assinar Premium</button>
             <button class="choice-secondary" id="premiumDetailsBtn" type="button">Ver detalhes completos</button>
           </div>
         </div>
@@ -7161,7 +7162,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, contra 1 PDF, 3 imagens e 3 prints da base, e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. Relatório de preços com gráfico e leitura de nota fiscal estão em breve, ainda não fazem parte do Premium. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
-          a: "Crie sua conta ou entre pelo menu de três pontinhos, abra “Minha conta” e toque em “Assinar Premium”. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
+          a: "Toque em “Assinar Premium” direto no menu de três pontinhos, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o método: Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
           keys: "assinar premium preco pix boleto cartao mercado pago pagar assinatura quanto custa" },
         { q: "Até quando vale o Premium? Renova sozinho?",
           a: "O Premium vale até o fim do mês em que o pagamento foi liberado, às 23h59 do último dia, sem carência: venceu e não renovou, a conta volta para a base. Não há renovação automática em nenhum método, nem no cartão, que é cobrança avulsa. Atenção: quem assina no fim do mês ganha só os dias que faltam para o mês acabar, pelo mesmo preço; a tela de assinatura mostra a data exata de validade antes de pagar. Renovar ainda Premium estende a validade até o fim do mês seguinte.",
@@ -8972,6 +8973,16 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.41",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.3: assinar em qualquer lugar",
+          topics: [
+            { title: "Assinar Premium direto no menu", text: "o menu de três pontinhos ganhou “Assinar Premium” direto, além de “Preços”. Vale igual no aplicativo Android, na web e no aplicativo instalado pelo Chrome: ninguém precisa trocar de lugar para assinar." },
+            { title: "Depois de entrar, cai na assinatura", text: "tocou em assinar sem conta? Crie a conta ou entre e a tela de assinatura abre sozinha em seguida, sem procurar de novo." },
+            { title: "Link direto para assinar", text: "a página de detalhes dos planos agora tem “Assinar Premium agora”, que abre a assinatura direto. Se o pagamento falhar, a tela mostra o motivo informado pelo Mercado Pago." }
+          ]
+        },
+        {
           version: "2026-12-18.40",
           date: "18/12/2026",
           title: "DesPENSA! 5.2: Assinar Premium",
@@ -9506,7 +9517,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.2";
+      var APP_VERSION = "5.3";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
@@ -10374,6 +10385,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var accountRecoveryView = document.getElementById("accountRecoveryView");
       var accountSubscribeView = document.getElementById("accountSubscribeView");
       var accountCheckoutPending = false;
+      var accountWantSubscribe = false;
+      try { accountWantSubscribe = localStorage.getItem("despensa-quer-assinar") === "1"; } catch (e) {}
       var accountMode = "login";
       var accountReturnFocus = null;
       var accountBusy = false;
@@ -10428,7 +10441,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         document.getElementById("premiumBenefits").hidden =
           view === "recovery" || view === "subscribe";
         var subBtn = document.getElementById("premiumBenefitsSubscribeBtn");
-        if (subBtn) subBtn.hidden = !accountSession();
+        if (subBtn) subBtn.hidden = false;
       }
       function accountOpenExternal(url) {
         // No APK, openInBrowser abre no navegador do aparelho e o
@@ -10481,11 +10494,13 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
         var benBtn = document.getElementById("premiumBenefitsSubscribeBtn");
         if (benBtn) {
           benBtn.textContent = premium ? "Renovar Premium" : "Assinar Premium";
-          benBtn.hidden = !accountSession();
+          benBtn.hidden = false;
         }
       }
       function accountOpenSubscribe() {
         if (!accountSession()) {
+          accountWantSubscribe = true;
+          try { localStorage.setItem("despensa-quer-assinar", "1"); } catch (e) {}
           accountShow("auth");
           accountSetMode("signup");
           accountSetStatus("accountStatus",
@@ -10493,6 +10508,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             "As vantagens estão logo acima.", "ok");
           return;
         }
+        accountWantSubscribe = false;
+        try { localStorage.removeItem("despensa-quer-assinar"); } catch (e) {}
         accountRenderSubscribe();
         accountShow("subscribe");
         accountSetStatus("accountSubscribeStatus", "", "");
@@ -10555,10 +10572,17 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               "Sua sessão venceu. Entre de novo para assinar.", "err");
             return;
           }
+          var detalhe = data && data.detalhe_mercado_pago
+            ? String(data.detalhe_mercado_pago).slice(0, 200) : "";
           accountSetStatus("accountSubscribeStatus",
-            (data && data.erro) ||
+            ((data && data.erro) ||
             "Não consegui preparar o pagamento agora. Confira a " +
-            "internet e tente de novo; nada foi cobrado.", "err");
+            "internet e tente de novo; nada foi cobrado.") +
+            (detalhe
+              ? " Motivo informado pelo Mercado Pago: " + detalhe +
+                (data.status_mercado_pago
+                  ? " (código " + data.status_mercado_pago + ")" : "") + "."
+              : ""), "err");
         }).catch(function () {
           done();
           accountSetStatus("accountSubscribeStatus",
@@ -10787,6 +10811,12 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           closeAppMenu();
           accountOpen();
         });
+      document.getElementById("menuSubscribeDirectBtn")
+        .addEventListener("click", function () {
+          closeAppMenu();
+          accountOpen();
+          accountOpenSubscribe();
+        });
       document.getElementById("menuPricesBtn")
         .addEventListener("click", function () {
           var box = document.getElementById("menuPrices");
@@ -10823,6 +10853,20 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             accountSubscribe(btn.getAttribute("data-metodo"));
           });
         });
+      // Deep link ?assinar=1 (web, PWA instalada e landing page):
+      // abre direto a assinatura, ou o login e depois a assinatura.
+      try {
+        var assinarParam = new URLSearchParams(window.location.search)
+          .get("assinar");
+        if (assinarParam === "1" || assinarParam === "premium") {
+          accountOpen();
+          accountOpenSubscribe();
+          if (window.history && history.replaceState) {
+            history.replaceState(null, "", window.location.pathname +
+              window.location.hash);
+          }
+        }
+      } catch (e) {}
       // Voltou do checkout (outra aba ou navegador do aparelho):
       // confere o plano e atualiza perfil/assinatura na hora.
       function accountCheckPlanOnReturn() {
@@ -10895,6 +10939,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             submitBtn.disabled = false;
             if (result.ok && accountStoreAuthData(result.data, email)) {
               document.getElementById("accountPassword").value = "";
+              if (accountWantSubscribe) {
+                accountOpenSubscribe();
+                return;
+              }
               accountShow("profile");
               accountRenderProfile(accountCachedPlan(), "");
               accountSetStatus("accountProfileStatus",

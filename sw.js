@@ -1,8 +1,8 @@
 // Compras por Mercado - service worker
 // Guarda a página no aparelho para abrir rápido e funcionar sem internet.
 // A lista e o histórico ficam no navegador (localStorage), não aqui.
-const CACHE = "compras-por-mercado-v1";
-const ARQUIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "despensa-v5.3";
+const ARQUIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./premium.html", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
