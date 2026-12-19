@@ -19,7 +19,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root{
     color-scheme: light;
@@ -75,7 +75,7 @@
   }
   /* O cabeçalho não flutua no hover: ele é o menu fixo */
   header.top.card:hover,header.top.card:focus-within,header.top.card:active{transform:none}
-  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.45rem;letter-spacing:.02em;opacity:1;transition:font-size .3s ease,gap .3s ease,max-width .3s ease,opacity .25s ease}
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#3B1D12;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:1.85rem;letter-spacing:.01em;line-height:1;opacity:1;transition:font-size .3s ease,gap .3s ease,max-width .3s ease,opacity .25s ease}
   .brand{flex:0 0 auto}
   .brand img{display:block;flex:0 0 auto;width:64px;height:64px;object-fit:contain;background:#FBEBD0;border:2px solid rgba(35,68,38,.35);border-radius:18px;box-shadow:0 6px 16px rgba(58,42,33,.22);transition:width .3s ease,height .3s ease,border-radius .3s ease}
   nav.main{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;max-height:60px;max-width:520px;overflow:hidden;opacity:1;transition:max-height .3s ease,max-width .3s ease,opacity .25s ease,margin .3s ease}
@@ -95,7 +95,7 @@
   header.top.compacto .dots{display:inline-flex}
   /* Tocando nos três pontinhos, aparece o que foi contraído */
   header.top.compacto.aberto{padding:12px 18px;gap:14px;background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.65);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);justify-content:flex-start}
-  header.top.compacto.aberto .brand{max-width:320px;opacity:1;pointer-events:auto;font-size:1.45rem;gap:12px}
+  header.top.compacto.aberto .brand{max-width:320px;opacity:1;pointer-events:auto;font-size:1.85rem;gap:12px}
   header.top.compacto.aberto .brand img{width:64px;height:64px;border-width:2px}
   header.top.compacto.aberto nav.main{max-height:60px;max-width:520px;opacity:1;pointer-events:auto;margin-left:auto}
   header.top.compacto.aberto .dots{margin-left:0}
@@ -164,15 +164,18 @@
   .super-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));margin-top:6px}
   footer{text-align:center;color:var(--muted);margin-top:34px;font-size:.94rem}
   footer a{color:var(--emerald-dark);font-weight:700}
+  .wordmark{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:#3B1D12;letter-spacing:.01em}
+  .wordmark .bang{color:#14532D}
+  footer .wordmark{font-size:1.25rem}
   @media (max-width:560px){
     header.top{gap:10px;padding:12px 14px}
-    .brand{font-size:1.3rem}
+    .brand{font-size:1.65rem}
     .brand img{width:60px;height:60px}
     nav.main{order:3;width:100%;margin-left:0}
     header.top.compacto{flex-wrap:nowrap;padding:0}
     header.top.compacto .btn.small{padding:9px 18px;font-size:.95rem;white-space:nowrap}
     header.top.compacto.aberto{flex-wrap:wrap;padding:12px 14px}
-    header.top.compacto.aberto .brand{font-size:1.3rem}
+    header.top.compacto.aberto .brand{font-size:1.65rem}
     header.top.compacto.aberto .brand img{width:60px;height:60px}
     header.top.compacto.aberto nav.main{max-height:170px;max-width:100%;margin-left:0}
     .hero{padding:36px 18px 32px}
@@ -185,7 +188,7 @@
   <header class="top card" id="inicio">
     <a class="brand" href="https://usedespensa.pages.dev/promo.html">
       <img src="logo-despensa.svg" alt="Logo da DesPENSA!: pote de vidro com checklist" width="64" height="64" />
-      DesPENSA!
+      <span class="wordmark">DesPENSA<span class="bang">!</span></span>
     </a>
     <nav class="main" id="menu-topo" aria-label="Navegação principal">
       <a href="#inicio">Início</a>
@@ -315,7 +318,7 @@
   </section>
 
   <footer>
-    <p>DesPENSA! · Criado por Francis Helbig · 2026<br />
+    <p><span class="wordmark">DesPENSA<span class="bang">!</span></span> · Criado por Francis Helbig · 2026<br />
     <a href="https://usedespensa.pages.dev">Usar na Web</a> ·
     <a href="https://usedespensa.pages.dev/premium.html">Detalhes dos planos</a> ·
     <a href="https://github.com/francisrs/live-checklist-2.0/releases/download/v5.7/DESPENSA-5.7.apk">Baixar App Android (APK)</a></p>
