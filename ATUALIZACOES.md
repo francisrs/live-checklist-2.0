@@ -1,3 +1,7 @@
+## 5.9 (18/12/2026)
+- Voz: preço falado sem o "e" entre reais e centavos ("leite um litro a quatro noventa e nove") agora é reconhecido com quantidade, unidade e preço certos; "unidade" redundante depois da unidade não entra no nome; unidades coladas (1l, 500ml, 5kg) entendidas. Testes locais em tests/parser.test.js.
+- Relatório de compras passou a ser só Premium: base vê convite ao tocar em Relatório; landing, Preços, vantagens e FAQ coerentes; gráfico continua só Super Premium, em breve. Novidades 5.9 só após Entendi; versao.json 5.9 e cache despensa-v5.9.
+
 ## 5.8 (18/12/2026)
 - Menu de três pontinhos sem redundância: saíram "Assinar Premium" e "Premium plano anual" soltos; fica só "Preços", onde a pessoa compara os planos e decide entre "Assinar Premium mensal" e "Assinar Premium anual · R$ 109,99", direto para a assinatura. FAQ/busca coerentes; Novidades 5.8 só após Entendi; versao.json 5.8 e cache despensa-v5.8.
 

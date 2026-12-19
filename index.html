@@ -1762,7 +1762,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Leitura de encarte: até 5 itens por dia no total (PDF, imagem ou print)</li>
                     <li>45 páginas de leitura por mês</li>
                     <li>Exportar PDF: R$ 1,00 por PDF</li>
-                    <li>Relatório simples, sem gráfico</li>
+                    <li>Relatório de compras: só no Premium</li>
                   </ul>
                 </div>
                 <div class="menu-price-card">
@@ -1776,7 +1776,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                     <li>Compartilhar a lista no WhatsApp</li>
                     <li>Teto de gastos com alerta visual</li>
                     <li>Alerta de validade das promoções do encarte, com aviso um dia antes</li>
-                    <li>Relatório simples incluído; gráfico é do Super Premium, <em>em breve</em></li>
+                    <li>Relatório de compras incluído; gráfico é do Super Premium, <em>em breve</em></li>
                   </ul>
                 </div>
                 <div class="menu-price-card super-card">
@@ -2190,7 +2190,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             <li>Compartilhar a lista no <strong>WhatsApp</strong>, formatada por mercado.</li>
             <li><strong>Teto de gastos</strong> com barra de alerta junto ao total geral.</li>
             <li><strong>Alerta de validade das promoções</strong>: botão no mercado com início e fim, e aviso um dia antes de acabar.</li>
-            <li>Relatório simples incluído; o relatório com gráfico é do Super Premium, <em>em breve</em>.</li>
+            <li><strong>Relatório de compras</strong> no menu: total por mês, por mercado e variação de preços; o relatório com gráfico é do Super Premium, <em>em breve</em>.</li>
           </ul>
           <div class="menu-price-card super-card" style="margin-top:12px">
             <span class="super-badge">Em breve</span>
@@ -3100,6 +3100,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           .replace(/r\$\s*(\d+(?:[.,]\d+)?)/g, "$1 reais")
           .replace(/r\$/g, " reais ")
           .replace(/(\d)[.,](\d)/g, "$1\u0001$2")
+          .replace(/(\d+(?:\u0001\d+)?)(litros?|quilos?|kg|ml|g|l)\b/g, "$1 $2")
           .replace(/[.,;:!?()"“”]/g, " ");
         var raw = cleaned.split(/\s+/).filter(Boolean);
         return raw.map(function (t) {
@@ -3293,8 +3294,19 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           // Find the number that ends right before "reais".
           for (var s = 0; s < reaisIdx; s++) {
             var num = parseNumberAt(tokens, s);
-            if (num && num.next === reaisIdx) {
-              price = num.value;
+            // "quatro noventa e nove reais": sem o "e" entre reais e
+            // centavos, do jeito que se fala ("leite um litro a quatro
+            // noventa e nove"). Centavos de 10 a 99 colados no valor.
+            var centsNoE = null;
+            if (num && num.next < reaisIdx && num.value < 100) {
+              var candCents = parseNumberAt(tokens, num.next);
+              if (candCents && candCents.next === reaisIdx &&
+                  candCents.value >= 10 && candCents.value < 100) {
+                centsNoE = candCents;
+              }
+            }
+            if (num && (num.next === reaisIdx || centsNoE)) {
+              price = centsNoE ? num.value + centsNoE.value / 100 : num.value;
               // "quinze e cinquenta reais" / "seis e noventa e nove reais":
               // o "e" separa reais de centavos, não soma (15,50, não 65).
               // Já "vinte e cinco reais" é 25: centavos falados são de
@@ -3383,6 +3395,18 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           // Sem quantidade com unidade antes, o número do fim continua
           // sendo quantidade ("leite 6" = 6 unidades, sem preço).
           var moneyAt = function (start) {
+            // "quatro noventa e nove" sem o "e" depois do valor:
+            // centavos de 10 a 99 colados, terminando a frase.
+            var wholeOnly = parseNumberAt(tokens, start);
+            if (wholeOnly && wholeOnly.next < tokens.length &&
+                wholeOnly.value < 100 &&
+                !(tokens[wholeOnly.next] && tokens[wholeOnly.next].n === "e")) {
+              var centsColados = parseNumberAt(tokens, wholeOnly.next);
+              if (centsColados && centsColados.next === tokens.length &&
+                  centsColados.value >= 10 && centsColados.value < 100) {
+                return { value: wholeOnly.value + centsColados.value / 100, next: centsColados.next };
+              }
+            }
             if (tokens[start + 1] && tokens[start + 1].n === "e") {
               var centsPart = parseNumberAt(tokens, start + 2);
               var wholeWord = tokens[start].n;
@@ -3468,6 +3492,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
                ["de", "do", "da", "dos", "das", "o", "a"].indexOf(nameTokens[0].n) >= 0) nameTokens.shift();
         while (nameTokens.length > 1 &&
                ["de", "do", "da", "dos", "das"].indexOf(nameTokens[nameTokens.length - 1].n) >= 0) nameTokens.pop();
+        // "leite um litro unidade": a palavra "unidade" depois da unidade
+        // já falada é redundância, não faz parte do nome.
+        while (qtyFound && nameTokens.length > 1 &&
+               ["unidade", "unidades"].indexOf(nameTokens[nameTokens.length - 1].n) >= 0) nameTokens.pop();
         var name = nameTokens.map(function (t) { return t.raw; }).join(" ").trim();
         if (!name) {
           var mObj = marketById(market);
@@ -7768,7 +7796,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Abra o menu de três pontinhos, toque em “Entrar / criar conta”, escreva seu e-mail e toque em “Esqueci minha senha”. Você recebe um e-mail com um link para definir uma senha nova. Abra o link, escolha a senha nova na tela que aparece e pronto: você já entra na conta. Se o e-mail não chegar, confira a caixa de spam e se o endereço foi digitado certo.",
           keys: "esqueci senha recuperar redefinir email link conta" },
         { q: "Quais são as vantagens do Premium?",
-          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. No Premium, suas listas ficam em todos os aparelhos: mesma conta no celular e na web, com listas, mercados e histórico sincronizados. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório simples, sem gráfico, já existe no base e no Premium, no menu de três pontinhos em “Relatório”. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
+          a: "O Premium aumenta a leitura de encarte: 3 PDFs, 3 imagens e 3 prints por dia, sem o teto do base, que lê até 5 itens de encarte por dia no total (PDF, imagem ou print), e o orçamento de leitura sobe de 45 para 300 páginas por mês (encarte já lido antes não conta). A foto de produto pela câmera não entra no teto de 5 itens. No Premium, suas listas ficam em todos os aparelhos: mesma conta no celular e na web, com listas, mercados e histórico sincronizados. A lista por mercado é completa nos dois planos, e a base é grátis, sem conta. O relatório de compras, sem gráfico, é do Premium, no menu de três pontinhos em “Relatório”; no base, tocar nele mostra o convite ao Premium. O relatório com gráfico é só do Super Premium, em breve, e a leitura de nota fiscal também está em breve. Os detalhes completos estão no menu de três pontinhos, em “Preços”, e na página https://usedespensa.vercel.app/premium.html.",
           keys: "premium vantagens beneficios limites leitura encarte paginas base gratis preco precos" },
         { q: "Como assino o Premium e quanto custa?",
           a: "Abra “Preços” no menu de três pontinhos e toque em “Assinar Premium mensal” ou “Assinar Premium anual”, na web, no aplicativo Android ou no instalado pelo Chrome; se ainda não tiver conta, crie ou entre e a tela de assinatura abre sozinha depois. Escolha o período e o método: mensal Pix R$ 9,99, boleto R$ 12,99 ou cartão de crédito avulso em 1x por R$ 12,99; ou anual por R$ 109,99 em qualquer método, por 12 meses, um mês praticamente grátis. O pagamento abre na tela segura do Mercado Pago, ligado à sua conta, e a liberação é automática depois da aprovação, sem enviar comprovante. Não pague com saldo da conta do Mercado Pago, porque esse método não libera o Premium.",
@@ -7780,7 +7808,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           a: "Boleto só libera depois que o pagamento compensa no Mercado Pago, o que pode levar dias úteis depois que você paga no banco. Enquanto isso, o plano continua base, e isso é normal. Quando compensar, o servidor é avisado e libera sozinho, até o fim do mês da liberação. Ao voltar ao aplicativo, abra “Minha conta” para conferir o plano; se já passaram vários dias úteis da compensação e nada mudou, envie um feedback pelo menu contando a data do pagamento.",
           keys: "boleto compensacao aguardando nao liberou demora dias uteis premium pagamento" },
                         { q: "Onde vejo o relatório de gastos?",
-          a: "No menu de três pontinhos, em “Relatório”. O relatório simples existe no base e no Premium, sem gráfico: total gasto por mês, total por mercado e variação de preços dos itens repetidos, a partir do histórico de compras. O relatório com gráfico é só do Super Premium, em breve.",
+          a: "No menu de três pontinhos, em “Relatório”. O relatório é do Premium, sem gráfico: total gasto por mês, total por mercado e variação de preços dos itens repetidos, a partir do histórico de compras. No plano base, tocar em “Relatório” mostra o convite ao Premium. O relatório com gráfico é só do Super Premium, em breve.",
           keys: "relatorio gastos mes mercado variacao preco grafico super premium historico" },
         { q: "Quantos itens de encarte o plano base lê por dia?",
           a: "No plano base, a leitura de encarte mostra até 5 itens por dia no total, independente de vir por PDF, imagem ou print. Se uma leitura trouxer mais itens que o restante do dia, entram só os que cabem e o aplicativo avisa quantos ficaram de fora. Ao atingir os 5, novas leituras de encarte avisam e convidam ao Premium, sem travar o resto da lista. A contagem zera na virada do dia. No Premium não tem esse teto de 5 itens. A foto de produto pela câmera não entra nessa conta.",
@@ -8327,6 +8355,10 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           feature === "Compartilhar no WhatsApp"
             ? "Envie a lista formatada por mercado, com quantidades, " +
               "preços, subtotais e total, direto para a família."
+            : feature === "Relatório"
+            ? "Total gasto por mês, total por mercado e variação de " +
+              "preços dos itens repetidos, a partir do seu histórico " +
+              "de compras. O relatório com gráfico é do Super Premium, em breve."
             : feature === "Sincronização entre aparelhos"
             ? "Entre com a mesma conta no celular e na web e tenha " +
               "listas, mercados, histórico e teto de gastos " +
@@ -8996,6 +9028,11 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       document.getElementById("menuReportBtn")
         .addEventListener("click", function () {
           try { closeAppMenu(); } catch (e) {}
+          // Relatório é Premium: base vê o convite.
+          if (typeof despensaIsPremium === "function" && !despensaIsPremium()) {
+            openPremiumGate("Relatório");
+            return;
+          }
           renderReport();
           var panel = document.getElementById("reportPanel");
           panel.hidden = false;
@@ -9963,6 +10000,15 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // no final da página, mostra a lista inteira sem marcar como vista.
       var APP_UPDATES = [
         {
+          version: "2026-12-18.47",
+          date: "18/12/2026",
+          title: "DesPENSA! 5.9: voz mais esperta e relatório Premium",
+          topics: [
+            { title: "Preço falado sem o “e”", text: "agora o ditado entende “leite um litro a quatro noventa e nove”, do jeito que se fala, sem precisar dizer “quatro e noventa e nove” nem a palavra “unidade”. Quantidade, unidade e preço entram certinhos." },
+            { title: "Relatório agora é Premium", text: "o Relatório do menu de três pontinhos passou para o Premium: total por mês, por mercado e variação de preços. No plano base, tocar nele mostra o convite ao Premium. O relatório com gráfico continua só no Super Premium, em breve." }
+          ]
+        },
+        {
           version: "2026-12-18.46",
           date: "18/12/2026",
           title: "DesPENSA! 5.8: menu mais simples",
@@ -10561,7 +10607,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       // ele estar certo no repositório para qualquer usuário atualizar
       // abrindo o aplicativo, mesmo se a página do GitHub falhar.
       // Publique a release (com os APKs) antes ou junto do versao.json.
-      var APP_VERSION = "5.8";
+      var APP_VERSION = "5.9";
       // Espelhos do mesmo versao.json, consultados todos de uma vez:
       // GitHub Pages, Vercel e o arquivo direto do repositório (raw,
       // ramo master), que não depende da publicação de nenhuma página.
