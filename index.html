@@ -11480,6 +11480,8 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       var accountMode = "login";
       var accountReturnFocus = null;
       var accountBusy = false;
+      var accountRefreshPromise = null;
+      var accountRefreshTimer = null;
 
       function accountSession() {
         try {
@@ -11494,6 +11496,38 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           else localStorage.removeItem(ACCOUNT_SESSION_KEY);
         } catch (e) {}
         accountUpdateMenuLabel();
+        accountScheduleRefresh();
+      }
+      function accountJwtExpiresAt(token) {
+        try {
+          var part = String(token || "").split(".")[1];
+          if (!part) return 0;
+          part = part.replace(/-/g, "+").replace(/_/g, "/");
+          while (part.length % 4) part += "=";
+          var payload = JSON.parse(atob(part));
+          return Number(payload.exp) || 0;
+        } catch (e) { return 0; }
+      }
+      function accountScheduleRefresh() {
+        if (accountRefreshTimer) {
+          clearTimeout(accountRefreshTimer);
+          accountRefreshTimer = null;
+        }
+        var session = accountSession();
+        if (!session || !session.refresh_token) return;
+        var expiresAt = Number(session.expires_at) ||
+          accountJwtExpiresAt(session.access_token);
+        var now = Math.floor(Date.now() / 1000);
+        // Renova 2 minutos antes de vencer; sem data conhecida,
+        // confere em 5 minutos. O teto evita timer longo demais
+        // quando o aparelho dorme e acorda horas depois.
+        var delay = expiresAt
+          ? Math.max(5, expiresAt - now - 120)
+          : 300;
+        delay = Math.min(delay, 50 * 60);
+        accountRefreshTimer = setTimeout(function () {
+          accountEnsureFresh(true);
+        }, delay * 1000);
       }
       function accountCachedPlan() {
         try {
@@ -11838,39 +11872,96 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
       function accountStoreAuthData(data, emailFallback) {
         if (!data || !data.access_token) return false;
         var user = data.user || {};
+        var previous = accountSession() || {};
         accountSaveSession({
-          id: user.id || "",
+          id: user.id || previous.id || "",
           access_token: data.access_token,
-          refresh_token: data.refresh_token || "",
+          refresh_token: data.refresh_token || previous.refresh_token || "",
           expires_at: data.expires_at ||
-            (data.expires_in ? Math.floor(Date.now() / 1000) + data.expires_in : 0),
-          email: user.email || emailFallback || "",
-          nome: (user.user_metadata && user.user_metadata.nome) || ""
+            (data.expires_in
+              ? Math.floor(Date.now() / 1000) + data.expires_in
+              : accountJwtExpiresAt(data.access_token)),
+          email: user.email || emailFallback || previous.email || "",
+          nome: (user.user_metadata && user.user_metadata.nome) ||
+            previous.nome || ""
         });
         return true;
       }
-      function accountEnsureFresh() {
+      function accountEnsureFresh(force) {
         var session = accountSession();
         if (!session) return Promise.resolve(null);
         var now = Math.floor(Date.now() / 1000);
-        if (!session.expires_at || session.expires_at - now > 60) {
+        var expiresAt = Number(session.expires_at) ||
+          accountJwtExpiresAt(session.access_token);
+        if (!force && expiresAt && expiresAt - now > 120) {
+          accountScheduleRefresh();
           return Promise.resolve(session);
         }
         if (!session.refresh_token) {
-          accountSaveSession(null);
-          return Promise.resolve(null);
-        }
-        return accountAuthFetch("/auth/v1/token?grant_type=refresh_token", {
-          body: { refresh_token: session.refresh_token }
-        }).then(function (result) {
-          if (result.ok && accountStoreAuthData(result.data, session.email)) {
-            return accountSession();
-          }
+          if (expiresAt && expiresAt > now) return Promise.resolve(session);
           accountSaveSession(null);
           try { localStorage.removeItem(ACCOUNT_PLAN_KEY); } catch (e) {}
-          accountUpdateMenuLabel();
-          return null;
-        }).catch(function () { return session; });
+          return Promise.resolve(null);
+        }
+        // Renovacao unica: varias chamadas ao mesmo tempo (plano,
+        // sincronizacao, assinatura) esperam a mesma renovacao.
+        // Sem isso, duas renovacoes com o mesmo refresh token podem
+        // fazer o Supabase revogar a sessao inteira por reuso.
+        if (accountRefreshPromise) return accountRefreshPromise;
+        var refreshTokenUsed = session.refresh_token;
+        accountRefreshPromise = accountAuthFetch(
+          "/auth/v1/token?grant_type=refresh_token", {
+            body: { refresh_token: refreshTokenUsed }
+          }).then(function (result) {
+            if (result.ok && accountStoreAuthData(result.data, session.email)) {
+              return accountSession();
+            }
+            // Outra aba/aparelho pode ter renovado e gravado uma
+            // sessao nova enquanto esta chamada voava: usa a nova.
+            var current = accountSession();
+            if (current && current.refresh_token &&
+                current.refresh_token !== refreshTokenUsed) {
+              return current;
+            }
+            var msg = "";
+            if (result.data) {
+              msg = String(result.data.msg || result.data.message ||
+                result.data.error_description || result.data.error || "")
+                .toLowerCase();
+            }
+            var definitive = (result.status === 400 ||
+              result.status === 401 || result.status === 403) &&
+              (msg.indexOf("invalid_grant") >= 0 ||
+               msg.indexOf("refresh token") >= 0 ||
+               msg.indexOf("invalid refresh") >= 0 ||
+               msg.indexOf("token has expired") >= 0 ||
+               msg.indexOf("session_not_found") >= 0 ||
+               msg.indexOf("session not found") >= 0);
+            if (definitive) {
+              accountSaveSession(null);
+              try { localStorage.removeItem(ACCOUNT_PLAN_KEY); } catch (e) {}
+              accountUpdateMenuLabel();
+              return null;
+            }
+            // Erro temporario (sem internet, 429, 5xx): mantem a
+            // sessao guardada e tenta de novo em 1 minuto, em vez
+            // de deslogar a pessoa por uma falha passageira.
+            if (accountRefreshTimer) clearTimeout(accountRefreshTimer);
+            accountRefreshTimer = setTimeout(function () {
+              accountEnsureFresh(true);
+            }, 60 * 1000);
+            return session;
+          }).catch(function () {
+            if (accountRefreshTimer) clearTimeout(accountRefreshTimer);
+            accountRefreshTimer = setTimeout(function () {
+              accountEnsureFresh(true);
+            }, 60 * 1000);
+            return session;
+          }).then(function (fresh) {
+            accountRefreshPromise = null;
+            return fresh;
+          });
+        return accountRefreshPromise;
       }
       function accountRenderDiagnostic(plan) {
         var el = document.getElementById("accountDiagnostic");
@@ -11965,11 +12056,24 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
               "Sua sessão venceu. Entre de novo para continuar.", "err");
             return null;
           }
-          return fetch(ACCOUNT_API_URL + "/meu-plano", {
-            headers: { "Authorization": "Bearer " + session.access_token }
-          }).then(function (res) {
-            return res.json().catch(function () { return null; })
-              .then(function (data) { return { ok: res.ok, data: data }; });
+          function fetchPlanOnce(sess) {
+            return fetch(ACCOUNT_API_URL + "/meu-plano", {
+              headers: { "Authorization": "Bearer " + sess.access_token }
+            }).then(function (res) {
+              return res.json().catch(function () { return null; })
+                .then(function (data) {
+                  return { ok: res.ok, status: res.status, data: data };
+                });
+            });
+          }
+          return fetchPlanOnce(session).then(function (result) {
+            if (result.status !== 401) return result;
+            return accountEnsureFresh(true).then(function (fresh) {
+              if (!fresh || fresh.access_token === session.access_token) {
+                return result;
+              }
+              return fetchPlanOnce(fresh);
+            });
           }).then(function (result) {
             if (result.ok && result.data && result.data.ok) {
               var previousPlan = accountCachedPlan();
@@ -12298,7 +12402,7 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
             }
           }
           if (!session) { finish(); return; }
-          accountAuthFetch("/auth/v1/logout", {
+          accountAuthFetch("/auth/v1/logout?scope=local", {
             token: session.access_token, body: {}
           }).then(finish).catch(finish);
         });
@@ -12395,6 +12499,27 @@ padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 28px;
           accountFetchPlan();
         }
       })();
+
+      // Manter conectado: renova a sessao ao abrir, ao voltar ao
+      // aplicativo e ao recuperar internet, sem guardar senha.
+      // So o refresh token fica no aparelho, como no Supabase.
+      accountScheduleRefresh();
+      if (accountSession() && navigator.onLine) accountEnsureFresh();
+      window.addEventListener("online", function () {
+        if (accountSession()) accountEnsureFresh(true);
+      });
+      window.addEventListener("focus", function () {
+        if (accountSession()) accountEnsureFresh();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && accountSession()) accountEnsureFresh();
+      });
+      window.addEventListener("storage", function (ev) {
+        if (ev.key === ACCOUNT_SESSION_KEY) {
+          accountUpdateMenuLabel();
+          accountScheduleRefresh();
+        }
+      });
 
       // ---- Convite semanal do Premium (5.2) ----
       // Uma vez a cada 7 dias, so para quem nao e Premium. A ultima
